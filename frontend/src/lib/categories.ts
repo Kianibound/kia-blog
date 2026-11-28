@@ -1,16 +1,56 @@
 import "server-only";
 
-export type Category = { id: string; name: string; slug: string };
+export type Category = { id: string; name: string; slug: string; postCount?: number };
+
+function apiOrigin(): URL | null {
+  try {
+    const configuredOrigin = process.env.API_BASE_URL;
+    if (!configuredOrigin) return null;
+    const origin = new URL(configuredOrigin);
+    if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/") {
+      return null;
+    }
+    return origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Published-post total for one category, read from the public feed's
+ * meta.total with limit=1 so the payload stays tiny. A missing or failed
+ * total is omitted (never guessed as 0).
+ */
+async function fetchCategoryPostCount(origin: URL, slug: string): Promise<number | undefined> {
+  try {
+    const url = new URL("/posts", origin);
+    url.searchParams.set("category", slug);
+    url.searchParams.set("page", "1");
+    url.searchParams.set("limit", "1");
+    url.searchParams.set("sort", "newest");
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return undefined;
+    const payload: unknown = await response.json();
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) return undefined;
+    const meta = (payload as Record<string, unknown>).meta;
+    if (typeof meta !== "object" || meta === null || Array.isArray(meta)) return undefined;
+    const total = (meta as Record<string, unknown>).total;
+    if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0) return undefined;
+    return total;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Read only the public taxonomy fields needed for navigation. */
 export async function getPublicCategories(): Promise<Category[] | null> {
   try {
-    const configuredOrigin = process.env.API_BASE_URL;
-    if (!configuredOrigin) throw new Error("Missing API origin");
-    const origin = new URL(configuredOrigin);
-    if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/") {
-      throw new Error("Invalid API origin");
-    }
+    const origin = apiOrigin();
+    if (!origin) throw new Error("Missing API origin");
     const response = await fetch(new URL("/categories", origin), {
       headers: { Accept: "application/json" },
       next: { revalidate: 60 },
@@ -19,7 +59,7 @@ export async function getPublicCategories(): Promise<Category[] | null> {
     if (!response.ok) throw new Error("Categories unavailable");
     const payload: unknown = await response.json();
     if (!Array.isArray(payload)) throw new Error("Invalid categories");
-    return payload.map((item: unknown) => {
+    const categories = payload.map((item: unknown) => {
       if (typeof item !== "object" || item === null || Array.isArray(item)) throw new Error("Invalid category");
       const category = item as Record<string, unknown>;
       const { id, name, slug } = category;
@@ -27,6 +67,17 @@ export async function getPublicCategories(): Promise<Category[] | null> {
         throw new Error("Invalid category");
       }
       return { id, name, slug };
+    });
+    // An empty slug cannot be filtered by the feed, so that category
+    // simply shows no count.
+    const counts = await Promise.all(
+      categories.map((category) =>
+        category.slug ? fetchCategoryPostCount(origin, category.slug) : Promise.resolve(undefined),
+      ),
+    );
+    return categories.map((category, index) => {
+      const postCount = counts[index];
+      return postCount === undefined ? category : { ...category, postCount };
     });
   } catch {
     // The public shell and feed remain usable even when taxonomy cannot be loaded.

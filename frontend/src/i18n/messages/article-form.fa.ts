@@ -22,6 +22,7 @@ export const articleFormMessages = {
   preview: "ذخیره فقط در داده‌های آزمایشی این پیش‌نمایش انجام می‌شود.",
   unavailable: "ذخیرهٔ واقعی تا اتصال امن به سامانه در دسترس نیست.",
   save: "ذخیرهٔ آزمایشی",
+  productionSave: "ذخیره",
   saving: "در حال ذخیره…",
   saved: "مقاله در داده‌های آزمایشی ذخیره شد.",
   error: "ذخیره انجام نشد. ورودی‌ها حفظ شده‌اند؛ دوباره تلاش کنید.",
@@ -49,6 +50,8 @@ export const articleFormMessages = {
 export const deleteArticleMessages = {
   delete: "حذف مقاله",
   confirm: "تأیید حذف مقاله",
+  /** Editor delete dialog only, per the mockup; the admin list keeps `confirm`. */
+  confirmShort: "حذف کن",
   cancel: "انصراف",
   confirmSuffix: "برای همیشه حذف شود؟",
   deleting: "در حال حذف مقاله…",

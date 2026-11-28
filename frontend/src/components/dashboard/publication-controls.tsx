@@ -72,10 +72,11 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
   }
 
   return <>
-    <div role="group" aria-label={copy.actions} className="sticky bottom-0 z-10 -mx-6 mt-5.5 grid grid-cols-2 gap-2 border-t border-border bg-card px-6 pt-3.5 pb-1 sm:-mx-8 sm:flex sm:gap-4 sm:px-8">
+    <div role="group" aria-label={copy.actions} className="sticky bottom-0 z-10 -mx-6 mt-5.5 flex flex-wrap gap-2 border-t border-border bg-card px-6 pt-3.5 pb-1 sm:-mx-8 sm:gap-4 sm:px-8">
+      {deleteControl}
+      <span aria-hidden="true" className="hidden flex-1 sm:block" />
       {saveControl}
       <Button size="md" className="min-h-10.5 w-full sm:w-auto" disabled={Boolean(disabled)} aria-haspopup="dialog" aria-expanded={confirming} onClick={event => { trigger.current = event.currentTarget; setFeedback("idle"); setConfirming(true); }}>{publishing ? copy.publish : copy.unpublish}</Button>
-      {deleteControl}
     </div>
     <section aria-label={messages.title} className="min-h-48 space-y-4 rounded-field border border-border p-4" aria-busy={feedback === "pending"}>
     <h2 className="text-lg font-extrabold leading-tight">{messages.title}</h2>

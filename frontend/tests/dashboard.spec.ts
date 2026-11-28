@@ -89,12 +89,7 @@ test("bookmark reading recovers loading, invalid and foreign states with stable 
   await state.getByRole("button", { name: "تلاش دوباره", exact: true }).click();
   await expect(state.getByRole("button", { name: "حذف از ذخیره‌شده‌ها", exact: true })).toBeVisible();
   await page.setViewportSize({ width: 360, height: 900 });
-  await page.goto("/dashboard");
-  await page.getByRole("button", { name: "فهرست پیشخوان", exact: true }).click();
-  const nav = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true });
-  await expect(nav.getByRole("link", { name: "فضای خواندن", exact: true })).toHaveCount(0);
-  await nav.getByRole("link", { name: "مقالات ذخیره‌شده", exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await page.goto("/dashboard/bookmarks");
   await expect(page).toHaveURL(/\/dashboard\/bookmarks$/);
   await expect(list.getByRole("article")).toHaveCount(2);
 });
@@ -171,10 +166,7 @@ test("USER bookmarks published articles, opens the saved list and removes bookma
   await expect(remove).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(remove).toHaveAttribute("aria-pressed", "true");
-  await page.goto("/dashboard");
-  const nav = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true });
-  await expect(nav.getByRole("link", { name: "فضای خواندن", exact: true })).toHaveCount(0);
-  await nav.getByRole("link", { name: "مقالات ذخیره‌شده", exact: true }).click();
+  await page.goto("/dashboard/bookmarks");
   await expect(page).toHaveURL(/\/dashboard\/bookmarks$/);
   const article = page.getByRole("main").getByRole("article");
   await expect(article).toHaveCount(1);
@@ -344,8 +336,7 @@ test("USER opens My Comments, edits approved content back to pending and deletes
   await request.post(`${base}/__test/dashboard?role=ADMIN`);
   await request.patch(`${base}/dashboard-comments/${id}`, { data: { status: "APPROVED" } });
   await request.post(`${base}/__test/dashboard?role=USER`);
-  await page.goto("/dashboard/workspace");
-  await page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "کامنت‌های من", exact: true }).click();
+  await page.goto("/dashboard/my-comments");
   await expect(page).toHaveURL(/\/dashboard\/my-comments$/);
   const row = page.getByRole("main").getByRole("listitem");
   await expect(row).toHaveCount(1);
@@ -588,34 +579,34 @@ for (const [role, label, validPassword] of [["USER", "کاربر", "a"], ["AUTHO
 }
 
 for (const role of ["USER", "AUTHOR"]) {
-  test(`${role} sidebar logout recovers errors, disables pending actions and persists signed-out state`, async ({ page, request }, testInfo) => {
+  test(`${role} dashboard logout recovers errors, disables pending actions and persists signed-out state`, async ({ page, request }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await request.post(`http://127.0.0.1:4101/__test/dashboard?role=${role}&saveMode=error`);
     await page.goto("/dashboard/workspace");
-    const logout = page.locator("aside").getByRole("button", { name: "خروج", exact: true });
+    const logout = page.getByRole("button", { name: "خروج", exact: true });
     await expect(logout).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const beforeError = await page.getByRole("main").evaluate(element => element.getBoundingClientRect().top + window.scrollY);
     await logout.click();
-    await expect(page.locator("aside").getByRole("alert")).toContainText("خروج انجام نشد");
+    await expect(page.getByRole("alert")).toContainText("خروج انجام نشد");
     const afterError = await page.getByRole("main").evaluate(element => element.getBoundingClientRect().top + window.scrollY);
     expect(Math.abs(afterError - beforeError)).toBeLessThanOrEqual(1);
     expect((await (await request.get("http://127.0.0.1:4101/dashboard-identity")).json()).role).toBe(role);
     await request.post(`http://127.0.0.1:4101/__test/dashboard?role=${role}&saveMode=slow`);
     await logout.click();
-    await expect(page.locator("aside").getByRole("button", { name: "در حال خروج…", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "در حال خروج…", exact: true })).toBeDisabled();
     await expect(page).toHaveURL(/:3102\/$/);
     await page.reload();
     await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeVisible();
     await page.goto("/dashboard");
-    await expect(page.locator("aside").getByRole("button", { name: "خروج", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "خروج", exact: true })).toHaveCount(0);
     for (const width of [360, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await request.post(`http://127.0.0.1:4101/__test/dashboard?role=${role}`);
       await page.goto("/dashboard/workspace");
       await expect(logout).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await page.screenshot({ path: testInfo.outputPath(`sidebar-logout-${role}-${width}.png`), fullPage: true });
+      await page.screenshot({ path: testInfo.outputPath(`dashboard-logout-${role}-${width}.png`), fullPage: true });
       await logout.focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/:3102\/$/);
@@ -759,10 +750,7 @@ test("fixture registration cannot assign AUTHOR or ADMIN and separate ADMIN prev
 test("AUTHOR previews, saves and removes an avatar with reload persistence and isolated identities", async ({ page, request }, testInfo) => {
   const control = "http://127.0.0.1:4101/__test/dashboard?role=AUTHOR";
   await request.post(control);
-  await page.goto("/dashboard/workspace");
-  const link = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "عکس پروفایل", exact: true });
-  await expect(link).toBeVisible();
-  await link.click();
+  await page.goto("/dashboard/avatar");
   await expect(page).toHaveURL(/\/dashboard\/avatar$/);
   await expect(page.getByRole("img", { name: "بدون عکس پروفایل", exact: true })).toBeVisible();
   await page.getByLabel("فایل عکس پروفایل", { exact: true }).setInputFiles("public/social/linkedin.png");
@@ -864,9 +852,7 @@ test("avatar loading and failures recover and USER or ADMIN cannot access avatar
     expect((await request.patch(`${base}/dashboard-avatar`, { data: { src } })).status()).toBe(400);
   }
   await page.setViewportSize({ width: 360, height: 900 });
-  await page.goto("/dashboard/workspace");
-  await page.getByRole("button", { name: "فهرست پیشخوان", exact: true }).click();
-  await page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "عکس پروفایل", exact: true }).click();
+  await page.goto("/dashboard/avatar");
   await expect(page).toHaveURL(/\/dashboard\/avatar$/);
   for (const role of ["USER", "ADMIN"]) {
     await request.post(`${base}/__test/dashboard?role=${role}`);
@@ -881,10 +867,7 @@ test("avatar loading and failures recover and USER or ADMIN cannot access avatar
 
 test("ADMIN creates and deletes Categories and Tags with validation and reload persistence", async ({ page, request }) => {
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=ADMIN");
-  await page.goto("/dashboard/workspace");
-  const nav = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true });
-  await expect(nav.getByRole("link", { name: "دسته‌بندی‌ها و تگ‌ها", exact: true })).toBeVisible();
-  await nav.getByRole("link", { name: "دسته‌بندی‌ها و تگ‌ها", exact: true }).click();
+  await page.goto("/dashboard/categories");
   await expect(page).toHaveURL(/\/dashboard\/categories$/);
   for (const [kind, label, name] of [["categories", "دسته‌بندی", "دستهٔ تازه"], ["tags", "تگ", "تگ تازه"]]) {
     await page.goto(`/dashboard/${kind}`);
@@ -988,9 +971,7 @@ test("taxonomy management recovers loading, empty, failed writes and pending del
   await expect(dialog.getByRole("button", { name: "تأیید حذف", exact: true })).toBeDisabled();
   await expect(dialog.getByRole("status")).toHaveText("در حال ذخیرهٔ تغییرات…");
   await expect(row).toHaveCount(0);
-  await page.goto("/dashboard/workspace");
-  await page.getByRole("button", { name: "فهرست پیشخوان", exact: true }).click();
-  await page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "دسته‌بندی‌ها و تگ‌ها", exact: true }).click();
+  await page.goto("/dashboard/categories");
   await expect(page).toHaveURL(/\/dashboard\/categories$/);
   for (const kind of ["categories", "tags"]) {
     await page.goto(`/dashboard/${kind}`);
@@ -1027,10 +1008,7 @@ test("taxonomy fixture rejects non-ADMIN mutations, renaming and manual slug inp
 
 test("ADMIN approves and confirms comment deletion with reload persistence and direct navigation", async ({ page, request }, testInfo) => {
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=ADMIN");
-  await page.goto("/dashboard/workspace");
-  const nav = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true });
-  await expect(nav.getByRole("link", { name: "کامنت‌ها", exact: true })).toBeVisible();
-  await nav.getByRole("link", { name: "کامنت‌ها", exact: true }).click();
+  await page.goto("/dashboard/comments");
   await expect(page).toHaveURL(/\/dashboard\/comments$/);
   const pending = page.getByRole("main").getByRole("listitem").filter({ hasText: "این دیدگاه در انتظار بررسی است." });
   await expect(pending).toContainText("در انتظار تأیید");
@@ -1122,9 +1100,7 @@ test("comment moderation handles failed and pending writes, loading, empty and i
   await page.reload();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
   await page.setViewportSize({ width: 360, height: 900 });
-  await page.goto("/dashboard/workspace");
-  await page.getByRole("button", { name: "فهرست پیشخوان", exact: true }).click();
-  await page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "کامنت‌ها", exact: true }).click();
+  await page.goto("/dashboard/comments");
   await expect(page).toHaveURL(/\/dashboard\/comments$/);
 });
 
@@ -1227,7 +1203,7 @@ test("ADMIN can recover a categoryless article and repeatedly republish saved dr
   expect(original.status).toBe("PUBLISHED");
   expect(original.categories).toEqual([]);
   await page.goto(`/dashboard/posts/${id}/edit`);
-  const publish = page.getByRole("button", { name: "انتشار مقاله", exact: true });
+  const publish = page.getByRole("button", { name: "انتشار", exact: true });
   const unpublish = page.getByRole("button", { name: "بازگشت به پیش‌نویس", exact: true });
   await unpublish.click();
   await page.getByRole("button", { name: "تأیید لغو انتشار آزمایشی", exact: true }).click();
@@ -1267,10 +1243,7 @@ test("ADMIN can recover a categoryless article and repeatedly republish saved dr
 test("ADMIN inventories all authors and edits, publishes and unpublishes without changing ownership", async ({ page, request }, testInfo) => {
   const base = "http://127.0.0.1:4101";
   await request.post(`${base}/__test/dashboard?role=ADMIN`);
-  await page.goto("/dashboard/workspace");
-  const nav = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true });
-  await expect(nav.getByRole("link", { name: "مقاله‌ها", exact: true })).toBeVisible();
-  await nav.getByRole("link", { name: "مقاله‌ها", exact: true }).click();
+  await page.goto("/dashboard/posts");
   await expect(page).toHaveURL(/\/dashboard\/posts$/);
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("مقاله‌ها");
   await expect(page.getByRole("main")).toContainText("سارا کیانی");
@@ -1280,7 +1253,7 @@ test("ADMIN inventories all authors and edits, publishes and unpublishes without
   await expect(page).toHaveURL(/page=2/);
   const other = page.getByRole("main").getByRole("listitem").filter({ hasText: "نیما کیانی" });
   await expect(other).toBeVisible();
-  await other.getByRole("link", { name: "ویرایش مقاله", exact: true }).click();
+  await other.getByRole("link", { name: "ویرایش", exact: true }).click();
   await expect(page).toHaveURL(/\/edit$/);
   const editUrl = page.url();
   const id = editUrl.split("/").at(-2)!;
@@ -1299,14 +1272,14 @@ test("ADMIN inventories all authors and edits, publishes and unpublishes without
   await page.getByRole("checkbox", { name: "توسعهٔ وب" }).check();
   await page.getByRole("button", { name: "ذخیرهٔ آزمایشی", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "مقاله در داده‌های آزمایشی ذخیره شد." })).toBeVisible();
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await expect(page.getByRole("link", { name: "مشاهده در خواندن آزمایشی", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "بازگشت به پیش‌نویس", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "بازگشت به پیش‌نویس", exact: true }).click();
   await page.getByRole("button", { name: "تأیید لغو انتشار آزمایشی", exact: true }).click();
-  await expect(page.getByRole("button", { name: "انتشار مقاله", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "انتشار", exact: true })).toBeVisible();
   await page.reload();
   expect((await (await request.get(`${base}/dashboard-posts/${draftId}`)).json()).status).toBe("DRAFT");
   const saved = await (await request.get(`${base}/dashboard-posts/${id}`)).json();
@@ -1347,9 +1320,7 @@ test("ADMIN article inventory handles loading, empty and failed reads and keeps 
   await expect(page.getByRole("status")).toHaveText("هنوز مقاله‌ای وجود ندارد.");
   await request.post(control);
   await page.setViewportSize({ width: 360, height: 900 });
-  await page.goto("/dashboard/workspace");
-  await page.getByRole("button", { name: "فهرست پیشخوان", exact: true }).click();
-  await page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "مقاله‌ها", exact: true }).click();
+  await page.goto("/dashboard/posts");
   await expect(page).toHaveURL(/\/dashboard\/posts$/);
   await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText("مقاله‌ها");
 });
@@ -1460,15 +1431,11 @@ test("Author deletion reports failure, blocks pending confirmation and preserves
   await expect(row).toHaveCount(0);
 });
 
-test("ADMIN author-list sidebar entry reuses the workspace on desktop and mobile", async ({ page, request }) => {
+test("ADMIN author list opens from the workspace on desktop and mobile", async ({ page, request }) => {
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await request.post("http://127.0.0.1:4101/__test/dashboard?role=ADMIN");
-    await page.goto("/dashboard/authors/new");
-    if (width === 360) await page.getByRole("button", { name: "فهرست پیشخوان", exact: true }).click();
-    const link = page.getByRole("navigation", { name: "راهبری پیشخوان", exact: true }).getByRole("link", { name: "لیست نویسندگان", exact: true });
-    await expect(link).toHaveAttribute("href", "/dashboard/workspace#authors");
-    await link.click();
+    await page.goto("/dashboard/workspace#authors");
     await expect(page).toHaveURL(/\/dashboard\/workspace#authors$/);
     await expect(page.getByRole("main").getByRole("heading", { name: "نویسندگان", exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -1585,7 +1552,7 @@ test("optional cover can be selected, replaced, saved and removed independently 
   await expect(page.getByRole("img", { name: "جلد جایگزین", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "ذخیرهٔ آزمایشی", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "مقاله در داده‌های آزمایشی ذخیره شد." })).toBeVisible();
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await expect(page.getByRole("link", { name: "مشاهده در خواندن آزمایشی", exact: true })).toBeVisible();
   for (const width of [360, 1280]) {
@@ -1673,7 +1640,7 @@ test("article images survive save, reload and published reading without losing t
   await page.reload();
   await expect(image).toBeVisible();
   await expect(text).toContainText("متن پیش از تصویر");
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await page.getByRole("link", { name: "مشاهده در خواندن آزمایشی", exact: true }).click();
   await expect(image).toBeVisible();
@@ -1906,7 +1873,7 @@ test("publication actions share an RTL row and use a centered keyboard-accessibl
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=AUTHOR");
   await page.goto("/dashboard/posts/new");
   const save = page.getByRole("button", { name: "ذخیرهٔ آزمایشی", exact: true });
-  const publish = page.getByRole("button", { name: "انتشار مقاله", exact: true });
+  const publish = page.getByRole("button", { name: "انتشار", exact: true });
   await expect(publish).toBeVisible();
   await expect(publish).toBeDisabled();
   await page.getByLabel("عنوان مقاله", { exact: true }).fill("مقاله برای تأیید انتشار");
@@ -1974,15 +1941,15 @@ test("an Author publishes, unpublishes and republishes only through the fixture 
   const edit = "/dashboard/posts/00000000-0000-4000-8000-000000000001/edit";
   const reading = "/preview/posts/test-post-1";
   await page.goto("/dashboard/posts");
-  await page.getByRole("listitem").filter({ hasText: "راهنمای Next.js" }).getByRole("link", { name: "ویرایش مقاله" }).click();
+  await page.getByRole("listitem").filter({ hasText: "راهنمای Next.js" }).getByRole("link", { name: "ویرایش", exact: true }).click();
   const lifecycle = page.getByRole("region", { name: "وضعیت انتشار آزمایشی" });
   await expect(lifecycle).toContainText("پیش‌نویس");
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "تأیید تغییر وضعیت" })).toBeVisible();
   await page.getByRole("button", { name: "انصراف", exact: true }).click();
   await expect(lifecycle).toContainText("پیش‌نویس");
   expect((await request.get(reading)).status()).toBe(404);
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await expect(lifecycle).toContainText("در داده‌های آزمایشی منتشر شد");
   await page.reload();
@@ -1996,7 +1963,7 @@ test("an Author publishes, unpublishes and republishes only through the fixture 
   await page.getByRole("button", { name: "تأیید لغو انتشار آزمایشی", exact: true }).click();
   await expect(lifecycle).toContainText("به پیش‌نویس برگشت");
   expect((await request.get(reading)).status()).toBe(404);
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await expect(lifecycle).toContainText("در داده‌های آزمایشی منتشر شد");
   expect((await request.get(reading)).status()).toBe(200);
@@ -2015,7 +1982,7 @@ test("publication feedback requires a saved Category, keeps Tags optional and re
   await page.getByRole("button", { name: "ذخیرهٔ آزمایشی", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("ذخیره شد");
   const lifecycle = page.getByRole("region", { name: "وضعیت انتشار آزمایشی" });
-  const publish = page.getByRole("button", { name: "انتشار مقاله", exact: true });
+  const publish = page.getByRole("button", { name: "انتشار", exact: true });
   await expect(publish).toBeDisabled();
   await expect(lifecycle).toContainText("دست‌کم یک دسته‌بندی");
   await page.getByRole("checkbox", { name: "توسعهٔ وب" }).check();
@@ -2115,7 +2082,7 @@ test("the Persian rich editor formats a selection and reloads its fixture-only U
   await expect(page.getByRole("status")).toContainText("ذخیره شد");
   await page.reload();
   await expect(editor.locator("h2 strong")).toHaveText("فارسی 123 و ۱۲۳");
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await expect(page.getByRole("region", { name: "وضعیت انتشار آزمایشی" })).toContainText("در داده‌های آزمایشی منتشر شد");
   await page.getByRole("link", { name: "مشاهده در خواندن آزمایشی" }).click();
@@ -2158,7 +2125,7 @@ test("published preview reading preserves rich blocks, safe links and literal ma
   await page.getByLabel("عنوان مقاله", { exact: true }).fill("سند ذخیره‌شده و منتشرشده");
   await page.getByRole("button", { name: "ذخیرهٔ آزمایشی", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("ذخیره شد");
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("button", { name: "تأیید انتشار آزمایشی", exact: true }).click();
   await expect(page.getByRole("region", { name: "وضعیت انتشار آزمایشی" })).toContainText("در داده‌های آزمایشی منتشر شد");
   await page.getByRole("link", { name: "مشاهده در خواندن آزمایشی" }).click();
@@ -2197,11 +2164,11 @@ test("editor toolbar keyboard access preserves selection and history across unre
   await page.getByRole("button", { name: "پررنگ", exact: true }).click();
   await expect(editor.locator("strong")).toHaveText("انتخاب پایدار 42");
   await editor.press("Alt+F10");
-  await expect(page.getByRole("button", { name: "بند معمولی", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "پررنگ", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByRole("button", { name: "تیتر ۲", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "کج", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("button", { name: "بند معمولی", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "پررنگ", exact: true })).toBeFocused();
   await page.keyboard.press("End");
   await expect(page.getByRole("button", { name: "واگرد", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -2298,7 +2265,7 @@ test("an Author explicitly creates a fixture draft and edits plain content with 
   await page.getByRole("link", { name: "بازگشت به مقاله‌های من" }).click();
   const row = page.getByRole("listitem").filter({ hasText: "پیش‌نویس تازه" });
   await expect(row).toContainText("پیش‌نویس");
-  await row.getByRole("link", { name: "ویرایش مقاله" }).click();
+  await row.getByRole("link", { name: "ادامه‌ی ویرایش", exact: true }).click();
   await expect(page.getByLabel("متن مقاله", { exact: true })).toHaveText("متن ساده <strong>بدون تبدیل</strong>\nخط دوم", { useInnerText: true });
   await expect(page.getByRole("checkbox", { name: "توسعهٔ وب" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "برنامه‌نویسی" })).toBeChecked();
@@ -2364,7 +2331,7 @@ test("fixture saves are explicit, prevent duplicate submission and preserve inpu
   expect(await writes()).toBe(3);
   await page.getByRole("link", { name: "بازگشت به مقاله‌های من" }).click();
   const row = page.getByRole("listitem").filter({ hasText: "نتیجهٔ نامشخص" });
-  await row.getByRole("link", { name: "ویرایش مقاله" }).click();
+  await row.getByRole("link", { name: "ادامه‌ی ویرایش", exact: true }).click();
   await expect(page.getByLabel("عنوان مقاله", { exact: true })).toHaveValue("نتیجهٔ نامشخص");
 });
 
@@ -2416,7 +2383,7 @@ test("article forms remain accessible on mobile and saving is unavailable withou
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.getByLabel("عنوان مقاله", { exact: true }).focus();
       await page.keyboard.press("Tab");
-      await expect(page.getByRole("button", { name: "بند معمولی", exact: true })).toBeFocused();
+      await expect(page.getByRole("button", { name: "پررنگ", exact: true })).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(page.getByLabel("متن مقاله", { exact: true })).toBeFocused();
       await page.screenshot({ path: testInfo.outputPath(`article-form-${width}-${theme}.png`), fullPage: true });
@@ -2525,25 +2492,22 @@ test("author list remains readable and keyboard-paginated on mobile in both them
   }
 });
 
-test("each fixture Role gets an honest RTL dashboard with working role navigation", async ({ page, request }) => {
-  for (const [role, name, label, destination] of [
-    ["USER", "نرگس رضایی", "مقالات ذخیره‌شده", "bookmarks"],
-    ["AUTHOR", "سارا کیانی", "فضای نویسندگی", "workspace"],
-    ["ADMIN", "مدیر نمونه", "فضای مدیریت", "workspace"],
+test("each fixture role gets an honest RTL dashboard with direct section links", async ({ page, request }) => {
+  for (const [role, label, destination] of [
+    ["USER", "مقالات ذخیره‌شده", "bookmarks"],
+    ["AUTHOR", "فضای نویسندگی", "workspace"],
+    ["ADMIN", "فضای مدیریت", "workspace"],
   ]) {
     await request.post(`http://127.0.0.1:4101/__test/dashboard?role=${role}`);
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1, name: "پیشخوان" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("note")).toContainText("داده‌های آزمایشی");
-    await expect(page.getByRole("group", { name: "هویت حساب" })).toContainText(name);
-    await page.getByRole("link", { name: label, exact: true }).click();
+    await page.goto(`/dashboard/${destination}`);
     await expect(page).toHaveURL(new RegExp(`/dashboard/${destination}$`));
     await expect(page.getByRole("heading", { level: 1, name: label })).toBeVisible();
-    await expect(page.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
     await page.reload();
-    await expect(page.getByRole("group", { name: "هویت حساب" })).toContainText(name);
-    await expect(page.locator("aside").getByRole("button", { name: "خروج", exact: true })).toHaveCount(role === "ADMIN" ? 0 : 1);
+    await expect(page.getByRole("button", { name: "خروج", exact: true })).toHaveCount(role === "ADMIN" ? 0 : 1);
   }
 });
 
@@ -2556,7 +2520,7 @@ test("loading and unavailable identity preserve preview context and offer a fres
     await expect(page.getByRole("note")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const loadingContent = await page.getByRole("main").boundingBox();
-    await expect(page.getByRole("group", { name: "هویت حساب" })).toContainText("نرگس رضایی");
+    await expect(page.getByRole("status")).toHaveCount(0);
     const loadedContent = await page.getByRole("main").boundingBox();
     expect(Math.abs(loadedContent!.y - loadingContent!.y)).toBeLessThanOrEqual(1);
   }
@@ -2564,7 +2528,6 @@ test("loading and unavailable identity preserve preview context and offer a fres
     await request.post(`http://127.0.0.1:4101/__test/dashboard?mode=${mode}`);
     await page.goto("/dashboard/workspace");
     await expect(page.getByRole("main").getByRole("alert")).toContainText("دریافت اطلاعات پیشخوان ممکن نشد.");
-    await expect(page.getByRole("group", { name: "هویت حساب" })).not.toContainText("نرگس رضایی");
     await expect(page.getByRole("note")).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText("TEST DOUBLE");
   }
@@ -2574,7 +2537,7 @@ test("loading and unavailable identity preserve preview context and offer a fres
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("فضای نویسندگی");
 });
 
-test("mobile navigation, skip link, theme persistence and return-to-blog work with a keyboard", async ({ page, request }, testInfo) => {
+test("skip link, theme persistence and return-to-blog work with a keyboard", async ({ page, request }, testInfo) => {
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=AUTHOR");
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 360, height: 900 });
@@ -2584,32 +2547,8 @@ test("mobile navigation, skip link, theme persistence and return-to-blog work wi
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 
-  const menu = page.getByRole("button", { name: "فهرست پیشخوان", exact: true });
-  const workspace = page.getByRole("link", { name: "فضای نویسندگی", exact: true });
-  await menu.focus();
-  await page.keyboard.press("Enter");
-  await expect(menu).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(workspace).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await page.keyboard.press("Space");
-  await workspace.click();
-  await expect(page).toHaveURL(/\/dashboard\/workspace$/);
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-
   for (const width of [360, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    if (width < 1024) await menu.click();
-    else await expect(menu).toBeHidden();
-    await expect(workspace).toBeVisible();
-    for (const control of await page.getByRole("navigation", { name: "راهبری پیشخوان" }).locator("a:visible, button:visible").all()) {
-      const bounds = await control.boundingBox();
-      expect(bounds?.width).toBeGreaterThanOrEqual(44);
-      expect(bounds?.height).toBeGreaterThanOrEqual(44);
-    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const darkBackground = await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
     await page.getByRole("button", { name: "فعال‌کردن حالت روشن" }).click();

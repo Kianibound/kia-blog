@@ -13,6 +13,10 @@ import { articleFormMessages as formCopy } from "@/i18n/messages/article-form.fa
 
 const controlClass = "inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
+// Mockup row actions: small outline «مشاهده» and small ghost «ویرایش».
+const rowViewClass = "inline-flex min-h-9 items-center justify-center rounded-control border border-border px-3.5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+const rowEditClass = "inline-flex min-h-9 items-center justify-center rounded-control px-3.5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
 export type PostFilterCounts = { all?: number; published?: number; draft?: number };
 
 export function AuthorPostFilters({ status, href, counts }: { status?: OwnPostStatusFilter; href: (status?: OwnPostStatusFilter) => string; counts?: PostFilterCounts }) {
@@ -43,8 +47,8 @@ export function AuthorPostList({ posts, href, status, formLinks, createHref, aut
         {authors && <p className="wrap-anywhere">{messages.authorLabel} {fa(authors[post.authorId])}</p>}
         <p className="text-sm text-muted-foreground">{copy.updated}: <time dateTime={post.updatedAt}>{formatPublicationDate(post.updatedAt)}</time></p>
         <div className="flex flex-wrap gap-2">
-          {post.status === "PUBLISHED" && <Link href={`/posts/${encodeURIComponent(post.slug)}`} className={controlClass}>{copy.view}</Link>}
-          {formLinks && <Link href={formLinks.edit(post.id)} className={controlClass}>{post.status === "DRAFT" ? copy.continueEdit : copy.edit}</Link>}
+          {post.status === "PUBLISHED" && <Link href={`/posts/${encodeURIComponent(post.slug)}`} className={rowViewClass}>{copy.view}</Link>}
+          {formLinks && <Link href={formLinks.edit(post.id)} className={rowEditClass}>{post.status === "DRAFT" ? copy.continueEdit : copy.edit}</Link>}
           {renderAction?.(post)}
         </div>
       </Card>

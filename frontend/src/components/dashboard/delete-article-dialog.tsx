@@ -12,6 +12,7 @@ export function DeleteArticleDialog({
   open,
   postTitle,
   state,
+  confirmLabel = copy.confirm,
   confirmSuffix = copy.confirmSuffix,
   onConfirm,
   onClose,
@@ -19,12 +20,13 @@ export function DeleteArticleDialog({
   open: boolean;
   postTitle: string;
   state: DeleteDialogState;
+  confirmLabel?: string;
   confirmSuffix?: string;
   onConfirm: () => void;
   onClose: () => void;
 }) {
   return <Dialog open={open} role="alertdialog" title={copy.delete} description={<>آیا مقالهٔ «{fa(postTitle)}» {confirmSuffix}</>} dismissible={state !== "pending"} onOpenChange={open => { if (!open) onClose(); }}
-    footer={<><Button data-autofocus="" size="md" variant="warning" disabled={state === "pending"} onClick={onClose}>{copy.cancel}</Button><Button size="md" variant="destructive" disabled={state === "pending" || state === "uncertain"} onClick={onConfirm}>{copy.confirm}</Button></>}>
+    footer={<><Button data-autofocus="" size="md" variant="warning" disabled={state === "pending"} onClick={onClose}>{copy.cancel}</Button><Button size="md" variant="destructive" disabled={state === "pending" || state === "uncertain"} onClick={onConfirm}>{confirmLabel}</Button></>}>
     {state === "pending" && <p role="status">{copy.deleting}</p>}
     {state === "error" && <p role="alert">{copy.failed}</p>}
     {state === "uncertain" && <p role="alert">{copy.uncertain}</p>}

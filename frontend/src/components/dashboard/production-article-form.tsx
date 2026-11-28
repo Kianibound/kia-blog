@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { ArticleForm } from "@/components/dashboard/article-form";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -154,9 +154,9 @@ export function ProductionArticleForm({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/dashboard"
-          className="inline-flex min-h-10.5 items-center gap-2 rounded-control px-3 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="inline-flex min-h-10.5 items-center gap-2 rounded-control px-3 text-sm font-bold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <ArrowRight aria-hidden="true" className="size-4" strokeWidth={2} />
+          <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2} />
           {copy.backToDashboard}
         </Link>
         {isDraft ? (
@@ -185,6 +185,7 @@ export function ProductionArticleForm({
       deleteAction={canDelete ? (id: string): Promise<ArticleDeleteResult> => deleteArticleAction(id, csrfToken) : undefined}
       readingHref={(slug) => `/posts/${encodeURIComponent(slug)}`}
       helpText={copy.productionHelp}
+      saveText={copy.productionSave}
       savedText={copy.productionSaved}
       errorText={copy.productionError}
       uncertainText={copy.productionUncertain}

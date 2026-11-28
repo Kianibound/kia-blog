@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, LogOut, PenLine, LayoutDashboard } from "lucide-react";
+import { LogOut, PenLine, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/app/(public)/auth-actions";
 import { messages } from "@/i18n/messages/fa";
@@ -14,6 +14,12 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
   const label =
     account.user.name ?? (emailPrefix ? emailPrefix : account.user.username);
   const canWrite = account.user.role === "AUTHOR" || account.user.role === "ADMIN";
+  const roleLabel =
+    account.user.role === "ADMIN"
+      ? messages.public.roleAdmin
+      : account.user.role === "AUTHOR"
+        ? messages.public.roleAuthor
+        : messages.public.roleUser;
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -36,7 +42,7 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
   const menuItemClass =
     "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium text-start hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring";
 
-  // The dashboard sidebar already navigates; it only needs the sign-out action.
+  // The dashboard has no navigation; it only needs the sign-out action.
   if (!showIdentity) {
     return (
       <form action={logoutAction}>
@@ -64,8 +70,9 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
           type="button"
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-label={messages.public.userMenu}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex min-h-10.5 max-w-48 items-center gap-2 rounded-control px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="inline-flex size-10.5 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           {account.user.avatarUrl ? (
             // Server-resolved avatar URL only.
@@ -80,11 +87,13 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
           ) : (
             <span aria-hidden="true" className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-brand-foreground">{fa(Array.from(label)[0] ?? "")}</span>
           )}
-          <span className="truncate">{label}</span>
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
         </button>
         {open && (
           <div role="menu" className="absolute end-0 top-full z-30 mt-2 w-56 rounded-surface border border-border bg-card p-2 shadow-overlay">
+            <div className="mb-1 border-b border-border px-3 pt-1 pb-2">
+              <p className="truncate text-sm font-bold">{label}</p>
+              <p className="text-xs text-muted-foreground">{roleLabel}</p>
+            </div>
             <Link href="/dashboard" role="menuitem" onClick={() => setOpen(false)} className={menuItemClass}>
               <LayoutDashboard aria-hidden="true" className="size-4" strokeWidth={2} />
               {messages.public.myDashboard}

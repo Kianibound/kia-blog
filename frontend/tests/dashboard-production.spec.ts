@@ -24,13 +24,8 @@ async function login(page: Page, email: string, next = "/dashboard") {
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
 }
 
-async function dashboardNavigation(page: Page) {
-  return page.getByRole("navigation", { name: "راهبری پیشخوان" }).getByRole("link").allTextContents();
-}
-
-async function expectNotFound(page: Page) {
-  await expect(page.locator("main h1")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "راهبری پیشخوان" })).toHaveCount(0);
+async function expectDashboardHome(page: Page) {
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 test.afterEach(async ({ request, context }) => {
@@ -47,42 +42,48 @@ test("signed-out dashboard and deep links redirect safely through login", async 
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encoded}$`));
     await expect(page.getByRole("heading", { level: 1, name: "ورود", exact: true })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "راهبری پیشخوان" })).toHaveCount(0);
   }
 });
 
-test("USER gets USER navigation and cannot open AUTHOR or ADMIN deep links", async ({ page }) => {
+test("USER sees the single-page USER dashboard and other roles' deep links land on it", async ({ page }) => {
   await login(page, "user@example.test");
-  expect(await dashboardNavigation(page)).toEqual(["پیشخوان", "مقالات ذخیره‌شده", "کامنت‌های من"]);
+  await expect(page.getByRole("heading", { level: 1, name: "داشبورد من", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "بوکمارک‌های من", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "ویرایش پروفایل و عکس", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "مقالهٔ جدید", exact: true })).toHaveCount(0);
   for (const path of ["/dashboard/posts", "/dashboard/workspace", "/dashboard/comments", "/dashboard/categories", "/dashboard/authors"]) {
     await page.goto(path);
-    await expectNotFound(page);
+    await expectDashboardHome(page);
   }
   await page.goto("/dashboard/nope");
-  await expectNotFound(page);
+  await expectDashboardHome(page);
 });
 
-test("AUTHOR gets AUTHOR navigation and cannot open USER or ADMIN deep links", async ({ page }) => {
+test("AUTHOR sees the single-page author dashboard and other roles' deep links land on it", async ({ page }) => {
   await login(page, "author@example.test");
-  expect(await dashboardNavigation(page)).toEqual(["پیشخوان", "فضای نویسندگی", "مقاله‌های من", "عکس پروفایل"]);
+  await expect(page.getByRole("heading", { level: 1, name: "مقاله‌های من", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "مقالهٔ جدید", exact: true })).toBeVisible();
   for (const path of ["/dashboard/posts", "/dashboard/workspace", "/dashboard/avatar"]) {
     expect((await page.goto(path))?.status()).toBe(200);
   }
   for (const path of ["/dashboard/bookmarks", "/dashboard/my-comments", "/dashboard/comments", "/dashboard/categories", "/dashboard/authors"]) {
     await page.goto(path);
-    await expectNotFound(page);
+    await expectDashboardHome(page);
   }
 });
 
-test("ADMIN follows the approved ADMIN route matrix and is denied USER links", async ({ page }) => {
+test("ADMIN sees the single-page admin dashboard and is denied USER links", async ({ page }) => {
   await login(page, "admin@example.test");
-  expect(await dashboardNavigation(page)).toEqual(["پیشخوان", "فضای مدیریت", "دسته‌بندی‌ها و تگ‌ها", "کامنت‌ها", "مقاله‌ها", "نویسندگان"]);
+  await expect(page.getByRole("heading", { level: 1, name: "داشبورد ادمین", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "همه‌ی مقاله‌ها", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "نویسنده‌ها", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "همه‌ی کاربرها", exact: true })).toBeVisible();
   for (const path of ["/dashboard/workspace", "/dashboard/posts", "/dashboard/comments", "/dashboard/categories", "/dashboard/tags", "/dashboard/authors"]) {
     expect((await page.goto(path))?.status()).toBe(200);
   }
   for (const path of ["/dashboard/bookmarks", "/dashboard/my-comments"]) {
     await page.goto(path);
-    await expectNotFound(page);
+    await expectDashboardHome(page);
   }
 });
 
@@ -96,7 +97,7 @@ test("temporary Nest failure keeps the user signed in and renders an unavailable
 
   await request.post(`${fixture}/__test/auth-mode?mode=normal`);
   await page.goto("/dashboard");
-  await expect(page.getByRole("navigation", { name: "راهبری پیشخوان" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "داشبورد من", exact: true })).toBeVisible();
 });
 
 test("revoked and cleared sessions redirect to login and clear the cookie", async ({ page, request }) => {
@@ -129,7 +130,6 @@ test("an invalid session cookie is cleared and never renders protected content",
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
   expect((await context.cookies()).some((cookie) => cookie.name.includes("kia_session"))).toBe(false);
-  await expect(page.getByRole("navigation", { name: "راهبری پیشخوان" })).toHaveCount(0);
 });
 
 test("AUTHOR inventory uses the real mine endpoint, filters and pagination", async ({ page }) => {
@@ -137,7 +137,7 @@ test("AUTHOR inventory uses the real mine endpoint, filters and pagination", asy
   await page.goto("/dashboard/posts");
   await expect(page.getByRole("heading", { name: /مقالهٔ آزمایشی/ }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "مقالهٔ جدید" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "ویرایش مقاله" })).toHaveCount(10);
+  await expect(page.getByRole("link", { name: "ویرایش" })).toHaveCount(10);
 
   await page.locator('a[href="/dashboard/posts?status=DRAFT"]').click();
   await expect(page).toHaveURL(/status=DRAFT$/);
@@ -155,7 +155,7 @@ test("ADMIN inventory shows all statuses and real author summaries without mutat
   await expect(page.getByRole("heading", { name: /مقالهٔ آزمایشی/ })).toHaveCount(5);
   await expect(page.getByText("سارا", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "مقالهٔ جدید" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "حذف" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "حذف مقاله", exact: true })).toHaveCount(5);
 
   await page.getByRole("navigation", { name: "وضعیت مقاله‌ها" }).getByRole("link", { name: "پیش‌نویس", exact: true }).click();
   await expect(page).toHaveURL(/status=DRAFT$/);
@@ -244,7 +244,7 @@ test("AUTHOR creates and reloads a canonical rich article from the production ed
   await expect(page.getByLabel("عنوان مقاله", { exact: true })).toHaveValue("مقالهٔ تازه");
   await expect(page.getByRole("textbox", { name: "متن مقاله", exact: true })).toContainText("متن تازه");
 
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "تأیید انتشار مقاله", exact: true }).click();
   await expect(page.getByText("مقاله منتشر شد.", { exact: false })).toBeVisible();
 });
@@ -335,8 +335,8 @@ test("unsupported image nodes block editing and preserve the source", async ({ p
 test("DEPRECATED articles can be republished when a category exists", async ({ page, request }) => {
   await login(page, "author@example.test");
   await page.goto("/dashboard/posts/post-3/edit");
-  await expect(page.getByRole("button", { name: "انتشار مقاله", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "انتشار مقاله", exact: true }).click();
+  await expect(page.getByRole("button", { name: "انتشار", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "انتشار", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "تأیید انتشار مقاله", exact: true }).click();
   await expect(page.getByText("مقاله منتشر شد.", { exact: false })).toBeVisible();
   const write = await request.get(`${fixture}/__test/articles`).then((response) => response.json());
@@ -494,7 +494,7 @@ test("non-admin roles cannot open the ADMIN author routes", async ({ page }) => 
   await login(page, "author@example.test");
   for (const path of ["/dashboard/authors", "/dashboard/authors/new"]) {
     await page.goto(path);
-    await expect(page.locator("main h1")).toBeVisible();
+    await expectDashboardHome(page);
     await expect(page.getByRole("button", { name: "افزودن نویسنده", exact: true })).toHaveCount(0);
     await expect(page.getByLabel("گذرواژهٔ اولیه")).toHaveCount(0);
   }
@@ -568,7 +568,7 @@ test("non-admin roles cannot open taxonomy management routes", async ({ page }) 
   await login(page, "author@example.test");
   for (const path of ["/dashboard/categories", "/dashboard/tags"]) {
     await page.goto(path);
-    await expect(page.locator("main h1")).toBeVisible();
+    await expectDashboardHome(page);
     await expect(page.getByRole("button", { name: "افزودن", exact: true })).toHaveCount(0);
     await expect(page.getByLabel("نام دسته‌بندی")).toHaveCount(0);
   }
@@ -644,7 +644,7 @@ test("AUTHOR cannot open admin comment moderation or the USER comments list", as
   await login(page, "author@example.test");
   for (const path of ["/dashboard/comments", "/dashboard/my-comments"]) {
     await page.goto(path);
-    await expectNotFound(page);
+    await expectDashboardHome(page);
   }
 });
 
@@ -652,7 +652,8 @@ test("Google browser flow signs in server-side and lands on the dashboard", asyn
   await page.goto("/login");
   await page.getByRole("link", { name: "ورود با گوگل", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  expect(await dashboardNavigation(page)).toEqual(["پیشخوان", "مقالات ذخیره‌شده", "کامنت‌های من"]);
+  await expect(page.getByRole("heading", { level: 1, name: "داشبورد من", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "مقالهٔ جدید", exact: true })).toHaveCount(0);
   const cookies = await page.context().cookies();
   const session = cookies.find((cookie) => cookie.name.includes("kia_session"));
   expect(session?.httpOnly).toBe(true);
@@ -717,7 +718,7 @@ test("USER saves a published article and removes it from the saved list", async 
   await expect(unsave).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/dashboard/bookmarks");
-  await expect(page.getByRole("heading", { level: 2, name: "مقالات ذخیره‌شده", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "بوکمارک‌های من", exact: true })).toBeVisible();
   await expect(page.locator('a[href="/posts/test-post-1"]')).toBeVisible();
 
   await page.getByRole("button", { name: "حذف از ذخیره‌شده‌ها", exact: true }).click();

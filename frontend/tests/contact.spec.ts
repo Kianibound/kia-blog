@@ -101,11 +101,15 @@ test("a Visitor reaches Contact from desktop and mobile navigation", async ({ pa
   }
   await page.setViewportSize({ width: 360, height: 900 });
   await page.goto("/");
-  const menu = navigation.getByRole("button", { name: "فهرست", exact: true });
+  const menu = navigation.getByRole("button", { name: "باز کردن منو", exact: true });
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
-  for (let step = 0; step < 5; step++) await page.keyboard.press("Tab");
+  // Tab through brand, theme, register, home and the category chips to the contact link.
+  for (let step = 0; step < 10; step++) {
+    await page.keyboard.press("Tab");
+    if (await contact.evaluate((el) => el === document.activeElement)) break;
+  }
   await expect(contact).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/contact$/);
@@ -115,8 +119,14 @@ test("a Visitor reaches Contact from desktop and mobile navigation", async ({ pa
   await expect(home).not.toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  const login = navigation.getByRole("link", { name: "ورود", exact: true });
+  for (let step = 0; step < 12; step++) {
+    await page.keyboard.press("Tab");
+    if (await login.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(login).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("textbox", { name: "نام", exact: true })).toBeFocused();
 });

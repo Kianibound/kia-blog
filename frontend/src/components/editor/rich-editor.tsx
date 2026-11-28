@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
+import { AlignLeft, AlignRight, Bold, Code2, Heading2, Heading3, Heading4, ImageOff, ImagePlus, Italic, Link2, List, ListOrdered, Pilcrow, Quote, Redo2, Undo2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -158,24 +159,26 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     }
   }
 
-  const tools = [
-    { label: copy.paragraph, pressed: state?.paragraph, run: () => editor?.chain().focus().setParagraph().run() },
-    ...([2, 3, 4] as const).map(level => ({ label: copy[`heading${level}`], pressed: state?.heading === level, run: () => editor?.chain().focus().toggleHeading({ level }).run() })),
-    { label: copy.bold, pressed: state?.bold, run: () => editor?.chain().focus().toggleBold().run() },
-    { label: copy.italic, pressed: state?.italic, run: () => editor?.chain().focus().toggleItalic().run() },
-    { label: copy.bullet, pressed: state?.bullet, run: () => editor?.chain().focus().toggleBulletList().run() },
-    { label: copy.ordered, pressed: state?.ordered, run: () => editor?.chain().focus().toggleOrderedList().run() },
-    { label: copy.blockquote, pressed: state?.blockquote, run: () => editor?.chain().focus().toggleBlockquote().run() },
-    { label: copy.link, pressed: state?.link, run: openLink },
+  /** Mockup order and groups: bold/italic | headings | quote/code/link/lists | image | direction | undo/redo. */
+  type Tool = { label: string; icon: LucideIcon; group: number; pressed?: boolean; disabled?: boolean; accent?: boolean; run: () => void };
+  const tools: Tool[] = [
+    { label: copy.bold, icon: Bold, group: 0, pressed: state?.bold, run: () => editor?.chain().focus().toggleBold().run() },
+    { label: copy.italic, icon: Italic, group: 0, pressed: state?.italic, run: () => editor?.chain().focus().toggleItalic().run() },
+    { label: copy.paragraph, icon: Pilcrow, group: 1, pressed: state?.paragraph, run: () => editor?.chain().focus().setParagraph().run() },
+    ...([2, 3, 4] as const).map(level => ({ label: copy[`heading${level}`], icon: level === 2 ? Heading2 : level === 3 ? Heading3 : Heading4, group: 1, pressed: state?.heading === level, run: () => editor?.chain().focus().toggleHeading({ level }).run() })),
+    { label: copy.blockquote, icon: Quote, group: 2, pressed: state?.blockquote, run: () => editor?.chain().focus().toggleBlockquote().run() },
+    { label: copy.code, icon: Code2, group: 2, pressed: state?.code, run: () => editor?.chain().focus().toggleCodeBlock().setTextDirection("ltr").run() },
+    { label: copy.link, icon: Link2, group: 2, pressed: state?.link, run: openLink },
+    { label: copy.bullet, icon: List, group: 2, pressed: state?.bullet, run: () => editor?.chain().focus().toggleBulletList().run() },
+    { label: copy.ordered, icon: ListOrdered, group: 2, pressed: state?.ordered, run: () => editor?.chain().focus().toggleOrderedList().run() },
     ...(uploadImage ? [
-      { label: copy.image, disabled: imageOpen, run: openImage },
-      { label: copy.imageRemove, disabled: !state?.image || imageOpen, run: () => { editor?.chain().focus().deleteSelection().run(); toast("عکس از متن برداشته شد."); } },
+      { label: copy.image, icon: ImagePlus, group: 3, accent: true, disabled: imageOpen, run: openImage },
+      { label: copy.imageRemove, icon: ImageOff, group: 3, disabled: !state?.image || imageOpen, run: () => { editor?.chain().focus().deleteSelection().run(); toast("عکس از متن برداشته شد."); } },
     ] : []),
-    { label: copy.code, pressed: state?.code, run: () => editor?.chain().focus().toggleCodeBlock().setTextDirection("ltr").run() },
-    { label: copy.rtl, pressed: state?.rtl && !state.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("rtl").run() },
-    { label: copy.ltr, pressed: state?.ltr || state?.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("ltr").run() },
-    { label: copy.undo, disabled: !state?.undo, run: () => editor?.chain().focus().undo().run() },
-    { label: copy.redo, disabled: !state?.redo, run: () => editor?.chain().focus().redo().run() },
+    { label: copy.rtl, icon: AlignRight, group: 4, pressed: state?.rtl && !state.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("rtl").run() },
+    { label: copy.ltr, icon: AlignLeft, group: 4, pressed: state?.ltr || state?.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("ltr").run() },
+    { label: copy.undo, icon: Undo2, group: 5, disabled: !state?.undo, run: () => editor?.chain().focus().undo().run() },
+    { label: copy.redo, icon: Redo2, group: 5, disabled: !state?.redo, run: () => editor?.chain().focus().redo().run() },
   ];
   const tabTool = tools[activeTool]?.disabled ? tools.findIndex(tool => !tool.disabled) : activeTool;
 
@@ -197,7 +200,14 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
   }}>
     <p id={`${id}-help`} className="text-sm text-muted-foreground">{copy.help}</p>
     <div ref={toolbar} role="toolbar" aria-label={copy.toolbar} aria-orientation="horizontal" className="flex flex-wrap gap-1 rounded-t-xl border border-border border-b-0 bg-muted p-2" onKeyDown={toolbarKey}>
-        {tools.map((tool, index) => <Button key={tool.label} size="tool" variant="ghost" tabIndex={index === tabTool ? 0 : -1} aria-pressed={tool.pressed} disabled={!editor || !editable || imageOpen || tool.disabled} onFocus={() => setActiveTool(index)} onMouseDown={event => event.preventDefault()} onClick={tool.run} className="motion-reduce:transition-none aria-pressed:bg-accent">{tool.label}</Button>)}
+        {tools.map((tool, index) => {
+          const Icon = tool.icon;
+          const separator = index > 0 && tools[index - 1].group !== tool.group;
+          return <Fragment key={tool.label}>
+            {separator && <span aria-hidden="true" className="w-px self-stretch bg-border" />}
+            <Button size="tool" variant="ghost" tabIndex={index === tabTool ? 0 : -1} aria-label={tool.label} title={tool.label} aria-pressed={tool.pressed} disabled={!editor || !editable || imageOpen || tool.disabled} onFocus={() => setActiveTool(index)} onMouseDown={event => event.preventDefault()} onClick={tool.run} className={tool.accent ? "bg-accent text-accent-foreground motion-reduce:transition-none aria-pressed:bg-accent" : "motion-reduce:transition-none aria-pressed:bg-accent"}><Icon aria-hidden="true" /></Button>
+          </Fragment>;
+        })}
     </div>
     {linkOpen && <div role="group" aria-label={copy.link} className="space-y-4 rounded-xl border border-border bg-muted p-4" onKeyDown={event => {
       if (event.key === "Escape") { event.preventDefault(); setLinkOpen(false); editor?.commands.focus(); }
@@ -215,7 +225,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
       <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input autoFocus id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-w-0 max-w-full" /></Field>
       <Field label={copy.imageAlt} htmlFor={`${id}-image-alt`}><Input id={`${id}-image-alt`} value={imageAlt} disabled={uploading} aria-describedby={`${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageAlt(event.target.value); setImageError(""); }} /></Field>
       <div className="min-h-12" aria-live="polite">{uploading && <div role="status"><p>{copy.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id={`${id}-image-error`} role={imageError ? "alert" : undefined}>{imageError}</p></div>
-      <div className="flex flex-wrap gap-2"><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="outline" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="ghost" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
     </div>}
     {!editor && <div role="status" className="min-h-64 space-y-4"><p>{copy.loading}</p><Skeleton className="h-64 w-full motion-reduce:animate-none" /></div>}
     <EditorContent editor={editor} className="rich-editor rich-editor-editable" inert={imageOpen} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DeleteArticleDialog, type DeleteDialogState } from "./delete-article-dialog";
 import { deleteArticleMessages as copy } from "@/i18n/messages/article-form.fa";
@@ -48,7 +49,7 @@ export function DeleteArticleButton({
   }
 
   return <>
-    <Button size={size} variant="destructive" aria-haspopup="dialog" disabled={state === "pending"} className={className} onClick={() => { setState("idle"); setOpen(true); }}>{copy.delete}</Button>
-    <DeleteArticleDialog open={open} postTitle={postTitle} state={state} confirmSuffix={confirmSuffix} onConfirm={confirm} onClose={() => { if (!pending.current) setOpen(false); }} />
+    <Button size={size} variant="destructive-outline" aria-haspopup="dialog" disabled={state === "pending"} className={className} onClick={() => { setState("idle"); setOpen(true); }}><Trash2 aria-hidden="true" />{copy.delete}</Button>
+    <DeleteArticleDialog open={open} postTitle={postTitle} state={state} confirmLabel={copy.confirmShort} confirmSuffix={confirmSuffix} onConfirm={confirm} onClose={() => { if (!pending.current) setOpen(false); }} />
   </>;
 }

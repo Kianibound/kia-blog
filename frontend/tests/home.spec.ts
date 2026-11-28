@@ -50,7 +50,7 @@ test("a Visitor operates the mobile navigation with the keyboard", async ({ page
   await page.setViewportSize({ width: 360, height: 900 });
   await page.goto("/");
   const navigation = page.getByRole("navigation", { name: "راهبری اصلی" });
-  const menu = navigation.getByRole("button", { name: "فهرست", exact: true });
+  const menu = navigation.getByRole("button", { name: "باز کردن منو", exact: true });
   const home = navigation.getByRole("link", { name: "خانه", exact: true });
   const about = navigation.getByRole("link", { name: "درباره", exact: true });
   await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -58,24 +58,23 @@ test("a Visitor operates the mobile navigation with the keyboard", async ({ page
   await menu.focus();
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(menu).toHaveAccessibleName("بستن منو");
+  // Tab order follows the single header row: brand, theme, register,
+  // then the mobile menu links and category chips.
   await page.keyboard.press("Tab");
-  await expect(navigation.getByRole("link", { name: "ورود", exact: true })).toBeFocused();
+  await expect(navigation.getByRole("link", { name: "کیابلاگ", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(navigation.getByRole("button", { name: /فعال‌کردن حالت/ })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(navigation.getByRole("link", { name: "ثبت‌نام", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(home).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(navigation.getByRole("button", { name: "دسته‌بندی‌ها" })).toBeFocused();
+  await expect(navigation.getByRole("link", { name: "توسعهٔ وب", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(navigation.getByRole("link", { name: "یادگیری ۲۰۲۶", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(about).toBeFocused();
-  await page.screenshot({ path: testInfo.outputPath("navigation-360.png") });
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await expect(menu).toBeFocused();
-  await expect(about).toBeHidden();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/about$/);
   await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -85,6 +84,13 @@ test("a Visitor operates the mobile navigation with the keyboard", async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`about-${width}.png`), fullPage: true });
   }
+  await page.screenshot({ path: testInfo.outputPath("navigation-360.png") });
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeFocused();
+  await expect(about).toBeHidden();
   await menu.click();
   await expect(about).toHaveAttribute("aria-current", "page");
   await home.click();
@@ -100,20 +106,23 @@ test("a Visitor operates the mobile navigation with the keyboard", async ({ page
 test("a Visitor navigates from the Hero to articles and between Home and About", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.getByRole("link", { name: "مشاهدهٔ مقاله‌ها", exact: true }).click();
-  await expect(page).toHaveURL(/#published-posts$/);
+  await page.locator("#published-posts").scrollIntoViewIfNeeded();
   await expect(page.getByRole("article").first()).toBeInViewport();
 
   const navigation = page.getByRole("navigation", { name: "راهبری اصلی" });
   const home = navigation.getByRole("link", { name: "خانه", exact: true });
   const about = navigation.getByRole("link", { name: "درباره", exact: true });
   await expect(home).toHaveAttribute("aria-current", "page");
-  const alignment = await navigation.evaluate((nav) => {
-    const bounds = nav.getBoundingClientRect();
-    const links = nav.querySelector("ul:not([id])")!.getBoundingClientRect();
-    return Math.abs((bounds.left + bounds.right) / 2 - (links.left + links.right) / 2);
+  // The header is one flex row: brand, nav, then actions pushed to the far end.
+  const row = await navigation.evaluate((nav) => {
+    const brand = nav.querySelector("a[href='/']")!.getBoundingClientRect();
+    const homeLink = nav.querySelector("ul:not([id]) a[href='/']")!.getBoundingClientRect();
+    const desktopNav = nav.querySelector("ul:not([id])")!.getBoundingClientRect();
+    const theme = nav.querySelector("button[aria-label*='حالت']")!.getBoundingClientRect();
+    return { sameRow: Math.abs(brand.top - homeLink.top) < 1, actionsAtEnd: theme.left < desktopNav.left };
   });
-  expect(alignment).toBeLessThan(1);
+  expect(row.sameRow).toBe(true);
+  expect(row.actionsAtEnd).toBe(true);
   await about.click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("درباره");

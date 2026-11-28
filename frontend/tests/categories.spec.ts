@@ -12,17 +12,19 @@ test("a Visitor can disclose categories on desktop and mobile", async ({ page },
   await categories.focus();
   await page.keyboard.press("Enter");
   await expect(categories).toHaveAttribute("aria-expanded", "true");
-  await expect(nav.getByText("توسعهٔ وب", { exact: true }).locator("visible=true")).toBeVisible();
-  await expect(nav.getByText("یادگیری ۲۰۲۶", { exact: true }).locator("visible=true")).toBeVisible();
-  await expect(nav.getByRole("link", { name: "توسعهٔ وب" })).toHaveCount(0);
+  // The panel drops under its trigger and shows each published-post count
+  // next to the name; a category without a countable slug shows no count.
+  await expect(nav.getByRole("link", { name: /توسعهٔ وب ۱۱ مقاله/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "یادگیری ۲۰۲۶", exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("categories-desktop.png") });
   await page.keyboard.press("Escape");
   await expect(categories).toHaveAttribute("aria-expanded", "false");
   await expect(categories).toBeFocused();
   await page.setViewportSize({ width: 360, height: 900 });
-  await nav.getByRole("button", { name: "فهرست" }).click();
-  await categories.click();
-  await expect(nav.getByText("یادگیری ۲۰۲۶", { exact: true }).locator("visible=true")).toBeVisible();
+  await nav.getByRole("button", { name: "باز کردن منو" }).click();
+  // Mobile categories are chips without counts.
+  await expect(nav.getByRole("link", { name: "توسعهٔ وب", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "یادگیری ۲۰۲۶", exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("categories-mobile.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

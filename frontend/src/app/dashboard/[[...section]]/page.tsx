@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
 import { AccountEntry } from "@/components/public/account-entry";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { DashboardUnavailable } from "@/components/dashboard/dashboard-states";
@@ -52,16 +53,33 @@ import { loadAdminComments } from "@/lib/dashboard/comments";
 import { loadInventory } from "@/lib/dashboard/inventory";
 import {
   canAccessDashboard,
-  dashboardDestinations,
   dashboardDestination,
   dashboardSectionMeta,
-  toDashboardIdentity,
 } from "@/lib/dashboard/access";
 import { inventoryPage, inventoryStatus } from "@/lib/own-posts-contract";
 
 export const metadata = { title: copy.title };
 // Identity and role are request-scoped; never cache protected dashboard HTML.
 export const dynamic = "force-dynamic";
+
+const newArticleClassName =
+  "inline-flex min-h-10.5 items-center gap-2 rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
+/**
+ * Single-page dashboards (one page per role, no sidebar): every section a
+ * role may open renders that role's whole dashboard. A section the role may
+ * not open — or an unknown section — redirects to /dashboard instead of an
+ * error page. The editor, author form, taxonomy and avatar screens have no
+ * mockup equivalent, so they keep their own screens.
+ */
+const singlePageSections = new Set([
+  "workspace",
+  "posts",
+  "comments",
+  "authors",
+  "my-comments",
+  "bookmarks",
+]);
 
 export default async function DashboardPage({
   params,
@@ -76,26 +94,24 @@ export default async function DashboardPage({
   const { section = [] } = await params;
   const query = await searchParams;
   const page = inventoryPage(query.page);
-  const lookup = await lookupPublicAccount();  if (lookup.status === "unauthenticated")
+  const lookup = await lookupPublicAccount();
+  if (lookup.status === "unauthenticated")
     redirect(
       `/session/clear?next=${encodeURIComponent(dashboardDestination(section))}`,
     );
   if (lookup.status === "unavailable")
     return (
-      <DashboardShell
-        identity={null}
-        destinations={[]}
-        title={copy.title}
-        description={copy.unavailable}
-      >
+      <DashboardShell title={copy.title} description={copy.unavailable}>
         <DashboardUnavailable retryHref={dashboardDestination(section)} />
       </DashboardShell>
     );
 
   const account = lookup.account;
-  if (!canAccessDashboard(account.user.role, section)) notFound();
-  const meta = dashboardSectionMeta(account.user.role, section);
-  if (!meta) notFound();
+  const role = account.user.role;
+  if (!canAccessDashboard(role, section)) redirect("/dashboard");
+  const meta = dashboardSectionMeta(role, section);
+  if (!meta) redirect("/dashboard");
+
   const parsedStatus = inventoryStatus(query.status);
   const status = parsedStatus ?? undefined;
   const invalidStatus = parsedStatus === null;
@@ -112,171 +128,206 @@ export default async function DashboardPage({
     (section[0] === "categories" || section[0] === "tags")
       ? section[0]
       : undefined;
+  const authorForm =
+    section.length === 2 && section[0] === "authors" && section[1] === "new";
+  const isAvatar = section.length === 1 && section[0] === "avatar";
   const isHome = section.length === 0;
-  const isPostsSection = section.length === 1 && section[0] === "posts";
-  const isUserHome = isHome && account.user.role === "USER";
-  const shellTitle = isUserHome
-    ? copy.userHomeTitle
-    : isPostsSection
-      ? account.user.role === "ADMIN"
-        ? adminPostsMessages.title
-        : authorPostsMessages.title
-      : meta.title;
-  const shellDescription = isUserHome
-    ? copy.userHomeDescription
-    : isPostsSection
-      ? account.user.role === "ADMIN"
-        ? adminPostsMessages.description
-        : authorPostsMessages.description
-      : meta.description;
+  const isSinglePage =
+    isHome || (section.length === 1 && singlePageSections.has(section[0]));
 
-  // Dashboard-home stats (AUTHOR/ADMIN only; USER home has no stats in the
-  // mockup). Counts are inventory meta.total values; unfiltered totals also
-  // include DEPRECATED posts. A pending-comments count is not available
-  // (GET /admin/comments has no status filter), so the admin third card is
-  // the total comment count.
-  let homeStats: DashboardStat[] | null = null;
-  let homeStatsUnavailable = false;
-  if (isHome && !isUserHome) {
-    if (account.user.role === "AUTHOR") {
-      const [all, published, draft] = await Promise.all([
-        loadInventory({ role: "AUTHOR", page: 1, authorId: account.user.id }),
-        loadInventory({ role: "AUTHOR", page: 1, status: "PUBLISHED", authorId: account.user.id }),
-        loadInventory({ role: "AUTHOR", page: 1, status: "DRAFT", authorId: account.user.id }),
-      ]);
-      const stats: DashboardStat[] = [];
-      if (published.status === "success")
-        stats.push({ label: copy.stats.authorPublished, value: published.posts.meta.total });
-      if (draft.status === "success")
-        stats.push({ label: copy.stats.authorDraft, value: draft.posts.meta.total });
-      if (all.status === "success")
-        stats.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
-      homeStats = stats.length > 0 ? stats : null;
-      homeStatsUnavailable = stats.length === 0;
-    } else if (account.user.role === "ADMIN") {
-      const [all, published, comments] = await Promise.all([
-        loadInventory({ role: "ADMIN", page: 1, authorId: account.user.id }),
-        loadInventory({ role: "ADMIN", page: 1, status: "PUBLISHED", authorId: account.user.id }),
-        loadAdminComments(1),
-      ]);
-      const stats: DashboardStat[] = [];
-      if (all.status === "success")
-        stats.push({ label: copy.stats.adminAll, value: all.posts.meta.total });
-      if (published.status === "success")
-        stats.push({ label: copy.stats.adminPublished, value: published.posts.meta.total });
-      if (comments.status === "success")
-        stats.push({ label: copy.stats.adminComments, value: comments.page.meta.total });
-      homeStats = stats.length > 0 ? stats : null;
-      homeStatsUnavailable = stats.length === 0;
-    }
-  }
+  // The page query belongs to one section at a time: the posts list reads it
+  // on the posts/home/workspace URLs, the comments lists only on their own
+  // URLs, so paginating one section never pushes another out of range.
+  const postsPage =
+    isHome || section[0] === "posts" || section[0] === "workspace" ? page : 1;
+  const commentsPage = section[0] === "comments" ? page : 1;
+  const myCommentsPage = section[0] === "my-comments" ? page : 1;
 
-  return (
-    <DashboardShell
-      identity={toDashboardIdentity(account.user)}
-      destinations={dashboardDestinations(account.user.role)}
-      sidebarActions={<AccountEntry account={account} showIdentity={false} />}
-      title={shellTitle}
-      description={shellDescription}
-      actions={
-        isPostsSection ? (
-          <Link
-            href="/dashboard/posts/new"
-            className="inline-flex min-h-10.5 items-center rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {articleFormMessages.productionCreate}
-          </Link>
-        ) : (
-          <Link
-            href="/"
-            className="inline-flex min-h-10.5 items-center rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {copy.browse}
-          </Link>
-        )
-      }
-    >
-      {newArticle || editId ? (
-        <Suspense
-          key={editId ?? "new"}
-          fallback={<ArticleFormLoading />}
-        >
+  const signOut = <AccountEntry account={account} showIdentity={false} />;
+  const newArticleAction = (
+    <Link href="/dashboard/posts/new" className={newArticleClassName}>
+      <Plus aria-hidden="true" className="size-4" strokeWidth={2} />
+      {articleFormMessages.productionCreate}
+    </Link>
+  );
+
+  if (newArticle || editId) {
+    return (
+      <DashboardShell
+        title={meta.title}
+        description={meta.description}
+        utilityActions={signOut}
+      >
+        <Suspense key={editId ?? "new"} fallback={<ArticleFormLoading />}>
           <ProductionArticleEditor account={account} articleId={editId} />
         </Suspense>
-      ) : section.length === 1 && section[0] === "posts" ? (
-        <Suspense
-          key={`${page}-${status ?? "all"}`}
-          fallback={
-            <ProductionPostsLoading
-              admin={account.user.role === "ADMIN"}
+      </DashboardShell>
+    );
+  }
+
+  if (authorForm) {
+    return (
+      <DashboardShell
+        title={meta.title}
+        description={meta.description}
+        utilityActions={signOut}
+      >
+        <ProductionAuthorForm csrfToken={account.csrfToken} />
+      </DashboardShell>
+    );
+  }
+
+  if (taxonomyKind) {
+    return (
+      <DashboardShell
+        title={meta.title}
+        description={meta.description}
+        utilityActions={signOut}
+      >
+        <Suspense key={taxonomyKind} fallback={<ProductionTaxonomyLoading />}>
+          <ProductionTaxonomy kind={taxonomyKind} account={account} />
+        </Suspense>
+      </DashboardShell>
+    );
+  }
+
+  if (isAvatar) {
+    return (
+      <DashboardShell
+        title={meta.title}
+        description={meta.description}
+        utilityActions={signOut}
+      >
+        <Suspense fallback={<ProductionAvatarLoading />}>
+          <ProductionAvatar account={account} />
+        </Suspense>
+      </DashboardShell>
+    );
+  }
+
+  // Single-page stats (AUTHOR/ADMIN only; the USER dashboard has no stats
+  // in the mockup). Counts are inventory meta.total values; unfiltered
+  // totals also include DEPRECATED posts. A pending-comments count is not
+  // available (GET /admin/comments has no status filter), so the admin
+  // third card is the total comment count.
+  let stats: DashboardStat[] | null = null;
+  if (isSinglePage && role === "AUTHOR") {
+    const [all, published, draft] = await Promise.all([
+      loadInventory({ role: "AUTHOR", page: 1, authorId: account.user.id }),
+      loadInventory({ role: "AUTHOR", page: 1, status: "PUBLISHED", authorId: account.user.id }),
+      loadInventory({ role: "AUTHOR", page: 1, status: "DRAFT", authorId: account.user.id }),
+    ]);
+    const list: DashboardStat[] = [];
+    if (published.status === "success")
+      list.push({ label: copy.stats.authorPublished, value: published.posts.meta.total });
+    if (draft.status === "success")
+      list.push({ label: copy.stats.authorDraft, value: draft.posts.meta.total });
+    if (all.status === "success")
+      list.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
+    stats = list.length > 0 ? list : null;
+  } else if (isSinglePage && role === "ADMIN") {
+    const [all, published, comments] = await Promise.all([
+      loadInventory({ role: "ADMIN", page: 1, authorId: account.user.id }),
+      loadInventory({ role: "ADMIN", page: 1, status: "PUBLISHED", authorId: account.user.id }),
+      loadAdminComments(1),
+    ]);
+    const list: DashboardStat[] = [];
+    if (all.status === "success")
+      list.push({ label: copy.stats.adminAll, value: all.posts.meta.total });
+    if (published.status === "success")
+      list.push({ label: copy.stats.adminPublished, value: published.posts.meta.total });
+    if (comments.status === "success")
+      list.push({ label: copy.stats.adminComments, value: comments.page.meta.total });
+    stats = list.length > 0 ? list : null;
+  }
+
+  if (role === "ADMIN") {
+    return (
+      <DashboardShell
+        title={copy.adminHomeTitle}
+        description={copy.adminHomeDescription}
+        actions={newArticleAction}
+        utilityActions={signOut}
+      >
+        {stats ? (
+          <DashboardStats stats={stats} />
+        ) : (
+          <Card className="min-h-64 space-y-4 p-6 sm:p-8">
+            <p>{copy.stats.unavailable}</p>
+          </Card>
+        )}
+        <section aria-labelledby="dashboard-posts-title" className="space-y-6">
+          <h2
+            id="dashboard-posts-title"
+            className="text-lg leading-tight font-extrabold"
+          >
+            {adminPostsMessages.title}
+          </h2>
+          <Suspense
+            key={`${postsPage}-${status ?? "all"}`}
+            fallback={<ProductionPostsLoading admin />}
+          >
+            <ProductionPosts
+              account={account}
+              page={postsPage}
+              status={status}
+              invalidStatus={invalidStatus}
             />
-          }
+          </Suspense>
+        </section>
+        <Suspense key={commentsPage} fallback={<ProductionAdminCommentsLoading />}>
+          <ProductionAdminComments account={account} page={commentsPage} />
+        </Suspense>
+        <Suspense fallback={<ProductionAuthorsLoading />}>
+          <ProductionAuthors account={account} />
+        </Suspense>
+      </DashboardShell>
+    );
+  }
+
+  if (role === "AUTHOR") {
+    return (
+      <DashboardShell
+        title={authorPostsMessages.title}
+        description={authorPostsMessages.description}
+        actions={newArticleAction}
+        utilityActions={signOut}
+      >
+        {stats ? (
+          <DashboardStats stats={stats} />
+        ) : (
+          <Card className="min-h-64 space-y-4 p-6 sm:p-8">
+            <p>{copy.stats.unavailable}</p>
+          </Card>
+        )}
+        <Suspense
+          key={`${postsPage}-${status ?? "all"}`}
+          fallback={<ProductionPostsLoading />}
         >
           <ProductionPosts
             account={account}
-            page={page}
+            page={postsPage}
             status={status}
             invalidStatus={invalidStatus}
           />
         </Suspense>
-      ) : section.length === 1 && section[0] === "avatar" ? (
-        <Suspense fallback={<ProductionAvatarLoading />}>
-          <ProductionAvatar account={account} />
-        </Suspense>
-      ) : section.length === 1 && section[0] === "bookmarks" ? (
-        <Suspense fallback={<ProductionSavedArticlesLoading />}>
-          <ProductionSavedArticlesPage account={account} />
-        </Suspense>
-      ) : section.length === 1 && section[0] === "my-comments" ? (
-        <Suspense key={page} fallback={<ProductionMyCommentsLoading />}>
-          <ProductionMyComments account={account} page={page} />
-        </Suspense>
-      ) : section.length === 1 && section[0] === "comments" ? (
-        <Suspense key={page} fallback={<ProductionAdminCommentsLoading />}>
-          <ProductionAdminComments account={account} page={page} />
-        </Suspense>
-      ) : taxonomyKind ? (
-        <Suspense
-          key={taxonomyKind}
-          fallback={<ProductionTaxonomyLoading />}
-        >
-          <ProductionTaxonomy kind={taxonomyKind} account={account} />
-        </Suspense>
-      ) : section.length === 1 && section[0] === "authors" ? (
-        <Suspense fallback={<ProductionAuthorsLoading />}>
-          <ProductionAuthors account={account} />
-        </Suspense>
-      ) : section.length === 2 &&
-        section[0] === "authors" &&
-        section[1] === "new" ? (
-        <ProductionAuthorForm csrfToken={account.csrfToken} />
-      ) : section.length === 0 && account.user.role === "USER" ? (
-        <>
-          <UserProfileCard user={account.user} />
-          <Suspense fallback={<ProductionSavedArticlesLoading />}>
-            <ProductionSavedArticlesPage account={account} />
-          </Suspense>
-          <Suspense key={page} fallback={<ProductionMyCommentsLoading />}>
-            <ProductionMyComments account={account} page={1} />
-          </Suspense>
-        </>
-      ) : section.length === 0 ? (
-        homeStats ? (
-          <DashboardStats stats={homeStats} />
-        ) : (
-          <Card className="min-h-64 space-y-4 p-6 sm:p-8">
-            <h2 className="text-lg leading-tight font-extrabold">{meta.title}</h2>
-            <p className="text-muted-foreground">{meta.description}</p>
-            {homeStatsUnavailable && <p>{copy.stats.unavailable}</p>}
-          </Card>
-        )
-      ) : (
-        <Card className="min-h-64 space-y-4 p-6 sm:p-8">
-          <h2 className="text-lg leading-tight font-extrabold">{meta.title}</h2>
-          <p className="text-muted-foreground">{meta.description}</p>
-          <p>{copy.placeholder}</p>
-        </Card>
-      )}
+      </DashboardShell>
+    );
+  }
+
+  return (
+    <DashboardShell
+      title={copy.userHomeTitle}
+      description={copy.userHomeDescription}
+      utilityActions={signOut}
+    >
+      <UserProfileCard user={account.user} />
+      <Suspense key={myCommentsPage} fallback={<ProductionMyCommentsLoading />}>
+        <ProductionMyComments account={account} page={myCommentsPage} />
+      </Suspense>
+      <Suspense fallback={<ProductionSavedArticlesLoading />}>
+        <ProductionSavedArticlesPage account={account} />
+      </Suspense>
     </DashboardShell>
   );
 }

@@ -31,6 +31,8 @@ type Props = {
   uploadImage?: (file: File, signal: AbortSignal) => Promise<string | { id: string; url: string; width?: number | null; height?: number | null }>;
   backLabel?: string;
   helpText?: string;
+  /** Save button label; the test host keeps `copy.save`, production passes `copy.productionSave`. */
+  saveText?: string;
   savedText?: string;
   errorText?: string;
   uncertainText?: string;
@@ -61,7 +63,7 @@ function TaxonomyChoices({ label, choices, original, selected, onChange }: { lab
 }
 
 /** Presentation only. Without an explicitly supplied adapter, saving is unavailable. */
-export function ArticleForm({ article, categories, tags, saveAction, renderContent, publicationAction, deleteAction, readingHref, contentBlocked = false, contentEmpty, uploadImage, backLabel = copy.back, helpText = copy.preview, savedText = copy.saved, errorText = copy.error, uncertainText = copy.uncertain, production = false }: Props) {
+export function ArticleForm({ article, categories, tags, saveAction, renderContent, publicationAction, deleteAction, readingHref, contentBlocked = false, contentEmpty, uploadImage, backLabel = copy.back, helpText = copy.preview, saveText = copy.save, savedText = copy.saved, errorText = copy.error, uncertainText = copy.uncertain, production = false }: Props) {
   const formId = useId();
   const router = useRouter();
   const [coverImage, setCoverImage] = useState(article?.coverImage ?? null);
@@ -124,7 +126,7 @@ export function ArticleForm({ article, categories, tags, saveAction, renderConte
     </form>
     <PublicationControls article={saved} action={publicationAction} readingHref={readingHref} busy={busy} dirty={dirty} blocked={lifecycleBlocked || blocked || state === "uncertain"} production={production} onSaved={post => { setSaved(post); setState("idle"); }} onPending={value => { pending.current = value; setLifecyclePending(value); }} onUncertain={() => setLifecycleBlocked(true)}
       deleteControl={saved && deleteAction ? <DeleteArticleButton postId={saved.id} postTitle={saved.title} onDelete={deleteAction} onDeleted={() => router.push("/dashboard/posts")} size="md" className="min-h-10.5 w-full motion-reduce:transition-none sm:w-auto" /> : undefined}
-      saveControl={<Button type="submit" form={formId} size="md" disabled={!saveAction || busy || lifecycleBlocked || blocked || state === "uncertain"} className="min-h-10.5 w-full motion-reduce:transition-none sm:w-auto">{state === "saving" ? copy.saving : copy.save}</Button>} />
+      saveControl={<Button type="submit" form={formId} size="md" disabled={!saveAction || busy || lifecycleBlocked || blocked || state === "uncertain"} className="min-h-10.5 w-full motion-reduce:transition-none sm:w-auto">{state === "saving" ? copy.saving : saveText}</Button>} />
     <Link href="/dashboard/posts" className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring">{backLabel}</Link>
   </Card>;
 }

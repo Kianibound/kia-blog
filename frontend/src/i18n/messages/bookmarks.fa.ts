@@ -1,7 +1,7 @@
 import type { BookmarkFailureReason } from "@/lib/bookmarks-contract";
 
 export const bookmarksMessages = {
-  title: "مقالات ذخیره‌شده",
+  title: "بوکمارک‌های من",
   description: "مقاله‌هایی که برای خواندن دوباره ذخیره کرده‌اید.",
   listLabel: "فهرست مقالات ذخیره‌شده",
   empty: "هنوز مقاله‌ای ذخیره نکرده‌اید.",

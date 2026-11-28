@@ -53,12 +53,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
           </h1>
           <p className="text-muted-foreground">{messages.home.description}</p>
         </div>
-        <a
-          href="#published-posts"
-          className="mt-6 inline-flex min-h-10.5 items-center justify-center rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          {messages.home.browseArticles}
-        </a>
       </section>
       <section id="published-posts" aria-label={messages.home.feedLabel} tabIndex={-1} className="scroll-mt-6 space-y-6">
         <SearchForm query={query} />

@@ -14,6 +14,8 @@ export const dashboardMessages = {
   userHomeTitle: "داشبورد من",
   userHomeDescription:
     "کاربر عادی مقاله نمی‌نویسه؛ اینجا فقط پروفایل خودش، کامنت‌هاش و بوکمارک‌هاش رو می‌بینه.",
+  adminHomeTitle: "داشبورد ادمین",
+  adminHomeDescription: "همه‌ی مقاله‌ها و کاربرهای بلاگ.",
   profileCard: {
     editProfile: "ویرایش پروفایل و عکس",
     editToast:
