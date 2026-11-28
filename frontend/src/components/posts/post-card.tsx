@@ -2,6 +2,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { messages } from "@/i18n/messages/fa";
 import type { PostSummary } from "@/lib/posts-contract";
+import { coverCardUrl } from "@/lib/cloudinary";
 import { fa } from "@/lib/utils";
 import { formatPublicationDate } from "@/lib/publication-date";
 import Link from "next/link";
@@ -33,10 +34,10 @@ export function PostCard({ post, href = `/posts/${encodeURIComponent(post.slug)}
   const cover = post.coverImage && (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={post.coverImage.src}
+      src={coverCardUrl(post.coverImage.src)}
       alt={post.coverImage.alt}
-      width={post.coverImage.width ?? 640}
-      height={post.coverImage.height ?? 360}
+      width={800}
+      height={450}
       loading="lazy"
       className="aspect-video w-full object-cover sm:aspect-4/3"
     />
@@ -70,17 +71,12 @@ export function PostCard({ post, href = `/posts/${encodeURIComponent(post.slug)}
         {post.coverImage && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={post.coverImage.src}
+            src={coverCardUrl(post.coverImage.src)}
             alt={post.coverImage.alt}
-            width={post.coverImage.width ?? 640}
-            height={post.coverImage.height ?? 360}
+            width={800}
+            height={450}
             loading="lazy"
-            className={`${post.coverImage.width && post.coverImage.height ? "" : "aspect-video"} w-full rounded-t-surface object-cover`}
-            style={
-              post.coverImage.width && post.coverImage.height
-                ? { aspectRatio: `${post.coverImage.width} / ${post.coverImage.height}` }
-                : undefined
-            }
+            className="aspect-video w-full rounded-t-surface object-cover"
           />
         )}
         <CardHeader className={bookmark ? "pe-20" : undefined}>

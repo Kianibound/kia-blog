@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { coverCardUrl, coverHeroUrl } from "../src/lib/cloudinary.ts";
+
+const ORIGINAL =
+  "https://res.cloudinary.com/demo/image/upload/v1234/kia-blog/cover.jpg";
+
+test("card preset crops to 800x450 with smart gravity", () => {
+  assert.equal(
+    coverCardUrl(ORIGINAL),
+    "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/v1234/kia-blog/cover.jpg",
+  );
+});
+
+test("hero preset caps width at 1200 without cropping", () => {
+  assert.equal(
+    coverHeroUrl(ORIGINAL),
+    "https://res.cloudinary.com/demo/image/upload/w_1200,c_limit,f_auto,q_auto/v1234/kia-blog/cover.jpg",
+  );
+});
+
+test("unversioned Cloudinary URLs are transformed too", () => {
+  assert.equal(
+    coverCardUrl("https://res.cloudinary.com/demo/image/upload/kia-blog/cover.jpg"),
+    "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/kia-blog/cover.jpg",
+  );
+});
+
+test("non-Cloudinary URLs pass through unchanged", () => {
+  const other = "https://example.com/images/cover.jpg";
+  assert.equal(coverCardUrl(other), other);
+  assert.equal(coverHeroUrl(other), other);
+});
+
+test("already-transformed URLs are not transformed again", () => {
+  const transformed =
+    "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/v1234/kia-blog/cover.jpg";
+  assert.equal(coverCardUrl(transformed), transformed);
+});
+
+test("invalid or unsafe URLs pass through unchanged", () => {
+  assert.equal(coverCardUrl("not-a-url"), "not-a-url");
+  assert.equal(
+    coverCardUrl("http://res.cloudinary.com/demo/image/upload/kia-blog/cover.jpg"),
+    "http://res.cloudinary.com/demo/image/upload/kia-blog/cover.jpg",
+  );
+});

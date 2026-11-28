@@ -175,3 +175,16 @@
   --font-sans: var(--font-vazirmatn), "IRANSans", "IRANSansX", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
 }
 /* --- vibefarsi:font-end --- */
+
+/* Gentle light/dark switch: fade theme colors with the motion token.
+   Universal-selector specificity is zero, so elements with their own
+   transition utilities (buttons, hovers, focus rings) keep those. */
+@media (prefers-reduced-motion: no-preference) {
+  *,
+  *::before,
+  *::after {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-duration: var(--motion);
+    transition-timing-function: var(--motion-ease);
+  }
+}

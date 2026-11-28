@@ -31,6 +31,9 @@ export class CloudinaryService {
         {
           resource_type: 'image',
           folder: 'kia-blog',
+          // Cap the stored original: at most 1600px wide, quality 80.
+          // Display sizes are requested per context via delivery URLs.
+          transformation: { width: 1600, crop: 'limit', quality: 80 },
         },
         (error, result) => {
           if (error || !result) {

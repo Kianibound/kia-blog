@@ -10,6 +10,7 @@ import { BackToTop } from "@/components/public/back-to-top";
 import { RelatedArticles } from "@/components/posts/related-articles";
 import { RichContent } from "@/components/posts/rich-content";
 import { loadBookmarkState } from "@/lib/dashboard/bookmarks";
+import { coverHeroUrl } from "@/lib/cloudinary";
 import { messages } from "@/i18n/messages/fa";
 import { lookupPublicAccount } from "@/lib/auth/current-user";
 import { loadArticleComments } from "@/lib/comments";
@@ -104,11 +105,16 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
           // Covers are normalized server-side; only image URLs from the API payload are used.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={post.coverImage.src}
+            src={coverHeroUrl(post.coverImage.src)}
             alt={post.coverImage.alt}
             width={post.coverImage.width ?? 640}
             height={post.coverImage.height ?? 360}
-            className="aspect-16/8.5 w-full rounded-surface object-cover"
+            className={`${post.coverImage.width && post.coverImage.height ? "" : "aspect-video"} w-full rounded-surface object-cover`}
+            style={
+              post.coverImage.width && post.coverImage.height
+                ? { aspectRatio: `${post.coverImage.width} / ${post.coverImage.height}` }
+                : undefined
+            }
           />
         )}
         <header className="space-y-4">
