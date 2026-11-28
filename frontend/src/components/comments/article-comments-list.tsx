@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { commentsMessages as copy } from "@/i18n/messages/comments.fa";
 import type { PublicComment, PublicReply } from "@/lib/comments-contract";
@@ -51,21 +50,19 @@ export function ArticleCommentsList({ comments }: { comments: PublicComment[] })
         {copy.article.showing} {fa(String(shown.length))} {copy.article.of}{" "}
         {fa(String(comments.length))} {copy.article.commentsCount}
       </p>
-      <ul aria-label={copy.article.title} className="space-y-4">
+      <ul aria-label={copy.article.title} className="overflow-hidden rounded-surface border border-border bg-card divide-y divide-border">
         {shown.map((comment) => (
-          <li key={comment.id} className="space-y-4">
-            <Card className="space-y-3 p-6">
+          <li key={comment.id} className="space-y-4 p-4 px-4.5">
+            <div className="space-y-3">
               <CommentMeta reply={comment} />
               <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-            </Card>
+            </div>
             {comment.replies.length > 0 && (
               <ul aria-label={copy.article.replies} className="ms-6 space-y-4 border-s border-border ps-4">
                 {comment.replies.map((reply) => (
-                  <li key={reply.id}>
-                    <Card className="space-y-3 p-6">
-                      <CommentMeta reply={reply} />
-                      <p className="whitespace-pre-wrap wrap-anywhere">{fa(reply.content)}</p>
-                    </Card>
+                  <li key={reply.id} className="space-y-3">
+                    <CommentMeta reply={reply} />
+                    <p className="whitespace-pre-wrap wrap-anywhere">{fa(reply.content)}</p>
                   </li>
                 ))}
               </ul>
@@ -79,7 +76,7 @@ export function ArticleCommentsList({ comments }: { comments: PublicComment[] })
           <Button
             type="button"
             variant="outline"
-            size="lg"
+            size="md"
             className="motion-reduce:transition-none"
             onClick={() => setVisible((current) => Math.min(current + PAGE_SIZE, comments.length))}
           >

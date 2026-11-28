@@ -44,6 +44,7 @@ export type RegisterDeps = {
     email: string;
     password: string;
     confirmPassword: string;
+    name?: string;
   }): Promise<RegisterResult>;
   now?: number;
 };
@@ -133,6 +134,7 @@ export async function executeRegister(
     email: string;
     password: string;
     confirmPassword: string;
+    name: string;
     csrfToken: unknown;
     origin: string | null;
   },
@@ -172,6 +174,7 @@ export async function executeRegister(
       email,
       password: input.password,
       confirmPassword: input.confirmPassword,
+      name: input.name?.trim() || undefined,
     });
     if (result.user.role !== "USER")
       return {

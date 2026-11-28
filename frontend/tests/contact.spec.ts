@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("a Visitor validates labeled Contact fields by keyboard while delivery stays unavailable", async ({ page }) => {
   await page.goto("/contact");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("تماس با ما");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("تماس");
   const name = page.getByRole("textbox", { name: "نام", exact: true });
   const email = page.getByRole("textbox", { name: "ایمیل", exact: true });
   const message = page.getByRole("textbox", { name: "پیام", exact: true });
@@ -87,7 +87,7 @@ test("a Visitor reaches Contact from desktop and mobile navigation", async ({ pa
   await expect(home).not.toHaveAttribute("aria-current", "page");
   const response = await page.reload();
   expect(response?.status()).toBe(200);
-  expect(await response!.text()).toContain("تماس با ما");
+  expect(await response!.text()).toContain("سؤال، پیشنهاد یا بازخوردی داری؟ از فرم زیر بنویس.");
 
   for (const mode of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
@@ -116,7 +116,7 @@ test("a Visitor reaches Contact from desktop and mobile navigation", async ({ pa
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "ورود / ثبت‌نام", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("textbox", { name: "نام", exact: true })).toBeFocused();
 });

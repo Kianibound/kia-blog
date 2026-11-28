@@ -10,17 +10,19 @@ export const metadata: Metadata = {
 
 export default function Contact() {
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div className="space-y-4">
-        <p className="text-sm font-medium text-brand">{messages.metadata.title}</p>
-        <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{messages.contact.title}</h1>
-        <p>{messages.contact.introduction}</p>
-        <p id="contact-unavailable" role="status" className="rounded-control border border-border bg-secondary p-4">
-          {messages.contact.unavailable}
-        </p>
+    <div className="grid gap-8.5 lg:grid-cols-5">
+      <div className="space-y-6 lg:col-span-3">
+        <div className="space-y-4">
+          <h1 className="text-3xl leading-tight font-black">{messages.contact.title}</h1>
+          <p className="text-muted-foreground">{messages.contact.introduction}</p>
+        </div>
+        <Card className="p-6 sm:p-7">
+          <ContactForm />
+        </Card>
       </div>
-      <Card className="p-6 sm:p-8">
-        <ContactForm />
+      <Card soft className="space-y-4 p-5.5 lg:col-span-2">
+        <h2 className="text-lg leading-tight font-extrabold">{messages.contact.otherWaysTitle}</h2>
+        <p className="text-sm leading-8 text-muted-foreground">{messages.contact.otherWaysText}</p>
       </Card>
     </div>
   );

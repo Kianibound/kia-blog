@@ -10,7 +10,33 @@ export const dashboardMessages = {
   browse: "خواندن مقاله‌ها",
   addArticle: "افزودن مقاله",
   skipToContent: "رفتن به محتوای پیشخوان",
-  roles: { USER: "خواننده", AUTHOR: "نویسنده", ADMIN: "مدیر" },
+  roles: { USER: "کاربر عادی (USER)", AUTHOR: "نویسنده", ADMIN: "مدیر" },
+  userHomeTitle: "داشبورد من",
+  userHomeDescription:
+    "کاربر عادی مقاله نمی‌نویسه؛ اینجا فقط پروفایل خودش، کامنت‌هاش و بوکمارک‌هاش رو می‌بینه.",
+  profileCard: {
+    editProfile: "ویرایش پروفایل و عکس",
+    editToast:
+      "در نسخه‌ی واقعی، ویرایش نام و عکس پروفایل اینجا باز می‌شه.",
+  },
+  statsLabel: "آمار پیشخوان",
+  stats: {
+    authorPublished: "مقاله‌ی منتشرشده",
+    authorDraft: "پیش‌نویس",
+    authorAll: "همه‌ی مقاله‌ها",
+    adminAll: "همه‌ی مقاله‌ها",
+    adminPublished: "منتشرشده",
+    adminComments: "همه‌ی کامنت‌ها",
+    unavailable: "دریافت آمار پیشخوان ممکن نشد.",
+  },
+  commentToasts: {
+    approved: "کامنت تأیید شد.",
+    rejected: "کامنت رد شد و نمایش داده نمی‌شه.",
+    removed: "کامنت حذف شد.",
+  },
+  publicationToasts: {
+    drafted: "پیش‌نویس ذخیره شد.",
+  },
   sections: {
     workspace: {
       title: "فضای کاری",

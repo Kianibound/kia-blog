@@ -61,7 +61,7 @@ export function OwnCommentList({ initialComments, saveAction, deleteAction }: {
       <Button data-autofocus={operation === "delete" ? "" : undefined} size="lg" variant="outline" disabled={busy} onClick={() => setSelected(null)}>انصراف</Button>
       {operation === "edit" ? <Button size="lg" type="submit" form="own-comment-form" disabled={blocked}>ثبت تغییرات</Button> : <Button size="lg" variant="destructive" disabled={blocked} onClick={() => void run()}>تأیید حذف</Button>}
     </>}>
-      {operation === "edit" && <form id="own-comment-form" noValidate onSubmit={event => { event.preventDefault(); void run(); }} className="space-y-4"><Field label="متن کامنت" htmlFor="own-comment-text"><Textarea data-autofocus="" id="own-comment-text" value={text} onChange={event => setText(event.target.value)} disabled={blocked} aria-invalid={!!validation} aria-describedby="own-comment-error" /></Field><p id="own-comment-error" className="min-h-12 text-sm text-destructive">{validation}</p></form>}
+      {operation === "edit" && <form id="own-comment-form" noValidate onSubmit={event => { event.preventDefault(); void run(); }} className="space-y-4"><Field label="متن کامنت" htmlFor="own-comment-text"><Textarea data-autofocus="" id="own-comment-text" value={text} onChange={event => setText(event.target.value)} disabled={blocked} aria-invalid={!!validation} aria-describedby="own-comment-error" /></Field><p id="own-comment-error" className="text-sm text-destructive">{validation}</p></form>}
       <p role={message && (busy || failed) ? failed ? "alert" : "status" : undefined} aria-live="polite" className="min-h-24">{busy || failed ? message : ""}</p>
     </Dialog>
   </section>;

@@ -1,10 +1,14 @@
 export const authorPostsMessages = {
   title: "مقاله‌های من",
-  description: "پیش‌نویس‌ها و مقاله‌های خود را مرور کنید.",
+  description: "مقاله‌هات رو اینجا مدیریت کن.",
   loading: "در حال دریافت مقاله‌های شما…",
   empty: "هنوز مقاله‌ای ندارید.",
   emptyStatus: "مقاله‌ای با این وضعیت ندارید.",
   statusFilters: "وضعیت مقاله‌ها",
+  filterLabel: "فیلتر:",
+  view: "مشاهده",
+  edit: "ویرایش",
+  continueEdit: "ادامه‌ی ویرایش",
   all: "همه",
   unavailable: "دریافت مقاله‌های شما ممکن نشد.",
   retry: "تلاش دوباره",
@@ -27,7 +31,7 @@ export const authorPostsMessages = {
 
 export const adminPostsMessages = {
   ...authorPostsMessages,
-  title: "مقاله‌ها",
+  title: "همه‌ی مقاله‌ها",
   description: "مقاله‌های همهٔ نویسندگان را مرور و ویرایش کنید.",
   loading: "در حال دریافت مقاله‌ها…",
   empty: "هنوز مقاله‌ای وجود ندارد.",

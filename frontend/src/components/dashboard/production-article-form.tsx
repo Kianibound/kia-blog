@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { ArticleForm } from "@/components/dashboard/article-form";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { editorMessages as editorCopy } from "@/i18n/messages/editor.fa";
@@ -50,6 +52,19 @@ const RichEditor = dynamic(
   },
 );
 
+const lastSavedDate = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  timeZone: "Asia/Tehran",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const lastSavedTime = new Intl.DateTimeFormat("fa-IR", {
+  timeZone: "Asia/Tehran",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 export function ProductionArticleForm({
   article,
   categories,
@@ -66,6 +81,7 @@ export function ProductionArticleForm({
   const document = useRef<EditorDocument | null>(null);
   const documentChanged = useRef(false);
   const persistedCoverId = useRef<string | null>(article?.coverImage?.id ?? null);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(article?.updatedAt ?? null);
   const legacyContent =
     article && !article.contentDocument ? article.content : undefined;
   if (document.current === null) {
@@ -115,6 +131,7 @@ export function ProductionArticleForm({
       });
       const result = await saveArticleAction(id, payload, csrfToken);
       if (result.state === "saved") {
+        setLastSavedAt(result.post.updatedAt);
         if (cover?.id) persistedCoverId.current = cover.id;
         else if (coverMediaId === null) persistedCoverId.current = null;
       }
@@ -131,8 +148,29 @@ export function ProductionArticleForm({
   }
 
   const initialDocument = document.current;
+  const isDraft = !article || article.status === "DRAFT";
   return (
-    <ArticleForm
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/dashboard"
+          className="inline-flex min-h-10.5 items-center gap-2 rounded-control px-3 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        >
+          <ArrowRight aria-hidden="true" className="size-4" strokeWidth={2} />
+          {copy.backToDashboard}
+        </Link>
+        {isDraft ? (
+          <Badge variant="warn">{copy.draft}</Badge>
+        ) : (
+          article?.status === "PUBLISHED" && <Badge variant="ok">{copy.published}</Badge>
+        )}
+        {lastSavedAt && (
+          <span className="text-sm text-muted-foreground">
+            {copy.lastSaved}: {lastSavedDate.format(new Date(lastSavedAt))}، ساعت {lastSavedTime.format(new Date(lastSavedAt))}
+          </span>
+        )}
+      </div>
+      <ArticleForm
       article={article}
       categories={categories}
       tags={tags}
@@ -165,6 +203,7 @@ export function ProductionArticleForm({
           }}
         />
       )}
-    />
+      />
+    </div>
   );
 }

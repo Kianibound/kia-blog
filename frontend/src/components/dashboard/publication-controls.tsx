@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
 import { publicationMessages as copy } from "@/i18n/messages/publication.fa";
+import { dashboardMessages as dashboardCopy } from "@/i18n/messages/dashboard.fa";
 import { authorPostsMessages } from "@/i18n/messages/author-posts.fa";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { publicationFailureMessage } from "@/lib/article-write";
@@ -56,7 +58,13 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
     onPending(true);
     try {
       const result = await action(article.id, target);
-      if (result.state === "saved") { onSaved(result.post); setFeedback(publishing ? "published" : "drafted"); setConfirming(false); requestAnimationFrame(() => trigger.current?.focus()); }
+      if (result.state === "saved") {
+        onSaved(result.post);
+        setFeedback(publishing ? "published" : "drafted");
+        setConfirming(false);
+        toast(publishing ? messages.published : production ? dashboardCopy.publicationToasts.drafted : messages.drafted);
+        requestAnimationFrame(() => trigger.current?.focus());
+      }
       else if (result.state === "error") { setFailureMessage(publicationFailureMessage(result, messages.failed)); setFeedback("failed"); }
       else { setFeedback("uncertain"); onUncertain(); setConfirming(false); }
     } catch { setFeedback("uncertain"); onUncertain(); setConfirming(false); }
@@ -64,13 +72,13 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
   }
 
   return <>
-    <div role="group" aria-label={copy.actions} className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:gap-4">
+    <div role="group" aria-label={copy.actions} className="sticky bottom-0 z-10 -mx-6 mt-5.5 grid grid-cols-2 gap-2 border-t border-border bg-card px-6 pt-3.5 pb-1 sm:-mx-8 sm:flex sm:gap-4 sm:px-8">
       {saveControl}
-      <Button size="md" className="min-h-12 w-full sm:w-auto" disabled={Boolean(disabled)} aria-haspopup="dialog" aria-expanded={confirming} onClick={event => { trigger.current = event.currentTarget; setFeedback("idle"); setConfirming(true); }}>{publishing ? copy.publish : copy.unpublish}</Button>
+      <Button size="md" className="min-h-10.5 w-full sm:w-auto" disabled={Boolean(disabled)} aria-haspopup="dialog" aria-expanded={confirming} onClick={event => { trigger.current = event.currentTarget; setFeedback("idle"); setConfirming(true); }}>{publishing ? copy.publish : copy.unpublish}</Button>
       {deleteControl}
     </div>
     <section aria-label={messages.title} className="min-h-48 space-y-4 rounded-field border border-border p-4" aria-busy={feedback === "pending"}>
-    <h2 className="text-xl font-semibold leading-tight">{messages.title}</h2>
+    <h2 className="text-lg font-extrabold leading-tight">{messages.title}</h2>
     {article && <p>{authorPostsMessages.states[article.status]}{article.publishedAt && <> · <time dateTime={article.publishedAt}>{formatPublicationDate(article.publishedAt)}</time></>}</p>}
     <p>{action ? (production ? copy.productionHelp : copy.preview) : copy.unavailable}</p>
     {!article ? <p>{messages.saveFirst}</p> : <>
@@ -84,6 +92,6 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
     </Dialog>
     {!confirming && (feedback === "failed" || feedback === "uncertain") && <p role="alert">{feedback === "failed" ? failureMessage || messages.failed : messages.uncertain}</p>}
     {!confirming && (feedback === "published" || feedback === "drafted") && <p role="status">{messages[feedback]}</p>}
-    {article?.status === "PUBLISHED" && readingHref && <Link prefetch={false} href={readingHref(article.slug)} className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring">{messages.read}</Link>}
+    {article?.status === "PUBLISHED" && readingHref && <Link prefetch={false} href={readingHref(article.slug)} className="inline-flex min-h-10.5 items-center rounded-control px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-ring">{messages.read}</Link>}
   </section></>;
 }

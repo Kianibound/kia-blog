@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Search } from "lucide-react";
 import { DiscoveryFeed } from "@/components/posts/discovery-feed";
 import { FeedLoading } from "@/components/posts/feed-loading";
 import { Button } from "@/components/ui/button";
@@ -38,12 +39,12 @@ export default async function SearchPage({
   const state = normalizeSearchState(await searchParams);
   const href = pagedHref("/search", state);
   const selectClass =
-    "h-12 w-full rounded-field border border-input bg-field px-3 text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+    "h-12.5 w-full rounded-field border border-input bg-field px-3 text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
   return (
     <div className="space-y-10">
       <section className="space-y-3">
-        <h1 className="text-3xl leading-tight font-bold">
+        <h1 className="text-3xl leading-tight font-black">
           {messages.discovery.searchTitle}
         </h1>
         <p>{messages.discovery.searchDescription}</p>
@@ -65,7 +66,9 @@ export default async function SearchPage({
             type="search"
             name="q"
             defaultValue={state.q ?? ""}
-            className="h-12 motion-reduce:transition-none"
+            fieldSize="lg"
+            startAddon={<Search aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />}
+            className="motion-reduce:transition-none"
           />
         </Field>
         <Field label={messages.search.sort} htmlFor="discovery-sort">
@@ -80,13 +83,13 @@ export default async function SearchPage({
           </select>
         </Field>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
-          <Button type="submit" size="lg" className="motion-reduce:transition-none">
+          <Button type="submit" size="md" className="motion-reduce:transition-none">
             {messages.discovery.searchSubmit}
           </Button>
           {state.q && (
             <Link
               href="/search"
-              className="inline-flex min-h-12 items-center rounded-control border border-border px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              className="inline-flex min-h-10.5 items-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               {messages.search.clear}
             </Link>
@@ -94,7 +97,7 @@ export default async function SearchPage({
         </div>
       </form>
       <section aria-labelledby="discovery-results" className="space-y-6">
-        <h2 id="discovery-results" className="text-2xl leading-tight font-semibold">
+        <h2 id="discovery-results" className="text-2xl leading-tight font-extrabold">
           {messages.home.title}
         </h2>
         <Suspense key={href} fallback={<FeedLoading />}>

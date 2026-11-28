@@ -57,12 +57,12 @@ export default async function TagPage({
       <div className="space-y-3">
         <Link
           href="/tags"
-          className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex min-h-10.5 items-center rounded-control px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {messages.discovery.backToTags}
         </Link>
-        <h1 className="text-3xl leading-tight font-bold wrap-anywhere">{name}</h1>
-        <p>{messages.discovery.tagsDescription}</p>
+        <h1 className="text-3xl leading-tight font-black wrap-anywhere">{name}</h1>
+        <p className="text-muted-foreground">{messages.discovery.tagsDescription}</p>
       </div>
       <Suspense key={href} fallback={<FeedLoading />}>
         <DiscoveryFeed

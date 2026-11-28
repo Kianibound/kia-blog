@@ -2,18 +2,52 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { ProductionArticleComments } from "@/components/comments/production-article-comments";
 import { ProductionBookmarkButton } from "@/components/posts/production-bookmark-button";
+import { AuthorBox } from "@/components/posts/author-box";
+import { RelatedArticles } from "@/components/posts/related-articles";
 import { RichContent } from "@/components/posts/rich-content";
 import { loadBookmarkState } from "@/lib/dashboard/bookmarks";
 import { messages } from "@/i18n/messages/fa";
 import { lookupPublicAccount } from "@/lib/auth/current-user";
 import { loadArticleComments } from "@/lib/comments";
-import { getPublishedPost } from "@/lib/posts";
+import { getPublishedPost, getPublishedPosts } from "@/lib/posts";
+import type { PostDetail, PostSummary, RichDocument, RichNode } from "@/lib/posts-contract";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { fa } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+const WORDS_PER_MINUTE = 200;
+
+function richText(document: RichDocument | null): string {
+  if (!document) return "";
+  const parts: string[] = [];
+  const walk = (nodes: RichNode[]): void => {
+    for (const node of nodes) {
+      if (node.type === "text") parts.push(node.text);
+      else if ("content" in node) walk(node.content);
+    }
+  };
+  walk(document.content);
+  return parts.join(" ");
+}
+
+/** Same-category articles, excluding this one; a failed lookup hides the section. */
+async function loadRelated(post: PostDetail): Promise<PostSummary[]> {
+  if (post.categories.length === 0) return [];
+  try {
+    const feed = await getPublishedPosts({
+      page: 1,
+      sort: "newest",
+      category: post.categories[0].slug,
+    });
+    return feed.data.filter((item) => item.id !== post.id).slice(0, 2);
+  } catch {
+    return [];
+  }
+}
 
 export default async function ArticleDetail({ params, bookmark }: { params: Promise<{ slug: string }>; bookmark?: React.ReactNode }) {
   const { slug } = await params;
@@ -33,20 +67,38 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
   }
   // Resolve availability before rendering: no streamed success shell before a 404.
   if (!post) notFound();
-  const [comments, account] = await Promise.all([
+  const [comments, account, related] = await Promise.all([
     loadArticleComments(post.id),
     lookupPublicAccount(),
+    loadRelated(post),
   ]);
   // Only signed-in readers get a toggle; an unverifiable state hides it.
   const saved =
     account.status === "authenticated" ? await loadBookmarkState(post.id) : null;
 
+  // Reading time from the loaded article text only; list cards have no
+  // content, so they cannot show it.
+  const words = (post.contentDocument ? richText(post.contentDocument) : post.content)
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const readingMinutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+
+  // The detail payload exposes only the author display name, so authorship
+  // is matched on it: it is the author's display name, or their username
+  // when no display name exists. Admins may always edit.
+  const viewer = account.status === "authenticated" ? account.account.user : null;
+  const canEdit =
+    viewer !== null &&
+    (viewer.role === "ADMIN" ||
+      (viewer.role === "AUTHOR" &&
+        (viewer.username === post.authorName ||
+          (viewer.name !== null && viewer.name.trim() === post.authorName))));
+
   return (
     <>
-    <article className="mx-auto max-w-3xl space-y-6" aria-labelledby="article-title">
-      <Link href="/" className="inline-flex min-h-12 items-center rounded-md px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{messages.article.backToFeed}</Link>
-      <Card className="relative">
-        {bookmark && <div className="absolute end-4 top-4 sm:end-6 sm:top-6">{bookmark}</div>}
+    <article className="mx-auto max-w-3xl" aria-labelledby="article-title">
+      <Link href="/" className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{messages.article.backToFeed}</Link>
+      <div className="mt-6 space-y-6">
         {post.coverImage && (
           // Covers are normalized server-side; only image URLs from the API payload are used.
           // eslint-disable-next-line @next/next/no-img-element
@@ -55,52 +107,59 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
             alt={post.coverImage.alt}
             width={post.coverImage.width ?? 640}
             height={post.coverImage.height ?? 360}
-            className={`${post.coverImage.width && post.coverImage.height ? "" : "aspect-video"} w-full rounded-t-surface border-b border-border object-cover`}
-            style={
-              post.coverImage.width && post.coverImage.height
-                ? { aspectRatio: `${post.coverImage.width} / ${post.coverImage.height}` }
-                : undefined
-            }
+            className="aspect-16/8.5 w-full rounded-surface object-cover"
           />
         )}
-        <header className={bookmark ? "space-y-6 p-6 pe-20 sm:p-8 sm:pe-24" : "space-y-6 p-6 sm:p-8"}>
-          <div className="flex items-start justify-between gap-4">
-            <h1 id="article-title" className="text-3xl leading-tight font-bold wrap-anywhere">{fa(post.title)}</h1>
-            {saved !== null && account.status === "authenticated" && (
-              <ProductionBookmarkButton
-                postId={post.id}
-                initialSaved={saved}
-                csrfToken={account.account.csrfToken}
-              />
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <p className="wrap-anywhere">{fa(post.authorName)}</p>
-            {post.publishedAt !== null && <time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time>}
-          </div>
+        <header className="space-y-4">
           {post.categories.length > 0 && (
-            <ul aria-label={messages.home.categoriesLabel} className="flex flex-wrap gap-2 text-sm">
-              {post.categories.map((category) => <li key={category.id} className="rounded-md bg-secondary px-3 py-1 wrap-anywhere">{fa(category.name)}</li>)}
+            <ul aria-label={messages.home.categoriesLabel} className="flex flex-wrap gap-2">
+              {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category">{fa(category.name)}</Badge></li>)}
             </ul>
           )}
+          <div className="flex items-start justify-between gap-4">
+            <h1 id="article-title" className="text-3xl leading-snug font-black wrap-anywhere">{fa(post.title)}</h1>
+            {bookmark}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border pb-5.5 text-sm text-muted-foreground">
+            <p className="font-bold text-secondary-foreground wrap-anywhere">{fa(post.authorName)}</p>
+            {post.publishedAt !== null && <><span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" /><time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time></>}
+            <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" />
+            <p>{fa(String(readingMinutes))} دقیقه مطالعه</p>
+            {canEdit && (
+              <Link
+                href={`/dashboard/posts/${encodeURIComponent(post.id)}/edit`}
+                className="ms-auto inline-flex min-h-11 items-center rounded-control border border-border bg-card px-4 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              >
+                ویرایش مقاله
+              </Link>
+            )}
+          </div>
           {post.tags.length > 0 && (
-            <ul aria-label={messages.article.tags} className="flex flex-wrap gap-2 text-sm">
-              {post.tags.map((tag) => <li key={tag.id} className="rounded-md border border-border px-3 py-1 wrap-anywhere">{fa(tag.name)}</li>)}
+            <ul aria-label={messages.article.tags} className="flex flex-wrap gap-2">
+              {post.tags.map((tag) => <li key={tag.id} className="max-w-full wrap-anywhere"><span className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap">{fa(tag.name)}</span></li>)}
             </ul>
           )}
         </header>
-        <section aria-label={messages.article.content} className="border-t border-border p-6 sm:p-8">
+        <section aria-label={messages.article.content} className="pt-2">
           {post.contentDocument ? (
             <div className="wrap-anywhere">
               <RichContent document={post.contentDocument} media={post.contentMedia} />
             </div>
           ) : (
-            <div className="whitespace-pre-wrap wrap-anywhere" style={{ unicodeBidi: "plaintext" }}>
+            <div className="text-base leading-9 whitespace-pre-wrap wrap-anywhere" style={{ unicodeBidi: "plaintext" }}>
               {post.content}
             </div>
           )}
         </section>
-      </Card>
+        {saved !== null && account.status === "authenticated" && (
+          <ProductionBookmarkButton
+            postId={post.id}
+            initialSaved={saved}
+            csrfToken={account.account.csrfToken}
+          />
+        )}
+        <AuthorBox authorName={post.authorName} authorUsername={post.authorUsername} />
+      </div>
     </article>
     <ProductionArticleComments
       postId={post.id}
@@ -108,6 +167,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
       comments={comments}
       account={account}
     />
+    <RelatedArticles posts={related} />
     </>
   );
 }

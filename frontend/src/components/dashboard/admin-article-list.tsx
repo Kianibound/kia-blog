@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AuthorPostList } from "./author-post-list";
 import { Button } from "@/components/ui/button";
 import { DeleteArticleDialog, type DeleteDialogState } from "./delete-article-dialog";
+import { toast } from "@/components/ui/toast";
 import { deleteArticleAction } from "@/app/dashboard/article-actions";
 import { deleteArticleMessages as copy } from "@/i18n/messages/article-form.fa";
 import type { ArticleDeleteResult } from "@/lib/article-form-contract";
@@ -25,12 +26,11 @@ export type AdminArticleListMessages = {
  * CSRF token and the real delete action runs; the preview host passes its
  * own deleteAction and fixture wording instead.
  */
-export function AdminArticleList({ posts, authors, deleteAction, csrfToken, createHref, status, messages: messagesProp }: {
+export function AdminArticleList({ posts, authors, deleteAction, csrfToken, status, messages: messagesProp }: {
   posts: OwnPosts;
   authors: Record<string, string>;
   deleteAction?: (id: string) => Promise<ArticleDeleteResult>;
   csrfToken?: string;
-  createHref?: string;
   status?: OwnPostStatusFilter;
   messages?: AdminArticleListMessages;
 }) {
@@ -51,6 +51,7 @@ export function AdminArticleList({ posts, authors, deleteAction, csrfToken, crea
       if (result.state === "deleted") {
         setState("deleted");
         setSelected(null);
+        toast(messages.deleted);
         router.refresh();
         requestAnimationFrame(() => feedback.current?.focus());
       } else if (result.state === "error") setState("error");
@@ -62,7 +63,7 @@ export function AdminArticleList({ posts, authors, deleteAction, csrfToken, crea
   const dialogState: DeleteDialogState = state === "deleted" ? "idle" : state;
 
   return <>
-    <AuthorPostList posts={posts} authors={authors} href={page => inventoryHref("ADMIN", page, status)} createHref={createHref} formLinks={{ edit: id => `/dashboard/posts/${encodeURIComponent(id)}/edit` }}
+    <AuthorPostList posts={posts} authors={authors} href={page => inventoryHref("ADMIN", page, status)} formLinks={{ edit: id => `/dashboard/posts/${encodeURIComponent(id)}/edit` }}
       renderAction={post => <div className="flex justify-end"><Button size="lg" variant="destructive" aria-haspopup="dialog" disabled={state === "pending"} onClick={() => { setSelected(post); setState("idle"); }}>{copy.delete}</Button></div>} />
     <p ref={feedback} tabIndex={-1} role={state === "deleted" ? "status" : undefined} aria-live="polite" className="min-h-12">{state === "deleted" ? messages.deleted : ""}</p>
     <DeleteArticleDialog open={Boolean(selected)} postTitle={selected?.title ?? ""} state={dialogState} confirmSuffix={messages.confirmSuffix} onConfirm={confirm} onClose={() => { if (!pending.current) setSelected(null); }} />

@@ -38,9 +38,9 @@ export function Textarea({ className, autoResize, showCount, maxLength, onChange
           onChange?.(e);
         }}
         className={cn(
-          "flex min-h-20 w-full rounded-field border-line-field border-input bg-field shadow-field px-3 py-2 text-sm leading-7 text-foreground",
+          "flex min-h-28 w-full rounded-field border-line-field border-input bg-field shadow-field px-3.5 py-2.5 text-sm leading-7 text-foreground",
           "placeholder:text-muted-foreground/70 transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:border-transparent",
+          "focus-visible:outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-accent",
           "disabled:cursor-not-allowed disabled:opacity-50",
           autoResize ? "resize-none overflow-hidden" : "resize-y",
           className,

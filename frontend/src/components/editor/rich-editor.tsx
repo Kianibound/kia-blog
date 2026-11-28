@@ -7,6 +7,7 @@ import Image from "@tiptap/extension-image";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
 import { editorMessages as copy } from "@/i18n/messages/editor.fa";
 import type { EditorDocument, RichEditorProps } from "./types";
 import { MediaUploadError, mediaUploadMessage } from "@/lib/media-upload";
@@ -40,7 +41,7 @@ const ArticleImage = Image.extend({
 });
 
 const extensions = [ArticleImage.configure({ allowBase64: false }), StarterKit.configure({
-  heading: { levels: [2, 3, 4] }, blockquote: false, horizontalRule: false, strike: false, underline: false, code: false, trailingNode: false,
+  heading: { levels: [2, 3, 4] }, horizontalRule: false, strike: false, underline: false, code: false, trailingNode: false,
   link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: (url, context) => context.defaultValidate(url) && safeLink(url) },
 })];
 
@@ -69,6 +70,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
   const state = useEditorState({ editor, selector: ({ editor }) => editor ? {
     bold: editor.isActive("bold"), italic: editor.isActive("italic"), paragraph: editor.isActive("paragraph"),
     heading: [2, 3, 4].find(level => editor.isActive("heading", { level })), bullet: editor.isActive("bulletList"), ordered: editor.isActive("orderedList"),
+    blockquote: editor.isActive("blockquote"),
     code: editor.isActive("codeBlock"), link: editor.isActive("link"), rtl: editor.isActive({ dir: "rtl" }), ltr: editor.isActive({ dir: "ltr" }),
     undo: editor.can().undo(), redo: editor.can().redo(),
     image: editor.isActive("image"),
@@ -145,6 +147,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
       const mediaId = typeof uploaded === "string" ? null : uploaded.id;
       if (!safeImage(src) || (mediaId !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mediaId))) throw new Error("Invalid image reference");
       editor.chain().focus().setTextSelection(imagePosition).setImage({ src, alt: imageAlt.trim(), ...(mediaId ? { mediaId } : {}) }).run();
+      toast("عکس داخل متن مقاله قرار گرفت.");
       closeImage();
     } catch (error) {
       if (!controller.signal.aborted)
@@ -162,10 +165,11 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     { label: copy.italic, pressed: state?.italic, run: () => editor?.chain().focus().toggleItalic().run() },
     { label: copy.bullet, pressed: state?.bullet, run: () => editor?.chain().focus().toggleBulletList().run() },
     { label: copy.ordered, pressed: state?.ordered, run: () => editor?.chain().focus().toggleOrderedList().run() },
+    { label: copy.blockquote, pressed: state?.blockquote, run: () => editor?.chain().focus().toggleBlockquote().run() },
     { label: copy.link, pressed: state?.link, run: openLink },
     ...(uploadImage ? [
       { label: copy.image, disabled: imageOpen, run: openImage },
-      { label: copy.imageRemove, disabled: !state?.image || imageOpen, run: () => editor?.chain().focus().deleteSelection().run() },
+      { label: copy.imageRemove, disabled: !state?.image || imageOpen, run: () => { editor?.chain().focus().deleteSelection().run(); toast("عکس از متن برداشته شد."); } },
     ] : []),
     { label: copy.code, pressed: state?.code, run: () => editor?.chain().focus().toggleCodeBlock().setTextDirection("ltr").run() },
     { label: copy.rtl, pressed: state?.rtl && !state.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("rtl").run() },
@@ -192,29 +196,29 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     if (event.altKey && event.key === "F10") { event.preventDefault(); toolbar.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus(); }
   }}>
     <p id={`${id}-help`} className="text-sm text-muted-foreground">{copy.help}</p>
-    <div ref={toolbar} role="toolbar" aria-label={copy.toolbar} aria-orientation="horizontal" className="flex flex-wrap gap-2" onKeyDown={toolbarKey}>
-        {tools.map((tool, index) => <Button key={tool.label} size="lg" variant="outline" tabIndex={index === tabTool ? 0 : -1} aria-pressed={tool.pressed} disabled={!editor || !editable || imageOpen || tool.disabled} onFocus={() => setActiveTool(index)} onMouseDown={event => event.preventDefault()} onClick={tool.run} className="motion-reduce:transition-none aria-pressed:bg-accent">{tool.label}</Button>)}
+    <div ref={toolbar} role="toolbar" aria-label={copy.toolbar} aria-orientation="horizontal" className="flex flex-wrap gap-1 rounded-t-xl border border-border border-b-0 bg-muted p-2" onKeyDown={toolbarKey}>
+        {tools.map((tool, index) => <Button key={tool.label} size="tool" variant="ghost" tabIndex={index === tabTool ? 0 : -1} aria-pressed={tool.pressed} disabled={!editor || !editable || imageOpen || tool.disabled} onFocus={() => setActiveTool(index)} onMouseDown={event => event.preventDefault()} onClick={tool.run} className="motion-reduce:transition-none aria-pressed:bg-accent">{tool.label}</Button>)}
     </div>
-    {linkOpen && <div role="group" aria-label={copy.link} className="space-y-4 rounded-field border border-border p-4" onKeyDown={event => {
+    {linkOpen && <div role="group" aria-label={copy.link} className="space-y-4 rounded-xl border border-border bg-muted p-4" onKeyDown={event => {
       if (event.key === "Escape") { event.preventDefault(); setLinkOpen(false); editor?.commands.focus(); }
       if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); applyLink(); }
     }}>
-      <Field label={copy.url} htmlFor={`${id}-url`}><Input autoFocus id={`${id}-url`} dir="ltr" value={href} onChange={event => setHref(event.target.value)} aria-invalid={Boolean(linkError)} aria-describedby={linkError ? `${id}-link-error` : undefined} className="min-h-12" /></Field>
-      <div className="flex flex-wrap gap-2"><Button size="lg" onClick={() => applyLink()}>{copy.apply}</Button><Button size="lg" variant="outline" onClick={() => applyLink(true)}>{copy.remove}</Button><Button size="lg" variant="outline" onClick={() => { setLinkOpen(false); editor?.commands.focus(); }}>{copy.cancel}</Button></div>
+      <Field label={copy.url} htmlFor={`${id}-url`}><Input autoFocus id={`${id}-url`} dir="ltr" value={href} onChange={event => setHref(event.target.value)} aria-invalid={Boolean(linkError)} aria-describedby={linkError ? `${id}-link-error` : undefined} /></Field>
+      <div className="flex flex-wrap gap-2"><Button size="md" onClick={() => applyLink()}>{copy.apply}</Button><Button size="md" variant="outline" onClick={() => applyLink(true)}>{copy.remove}</Button><Button size="md" variant="outline" onClick={() => { setLinkOpen(false); editor?.commands.focus(); }}>{copy.cancel}</Button></div>
     </div>}
     {linkError && <p id={`${id}-link-error`} role="alert" className="text-sm text-destructive">{linkError}</p>}
-    {imageOpen && <div role="group" aria-label={copy.image} className="min-h-64 space-y-4 rounded-field border border-border p-4" onKeyDown={event => {
+    {imageOpen && <div role="group" aria-label={copy.image} className="min-h-64 space-y-4 rounded-xl border border-border bg-muted p-4" onKeyDown={event => {
       if (event.key === "Escape") { event.preventDefault(); closeImage(); }
       if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); void insertImage(); }
     }}>
-      <p id={`${id}-image-help`} className="text-sm text-muted-foreground">{copy.imageHelp}</p>
-      <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input autoFocus id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-h-12 min-w-0 max-w-full" /></Field>
-      <Field label={copy.imageAlt} htmlFor={`${id}-image-alt`}><Input id={`${id}-image-alt`} value={imageAlt} disabled={uploading} aria-describedby={`${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageAlt(event.target.value); setImageError(""); }} className="min-h-12" /></Field>
+      <p id={`${id}-image-help`} className="text-sm text-muted-foreground"><b>{copy.imagePanelTitle}</b> — {copy.imagePanelHelp}</p>
+      <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input autoFocus id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-w-0 max-w-full" /></Field>
+      <Field label={copy.imageAlt} htmlFor={`${id}-image-alt`}><Input id={`${id}-image-alt`} value={imageAlt} disabled={uploading} aria-describedby={`${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageAlt(event.target.value); setImageError(""); }} /></Field>
       <div className="min-h-12" aria-live="polite">{uploading && <div role="status"><p>{copy.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id={`${id}-image-error`} role={imageError ? "alert" : undefined}>{imageError}</p></div>
-      <div className="flex flex-wrap gap-2"><Button size="lg" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="lg" variant="outline" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="outline" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
     </div>}
     {!editor && <div role="status" className="min-h-64 space-y-4"><p>{copy.loading}</p><Skeleton className="h-64 w-full motion-reduce:animate-none" /></div>}
-    <EditorContent editor={editor} className="rich-editor" inert={imageOpen} />
+    <EditorContent editor={editor} className="rich-editor rich-editor-editable" inert={imageOpen} />
     {error && <p id={`${id}-error`} className="text-sm text-destructive">{error}</p>}
   </div>;
 }

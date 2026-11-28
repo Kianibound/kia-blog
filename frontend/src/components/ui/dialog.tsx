@@ -55,15 +55,15 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
       const bounds = event.currentTarget.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onOpenChange(false);
     }}
-    className={cn("fixed inset-0 m-auto h-fit max-h-dvh w-11/12 max-w-md overflow-y-auto overscroll-contain rounded-surface border-line border-border bg-popover p-6 text-popover-foreground shadow-overlay focus:outline-none backdrop:bg-foreground/60 backdrop:backdrop-blur-sm", className)}>
+    className={cn("fixed inset-0 m-auto h-fit max-h-dvh w-11/12 max-w-105 overflow-y-auto overscroll-contain rounded-overlay border-line border-border bg-popover p-6.5 text-popover-foreground shadow-overlay focus:outline-none backdrop:bg-black/50", className)}>
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0 space-y-2">
-        {title && <h2 id={titleId} className="text-xl leading-tight font-semibold">{title}</h2>}
+        {title && <h2 id={titleId} className="text-lg leading-tight font-extrabold">{title}</h2>}
         {description && <p id={descId}>{description}</p>}
       </div>
-      {role === "dialog" && <button type="button" aria-label="بستن" disabled={!dismissible} onClick={() => onOpenChange(false)} className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-control text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"><X className="size-4" strokeWidth={2} /></button>}
+      {role === "dialog" && <button type="button" aria-label="بستن" disabled={!dismissible} onClick={() => onOpenChange(false)} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"><X className="size-4" strokeWidth={2} /></button>}
     </div>
     {children && <div className="mt-4">{children}</div>}
-    {footer && <div className="mt-6 flex flex-wrap items-center justify-end gap-4">{footer}</div>}
+    {footer && <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">{footer}</div>}
   </dialog>;
 }

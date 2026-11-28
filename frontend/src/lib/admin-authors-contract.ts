@@ -8,6 +8,16 @@ export type AdminAuthorRecord = {
   disabledAt: string | null;
 };
 
+/** Any account row from GET /admin/users, with its role attached. */
+export type AdminUserRecord = {
+  id: string;
+  name: string | null;
+  email: string;
+  username: string;
+  role: "USER" | "AUTHOR" | "ADMIN";
+  disabledAt: string | null;
+};
+
 export type AuthorFailureReason =
   | "duplicate"
   | "validation"
@@ -65,6 +75,38 @@ export function parseAdminAuthorList(value: unknown): AdminAuthorRecord[] | null
     authors.push(author);
   }
   return authors;
+}
+
+/**
+ * Every account row from GET /admin/users, with its role. Any malformed row
+ * rejects the whole payload.
+ */
+export function parseAdminUserList(value: unknown): AdminUserRecord[] | null {
+  if (!Array.isArray(value)) return null;
+  const users: AdminUserRecord[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || !isRecord(item.role)) return null;
+    if (
+      item.role.name !== "USER" &&
+      item.role.name !== "AUTHOR" &&
+      item.role.name !== "ADMIN"
+    )
+      return null;
+    if (!nonEmpty(item.id) || !nonEmpty(item.email) || !nonEmpty(item.username))
+      return null;
+    if (!(item.name === null || typeof item.name === "string")) return null;
+    if (!(item.disabledAt === null || typeof item.disabledAt === "string"))
+      return null;
+    users.push({
+      id: item.id,
+      name: item.name,
+      email: item.email,
+      username: item.username,
+      role: item.role.name,
+      disabledAt: item.disabledAt,
+    });
+  }
+  return users;
 }
 
 /** POST /admin/authors status mapping; 409 is a duplicate email or username. */

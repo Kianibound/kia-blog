@@ -14,7 +14,7 @@ function renderRuns(runs: InlineRun[]): ReactNode[] {
     let node: ReactNode = run.text;
     if (run.code)
       node = (
-        <code dir="ltr" className="rounded bg-secondary px-1 py-1 text-sm">
+        <code dir="ltr" className="rounded-sm bg-secondary px-1.5 py-0.5 text-sm">
           {node}
         </code>
       );
@@ -36,9 +36,9 @@ function renderRuns(runs: InlineRun[]): ReactNode[] {
 }
 
 const headingClass = {
-  2: "text-2xl font-semibold leading-tight",
-  3: "text-xl font-semibold leading-tight",
-  4: "text-lg font-semibold leading-tight",
+  2: "pt-4 text-xl font-extrabold leading-tight text-foreground",
+  3: "pt-2 text-lg font-extrabold leading-tight text-foreground",
+  4: "text-base font-extrabold leading-tight text-foreground",
 } as const;
 
 function renderBlock(block: RichBlock, index: number): ReactNode {
@@ -63,7 +63,7 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
       <blockquote
         key={index}
         dir={block.dir}
-        className="space-y-2 border-s-2 border-border ps-4 text-muted-foreground"
+        className="space-y-2 border-s-3 border-brand py-1 ps-4.5 font-medium text-foreground"
       >
         {block.blocks.map(renderBlock)}
       </blockquote>
@@ -94,7 +94,7 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
         dir={block.dir ?? "ltr"}
         tabIndex={0}
         aria-label={messages.article.codeBlock}
-        className="overflow-x-auto rounded-field bg-secondary p-4 text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className="overflow-x-auto rounded-xl border border-border bg-muted p-4 px-4.5 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <code>{block.text}</code>
       </pre>
@@ -146,7 +146,7 @@ export function RichContent({
   media: ContentMedia[];
 }) {
   return (
-    <div dir={document.dir} className="space-y-4">
+    <div dir={document.dir} className="space-y-5 text-base leading-9 text-secondary-foreground">
       {buildRichBlocks(document, media).map(renderBlock)}
     </div>
   );

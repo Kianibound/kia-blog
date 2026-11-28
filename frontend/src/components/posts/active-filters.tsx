@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { X } from "lucide-react";
 import { messages } from "@/i18n/messages/fa";
+import { toast } from "@/components/ui/toast";
 import { postsHref, type PostsQuery } from "@/lib/posts-query";
-import { getEditorTaxonomy } from "@/lib/taxonomy";
+import type { EditorTaxonomy } from "@/lib/taxonomy";
 import { fa } from "@/lib/utils";
 
 /**
@@ -10,10 +13,15 @@ import { fa } from "@/lib/utils";
  * action. Selecting a category never activates search mode: the search
  * clear button only appears when a search query exists (see SearchForm).
  */
-export async function ActiveFilters({ query }: { query: PostsQuery }) {
+export function ActiveFilters({
+  query,
+  taxonomy,
+}: {
+  query: PostsQuery;
+  taxonomy: EditorTaxonomy | null;
+}) {
   if (!query.category && !query.tag) return null;
 
-  const taxonomy = await getEditorTaxonomy();
   const categoryName =
     taxonomy?.categories.find((item) => item.slug === query.category)?.name ??
     query.category;
@@ -21,34 +29,39 @@ export async function ActiveFilters({ query }: { query: PostsQuery }) {
     taxonomy?.tags.find((item) => item.slug === query.tag)?.name ?? query.tag;
 
   const chipClass =
-    "inline-flex min-h-12 items-center gap-2 rounded-control border border-border bg-card px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+    "inline-flex min-h-10 items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 text-sm font-extrabold text-accent-foreground hover:bg-accent/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
   return (
-    <ul aria-label={messages.search.form} className="flex flex-wrap items-center gap-4">
+    <div className="space-y-2">
       {query.category && (
-        <li>
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold">{messages.search.categorySelected}</span>
           <Link
             href={postsHref({ ...query, category: undefined, page: 1 })}
             aria-label={messages.search.removeCategory}
             className={chipClass}
+            onClick={() => toast("فیلتر دسته برداشته شد.")}
           >
             {fa(categoryName ?? "")}
             <X aria-hidden="true" className="size-4" strokeWidth={2} />
           </Link>
-        </li>
+          <span className="text-sm text-muted-foreground">{messages.search.categoryNote}</span>
+        </p>
       )}
       {query.tag && (
-        <li>
-          <Link
-            href={postsHref({ ...query, tag: undefined, page: 1 })}
-            aria-label={messages.search.removeTag}
-            className={chipClass}
-          >
-            {fa(tagName ?? "")}
-            <X aria-hidden="true" className="size-4" strokeWidth={2} />
-          </Link>
-        </li>
+        <ul aria-label={messages.search.form} className="flex flex-wrap items-center gap-2">
+          <li>
+            <Link
+              href={postsHref({ ...query, tag: undefined, page: 1 })}
+              aria-label={messages.search.removeTag}
+              className={chipClass}
+            >
+              {fa(tagName ?? "")}
+              <X aria-hidden="true" className="size-4" strokeWidth={2} />
+            </Link>
+          </li>
+        </ul>
       )}
-    </ul>
+    </div>
   );
 }

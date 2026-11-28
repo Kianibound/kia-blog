@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ThemeToggle } from "@/components/public/theme-toggle";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
 import { fa } from "@/lib/utils";
@@ -12,8 +13,8 @@ export function DashboardPageHeading({ title, description, actions }: { title: s
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 space-y-2">
-        <h1 id="dashboard-heading" className="text-2xl leading-tight font-bold wrap-anywhere sm:text-3xl">{title}</h1>
-        {description && <p className="wrap-anywhere">{description}</p>}
+        <h1 id="dashboard-heading" className="text-3xl leading-tight font-black wrap-anywhere">{title}</h1>
+        {description && <p className="text-muted-foreground wrap-anywhere">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-4">{actions}</div>}
     </header>
@@ -40,11 +41,11 @@ export function DashboardShell({ identity, destinations, title, description, act
             // Server-resolved avatar URL only.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={identity.avatarUrl} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover" />
-          ) : displayName && <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-control bg-secondary text-xl font-semibold">{fa(Array.from(displayName)[0])}</span>}
+          ) : displayName && <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-extrabold text-brand-foreground">{fa(Array.from(displayName)[0])}</span>}
           <div className="min-w-0 space-y-1">
             {pending ? <><Skeleton className="h-6 w-32 motion-reduce:animate-none" /><Skeleton className="h-5 w-16 motion-reduce:animate-none" /></> : <>
-              <p className="leading-6 font-semibold wrap-anywhere">{displayName ? fa(displayName) : copy.identityUnavailable}</p>
-              {identity && <p className="text-sm leading-5 text-muted-foreground">{copy.roles[identity.role]}</p>}
+              <p className="leading-6 font-bold wrap-anywhere">{displayName ? fa(displayName) : copy.identityUnavailable}</p>
+              {identity && (identity.role === "ADMIN" ? <Badge variant="admin">{copy.roles[identity.role]}</Badge> : <p className="text-sm leading-5 text-muted-foreground">{copy.roles[identity.role]}</p>)}
             </>}
           </div>
         </div>
@@ -66,17 +67,17 @@ export function DashboardShell({ identity, destinations, title, description, act
                 {identity.avatarUrl ? (
                   // Server-resolved avatar URL only.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={identity.avatarUrl} alt="" width={40} height={40} className="size-10 shrink-0 rounded-full object-cover" />
+                  <img src={identity.avatarUrl} alt="" width={38} height={38} className="size-9.5 shrink-0 rounded-full object-cover" />
                 ) : (
-                  <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-base font-semibold">{fa(Array.from(displayName)[0])}</span>
+                  <span aria-hidden="true" className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-brand text-base font-extrabold text-brand-foreground">{fa(Array.from(displayName)[0])}</span>
                 )}
-                <span className="min-w-0 truncate font-semibold">{fa(displayName)}</span>
+                <span className="min-w-0 truncate font-bold">{fa(displayName)}</span>
               </div>
             )
           )}
           <DashboardNavigation destinations={destinations} pending={pending} />
           {identity && (identity.role === "AUTHOR" || identity.role === "ADMIN") && (
-            <Link href="/dashboard/posts/new" className="mt-4 flex min-h-12 items-center justify-center rounded-control bg-success px-4 font-semibold text-success-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+            <Link href="/dashboard/posts/new" className="mt-4 flex min-h-10.5 items-center justify-center rounded-control bg-success px-4 text-sm font-bold text-success-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
               {copy.addArticle}
             </Link>
           )}

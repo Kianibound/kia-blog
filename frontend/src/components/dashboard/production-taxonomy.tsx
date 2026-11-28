@@ -14,8 +14,8 @@ const tabs: { kind: TaxonomyKind; label: string }[] = [
 
 function tabClassName(active: boolean) {
   return active
-    ? "inline-flex min-h-12 items-center rounded-control bg-brand px-4 font-semibold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-    : "inline-flex min-h-12 items-center rounded-control border border-border px-4 font-semibold focus-visible:outline-2 focus-visible:outline-ring";
+    ? "inline-flex min-h-10.5 items-center rounded-control bg-brand px-4 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    : "inline-flex min-h-10.5 items-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring";
 }
 
 export function ProductionTaxonomyLoading() {

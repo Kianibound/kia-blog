@@ -87,7 +87,7 @@ export function ProductionAuthorForm({ csrfToken }: { csrfToken: string }) {
   return (
     <Card className="min-h-64 space-y-6 p-6 sm:p-8">
       <div className="space-y-2">
-        <h2 className="text-xl leading-tight font-semibold">
+        <h2 className="text-lg leading-tight font-extrabold">
           {copy.createTitle}
         </h2>
         <p>{copy.createDescription}</p>
@@ -101,7 +101,6 @@ export function ProductionAuthorForm({ csrfToken }: { csrfToken: string }) {
               autoComplete="name"
               value={name}
               required
-              className="min-h-12"
               error={nameError}
               onChange={(event) => {
                 setName(event.target.value);
@@ -118,7 +117,6 @@ export function ProductionAuthorForm({ csrfToken }: { csrfToken: string }) {
               autoComplete="email"
               value={email}
               required
-              className="min-h-12"
               error={emailError}
               onChange={(event) => {
                 setEmail(event.target.value);
@@ -139,7 +137,6 @@ export function ProductionAuthorForm({ csrfToken }: { csrfToken: string }) {
               autoComplete="new-password"
               value={password}
               required
-              className="min-h-12"
               error={errors.password}
               onChange={(event) => {
                 setPassword(event.target.value);

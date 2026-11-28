@@ -53,7 +53,7 @@ export async function ProductionSavedArticlesPage({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h2 className="text-xl leading-tight font-semibold">{copy.title}</h2>
+        <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
         <p>{copy.description}</p>
       </div>
       <ProductionSavedArticles

@@ -9,14 +9,17 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   endAddon?: React.ReactNode;
   /** Optional error message; renders below and sets aria-invalid. */
   error?: string;
+  /** Height: md is the 46px form field, lg is the 50px search field. */
+  fieldSize?: "md" | "lg";
 }
 
 /**
  * ورودی متن. Persian text is RTL by default; pass `dir="ltr"` for phone
  * numbers, emails and codes so digits keep their natural order.
  */
-export function Input({ className, type, startAddon, endAddon, error, id, dir, ...props }: InputProps) {
+export function Input({ className, type, startAddon, endAddon, error, id, dir, fieldSize = "md", ...props }: InputProps) {
   const grouped = Boolean(startAddon || endAddon);
+  const height = fieldSize === "lg" ? "h-12.5" : "h-11.5";
   const input = (
     <input
       id={id}
@@ -29,8 +32,8 @@ export function Input({ className, type, startAddon, endAddon, error, id, dir, .
         grouped
           ? "h-full bg-transparent px-0 outline-none"
           : cn(
-              "h-10 rounded-field border-line-field border-input bg-field shadow-field px-3 transition-colors",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:border-transparent",
+              `${height} rounded-field border-line-field border-input bg-field shadow-field px-3.5 transition-colors`,
+              "focus-visible:outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-accent",
               "aria-invalid:border-destructive/60",
             ),
         className,
@@ -46,8 +49,8 @@ export function Input({ className, type, startAddon, endAddon, error, id, dir, .
     <div
       dir={dir}
       className={cn(
-        "flex h-10 w-full items-center gap-2 rounded-field border-line-field border-input bg-field shadow-field px-3 text-sm transition-colors",
-        "focus-within:border-transparent focus-within:ring-2 focus-within:ring-ring/60",
+        `flex ${height} w-full items-center gap-2 rounded-field border-line-field border-input bg-field shadow-field px-3.5 text-sm transition-colors`,
+        "focus-within:border-brand focus-within:ring-3 focus-within:ring-accent",
         error && "border-destructive/60",
       )}
     >
@@ -70,7 +73,7 @@ function withError(node: React.ReactNode, error?: string) {
 }
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("text-sm font-medium text-foreground/90", className)} {...props} />;
+  return <label className={cn("text-sm font-bold text-secondary-foreground", className)} {...props} />;
 }
 
 /** Stacks a Label above a control with consistent spacing. */

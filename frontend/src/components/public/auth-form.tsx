@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { oauthMessages } from "@/i18n/messages/oauth.fa";
 import {
   initialAuthFormState,
@@ -20,6 +22,23 @@ type AuthAction = (
   state: AuthFormState,
   formData: FormData,
 ) => Promise<AuthFormState>;
+
+/** One-off toasts for redirects that land back on the login page. */
+function AuthToasts() {
+  const params = useSearchParams();
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current) return;
+    if (params.get("registered") === "1") {
+      shown.current = true;
+      toast("حسابت ساخته شد. نقش پیش‌فرضت کاربر عادیه؛ خوش اومدی!");
+    } else if (params.get("loggedOut") === "1") {
+      shown.current = true;
+      toast("از حسابت خارج شدی.");
+    }
+  }, [params]);
+  return null;
+}
 
 type Props = {
   mode: "login" | "register";
@@ -49,6 +68,13 @@ export function AuthForm({
     password: "",
     confirmPassword: "",
   });
+  const [passwordValue, setPasswordValue] = useState("");
+  const [confirmValue, setConfirmValue] = useState("");
+  const liveMismatch =
+    registration &&
+    passwordValue !== "" &&
+    confirmValue !== "" &&
+    passwordValue !== confirmValue;
   const serverField = state.status === "error" ? state.field : undefined;
   const emailError =
     errors.email || (serverField === "email" ? state.message : "");
@@ -56,7 +82,8 @@ export function AuthForm({
     errors.password || (serverField === "password" ? state.message : "");
   const confirmPasswordError =
     errors.confirmPassword ||
-    (serverField === "confirmPassword" ? state.message : "");
+    (serverField === "confirmPassword" ? state.message : "") ||
+    (liveMismatch ? "رمزها با هم یکی نیستن." : "");
 
   useEffect(() => {
     const field = state.status === "error" ? state.field : undefined;
@@ -99,14 +126,15 @@ export function AuthForm({
 
   return (
     <Card className="mx-auto w-full max-w-md">
-      <CardHeader>
-        <h1 className="text-2xl font-bold">{title}</h1>
-      </CardHeader>
-      <CardContent className="space-y-6">
+      <Suspense>
+        <AuthToasts />
+      </Suspense>
+      <div className="space-y-6 p-7">
+        <h1 className="text-center text-2xl font-black">{title}</h1>
         {registration ? (
-          <p>ثبت‌نام فقط برای حساب کاربر است؛ نقش حساب را سرویس انتخاب می‌کند.</p>
+          <p className="text-center text-sm text-muted-foreground">یه حساب بساز تا بتونی مقاله بنویسی و نظر بدی.</p>
         ) : (
-          <p>با ایمیل و گذرواژهٔ حساب خود وارد شوید.</p>
+          <p className="text-center text-sm text-muted-foreground">خوش برگشتی! برای ادامه وارد حسابت شو.</p>
         )}
 
         {notice && (
@@ -130,6 +158,19 @@ export function AuthForm({
           <input type="hidden" name="csrfToken" value={csrfToken} />
           <input type="hidden" name="next" value={next} />
 
+          {registration && (
+            <Field label="نام" htmlFor="auth-name">
+              <Input
+                id="auth-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="مثلاً کیان"
+                className="min-h-12"
+              />
+            </Field>
+          )}
+
           <Field label="ایمیل" htmlFor="auth-email">
             <Input
               id="auth-email"
@@ -137,6 +178,7 @@ export function AuthForm({
               type="email"
               dir="ltr"
               autoComplete="email"
+              placeholder="you@example.com"
               className="min-h-12"
               aria-invalid={!!emailError}
               aria-describedby={emailError ? "email-error" : undefined}
@@ -146,14 +188,17 @@ export function AuthForm({
             </p>
           </Field>
 
-          <Field label="گذرواژه" htmlFor="auth-password">
+          <Field label="رمز عبور" htmlFor="auth-password">
             <Input
               id="auth-password"
               name="password"
               type="password"
+              dir="ltr"
               autoComplete={registration ? "new-password" : "current-password"}
+              placeholder="••••••••"
               className="min-h-12"
               aria-invalid={!!passwordError}
+              onChange={(event) => setPasswordValue(event.target.value)}
               aria-describedby={
                 passwordError
                   ? "password-error"
@@ -174,21 +219,32 @@ export function AuthForm({
           </Field>
 
           {registration && (
-            <Field label="تکرار گذرواژه" htmlFor="auth-confirm-password">
+            <Field
+              label={
+                <>
+                  تکرار رمز عبور{" "}
+                  <span className="font-normal text-muted-foreground">— برای تأیید، رمز رو یه بار دیگه بنویس</span>
+                </>
+              }
+              htmlFor="auth-confirm-password"
+            >
               <Input
                 id="auth-confirm-password"
                 name="confirmPassword"
                 type="password"
+                dir="ltr"
                 autoComplete="new-password"
+                placeholder="••••••••"
                 className="min-h-12"
                 aria-invalid={!!confirmPasswordError}
+                onChange={(event) => setConfirmValue(event.target.value)}
                 aria-describedby={
                   confirmPasswordError
                     ? "confirm-password-error"
                     : undefined
                 }
               />
-              <p id="confirm-password-error" className="text-sm text-destructive">
+              <p id="confirm-password-error" aria-live="polite" className="text-sm text-destructive">
                 {confirmPasswordError}
               </p>
             </Field>
@@ -204,25 +260,33 @@ export function AuthForm({
               ? registration
                 ? "در حال ثبت‌نام…"
                 : "در حال ورود…"
-              : `${title} با ایمیل`}
+              : registration
+                ? "ساخت حساب"
+                : "ورود"}
           </Button>
         </form>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+          <span className="h-px flex-1 bg-border" />
+          {registration ? "یا ثبت‌نام با" : "یا ورود با"}
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <div className="flex flex-col gap-2.5">
           <Link
             href="/auth/google"
-            className="inline-flex min-h-12 items-center justify-center rounded-control border border-border px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            {title} با {oauthMessages.providers.google}
+            {oauthMessages.providers.google}
           </Link>
           <Link
             href="/auth/github"
-            className="inline-flex min-h-12 items-center justify-center rounded-control border border-border px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
-            {title} با {oauthMessages.providers.github}
+            {oauthMessages.providers.github}
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground">{oauthMessages.help}</p>
+        <p className="text-center text-sm text-muted-foreground">{oauthMessages.help}</p>
 
         <div className="min-h-12" aria-live="polite" aria-atomic="true">
           {state.status === "error" && !state.field && (
@@ -232,13 +296,16 @@ export function AuthForm({
           )}
         </div>
 
-        <Link
-          href={registration ? "/login" : "/register"}
-          className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {registration ? "ورود" : "ثبت‌نام"}
-        </Link>
-      </CardContent>
+        <p className="text-center text-sm text-muted-foreground">
+          {registration ? "قبلاً حساب ساختی؟ " : "هنوز حساب نداری؟ "}
+          <Link
+            href={registration ? "/login" : "/register"}
+            className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {registration ? "وارد شو" : "ثبت‌نام کن"}
+          </Link>
+        </p>
+      </div>
     </Card>
   );
 }

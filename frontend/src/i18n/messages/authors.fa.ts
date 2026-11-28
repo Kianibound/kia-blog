@@ -1,8 +1,9 @@
 import type { AuthorFailureReason } from "@/lib/admin-authors-contract";
 
 export const authorsMessages = {
-  listTitle: "نویسندگان",
-  listDescription: "حساب‌های نویسندهٔ کیا بلاگ؛ مقاله‌ها و دیدگاه‌ها با غیرفعال‌شدن حساب حذف نمی‌شوند.",
+  listTitle: "نویسنده‌ها",
+  listDescription:
+    "لیست جداگونه‌ی نویسنده‌ها؛ فقط ادمین می‌تونه نویسنده رو حذف کنه.",
   addAuthor: "افزودن نویسنده",
   loading: "در حال دریافت نویسندگان…",
   listError: "دریافت فهرست نویسندگان ممکن نشد.",
@@ -11,6 +12,11 @@ export const authorsMessages = {
   empty: "هنوز نویسنده‌ای ایجاد نشده است.",
   active: "فعال",
   disabled: "غیرفعال",
+  usersTitle: "همه‌ی کاربرها",
+  usersEmpty: "هنوز کاربری وجود ندارد.",
+  usersRoleAdmin: "ادمین",
+  usersRoleAuthor: "نویسنده",
+  usersRoleUser: "کاربر عادی",
   deactivate: "غیرفعال‌سازی",
   deactivateTitle: "غیرفعال‌سازی نویسنده",
   deactivateDescription:
@@ -19,6 +25,8 @@ export const authorsMessages = {
   cancel: "انصراف",
   deactivating: "در حال غیرفعال‌سازی…",
   deactivated: "حساب نویسنده غیرفعال شد.",
+  deactivatedToast: "نویسنده غیرفعال شد.",
+  deactivateFailed: "غیرفعال‌سازی نویسنده انجام نشد. دوباره تلاش کنید.",
   createTitle: "افزودن نویسنده",
   createDescription:
     "حساب نویسنده با نام، ایمیل و گذرواژهٔ اولیه ساخته می‌شود. هیچ ایمیل دعوت یا فعال‌سازی فرستاده نمی‌شود.",

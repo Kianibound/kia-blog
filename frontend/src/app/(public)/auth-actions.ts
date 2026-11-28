@@ -50,7 +50,10 @@ export async function loginAction(
   }
 
   if (result.status !== "success") return result;
-  redirect(result.redirectTo);
+  const target = result.redirectTo.startsWith("/") ? result.redirectTo : "/";
+  redirect(
+    `${target}${target.includes("?") ? "&" : "?"}loggedIn=1&role=${result.user.role}`,
+  );
 }
 
 export async function registerAction(
@@ -65,6 +68,7 @@ export async function registerAction(
         email: readField(formData, "email"),
         password: readField(formData, "password"),
         confirmPassword: readField(formData, "confirmPassword"),
+        name: readField(formData, "name"),
         csrfToken: formData.get("csrfToken"),
         origin: requestHeaders.get("origin"),
       },

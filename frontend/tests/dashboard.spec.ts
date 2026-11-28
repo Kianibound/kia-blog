@@ -391,7 +391,7 @@ test("USER opens My Comments, edits approved content back to pending and deletes
 test("article comment validation, failed and uncertain submissions preserve input and pending actions cannot repeat", async ({ page, request }) => {
   await page.goto("/posts/test-post-2");
   const comments = page.getByRole("region", { name: "دیدگاه‌های مقاله", exact: true });
-  const input = page.getByLabel("متن دیدگاه", { exact: true });
+  const input = page.getByLabel("نظر تو", { exact: true });
   const submit = page.getByRole("button", { name: "ارسال دیدگاه", exact: true });
   await input.fill("   ");
   await submit.click();
@@ -435,7 +435,7 @@ test("article comments show loading, empty and safe retry states on mobile and d
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const before = await comments.evaluate(element => element.getBoundingClientRect().bottom + window.scrollY);
-    await expect(page.getByLabel("متن دیدگاه", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("نظر تو", { exact: true })).toBeVisible();
     const after = await comments.evaluate(element => element.getBoundingClientRect().bottom + window.scrollY);
     const cards = await comments.locator(":scope > div").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
     expect(Math.abs(after - before), JSON.stringify({ before, after, cards })).toBeLessThanOrEqual(1);
@@ -458,7 +458,7 @@ test("article comments show loading, empty and safe retry states on mobile and d
       expect(Math.abs(afterError - beforeError)).toBeLessThanOrEqual(1);
     }
     await expect(comments).not.toContainText("این دیدگاه در انتظار بررسی است.");
-    await expect(page.getByLabel("متن دیدگاه", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("نظر تو", { exact: true })).toHaveCount(0);
   }
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=USER&commentsMode=empty");
   await comments.getByRole("button", { name: "تلاش دوباره", exact: true }).click();
@@ -476,7 +476,7 @@ test("article comment fixtures enforce USER submission, server associations, pen
     expect((await request.post(path, { data: { text: "نباید ثبت شود" } })).status()).toBe(403);
     expect((await request.get(path)).status()).toBe(200);
     await page.goto("/posts/test-post-2");
-    await expect(page.getByLabel("متن دیدگاه", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("نظر تو", { exact: true })).toHaveCount(0);
   }
   await request.post(`${base}/__test/dashboard?role=USER`);
   for (const body of [{ text: " " }, { text: "دیدگاه", status: "APPROVED" }, { text: "دیدگاه", userId: "admin" }, { text: "دیدگاه", postId: "other" }, { text: "دیدگاه", parentId: "comment-1" }]) {
@@ -499,7 +499,7 @@ test("article comment submission stays disabled without JavaScript", async ({ br
   try {
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:3102/posts/test-post-2");
-    await expect(page.getByLabel("متن دیدگاه", { exact: true })).toBeDisabled();
+    await expect(page.getByLabel("نظر تو", { exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "ارسال دیدگاه", exact: true, includeHidden: true })).toBeDisabled();
   } finally { await context.close(); }
 });
@@ -510,7 +510,7 @@ test("USER article comments stay pending until existing ADMIN moderation approve
   await expect(comments).toContainText("این دیدگاه قبلاً تأیید شده است.");
   await expect(comments).not.toContainText("این دیدگاه در انتظار بررسی است.");
   const text = "دیدگاه تازهٔ کاربر برای مقالهٔ دوم";
-  await page.getByLabel("متن دیدگاه", { exact: true }).fill(text);
+  await page.getByLabel("نظر تو", { exact: true }).fill(text);
   await page.getByRole("button", { name: "ارسال دیدگاه", exact: true }).click();
   await expect(comments.getByRole("status")).toContainText("در انتظار تأیید");
   await expect(comments.getByRole("list")).not.toContainText(text);
@@ -525,7 +525,7 @@ test("USER article comments stay pending until existing ADMIN moderation approve
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=SIGNED_OUT");
   await page.goto("/posts/test-post-2");
   await expect(comments).toContainText(text);
-  await expect(page.getByLabel("متن دیدگاه", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("نظر تو", { exact: true })).toHaveCount(0);
   await page.reload();
   await expect(comments).toContainText(text);
   await page.goto("/posts/test-post-1");
@@ -546,7 +546,7 @@ test("published article cards open the shared public detail route for USER and s
       await page.goto("/login");
       await page.getByLabel("ایمیل", { exact: true }).fill("reader@example.test");
       await page.getByLabel("گذرواژه", { exact: true }).fill("a");
-      await page.getByRole("button", { name: "ورود با ایمیل", exact: true }).click();
+      await page.getByRole("button", { name: "ورود", exact: true }).click();
       await expect(page).toHaveURL(/:3102\/$/);
     } else await page.goto("/");
     const card = page.getByRole("article").first().getByRole("link");
@@ -571,7 +571,7 @@ for (const [role, label, validPassword] of [["USER", "کاربر", "a"], ["AUTHO
     const password = page.getByLabel("گذرواژه", { exact: true });
     for (const value of ["فارسی123!", "abcé", "abc۱", "abc😀", " abc", "abc ", "a b", "a\tb", "a\u00a0b"]) {
       await password.fill(value);
-      await page.getByRole("button", { name: "ورود با ایمیل", exact: true }).click();
+      await page.getByRole("button", { name: "ورود", exact: true }).click();
       await expect(password).toHaveAttribute("aria-invalid", "true");
       await expect(password).toHaveAccessibleDescription(/فاصله و نویسه‌های فارسی یا غیرانگلیسی مجاز نیستند/);
       await expect(password).toBeFocused();
@@ -579,7 +579,7 @@ for (const [role, label, validPassword] of [["USER", "کاربر", "a"], ["AUTHO
       expect((await request.get("http://127.0.0.1:4101/dashboard-identity")).status()).toBe(401);
     }
     await password.fill(validPassword);
-    await page.getByRole("button", { name: "ورود با ایمیل", exact: true }).click();
+    await page.getByRole("button", { name: "ورود", exact: true }).click();
     await expect(page).toHaveURL(/:3102\/$/);
     await page.reload();
     expect((await (await request.get("http://127.0.0.1:4101/dashboard-identity")).json()).role).toBe(role);
@@ -606,7 +606,7 @@ for (const role of ["USER", "AUTHOR"]) {
     await expect(page.locator("aside").getByRole("button", { name: "در حال خروج…", exact: true })).toBeDisabled();
     await expect(page).toHaveURL(/:3102\/$/);
     await page.reload();
-    await expect(page.getByRole("link", { name: "ورود / ثبت‌نام", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeVisible();
     await page.goto("/dashboard");
     await expect(page.locator("aside").getByRole("button", { name: "خروج", exact: true })).toHaveCount(0);
     for (const width of [360, 1280]) {
@@ -619,7 +619,7 @@ for (const role of ["USER", "AUTHOR"]) {
       await logout.focus();
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/:3102\/$/);
-      await expect(page.getByRole("link", { name: "ورود / ثبت‌نام", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeVisible();
     }
   });
 }
@@ -644,7 +644,7 @@ test("registration validates password rules and exact confirmation before fixtur
   for (const [value, message] of [["Ab1!xyz", /۸ نویسه/], ["1234567!", /حرف انگلیسی/], ["abcdefgh!", /رقم انگلیسی/], ["abcdef12", /نماد/], ["Abcdef1! ", /فاصله/], ["Abcdef1!فارسی", /فارسی/]]) {
     await password.fill(String(value));
     await confirmation.fill(String(value));
-    await page.getByRole("button", { name: "ثبت‌نام با ایمیل", exact: true }).click();
+    await page.getByRole("button", { name: "ساخت حساب", exact: true }).click();
     await expect(password).toHaveAttribute("aria-invalid", "true");
     await expect(password).toHaveAccessibleDescription(message);
     await expect(password).toBeFocused();
@@ -652,11 +652,11 @@ test("registration validates password rules and exact confirmation before fixtur
   }
   await password.fill("abcdef1!");
   await confirmation.fill("Abcdef1!");
-  await page.getByRole("button", { name: "ثبت‌نام با ایمیل", exact: true }).click();
+  await page.getByRole("button", { name: "ساخت حساب", exact: true }).click();
   await expect(confirmation).toHaveAccessibleDescription("تکرار گذرواژه باید دقیقاً با گذرواژه یکسان باشد.");
   await expect(confirmation).toBeFocused();
   await confirmation.fill("abcdef1!");
-  await page.getByRole("button", { name: "ثبت‌نام با ایمیل", exact: true }).click();
+  await page.getByRole("button", { name: "ساخت حساب", exact: true }).click();
   await expect(page).toHaveURL(/:3102\/$/);
   await page.reload();
   await expect(page.locator("header")).toContainText("کاربر");
@@ -681,36 +681,36 @@ test("fixture auth controls remain disabled without JavaScript", async ({ browse
 test("registration creates only USER and fixture header persists until logout", async ({ page, request }) => {
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=SIGNED_OUT");
   await page.goto("/");
-  await page.getByRole("link", { name: "ورود / ثبت‌نام", exact: true }).click();
+  await page.getByRole("link", { name: "ورود", exact: true }).click();
   await page.getByRole("link", { name: "ثبت‌نام", exact: true }).click();
   await expect(page.getByRole("radio")).toHaveCount(0);
   await page.getByLabel("ایمیل", { exact: true }).fill("reader@example.test");
   await page.getByLabel("گذرواژه", { exact: true }).fill("Fixture-only-1!");
   await page.getByLabel("تکرار گذرواژه", { exact: true }).fill("Fixture-only-1!");
-  await page.getByRole("button", { name: "ثبت‌نام با ایمیل", exact: true }).click();
+  await page.getByRole("button", { name: "ساخت حساب", exact: true }).click();
   await expect(page).toHaveURL(/:3102\/$/);
   await expect(page.locator("header")).toContainText("کاربر");
   await page.reload();
   await expect(page.locator("header")).toContainText("کاربر");
   await page.getByRole("button", { name: "خروج", exact: true }).click();
   await page.reload();
-  await expect(page.getByRole("link", { name: "ورود / ثبت‌نام", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeVisible();
 });
 
 test("email simulation validates locally, reports failures and blocks repeated pending actions", async ({ page, request }, testInfo) => {
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=SIGNED_OUT&saveMode=error");
   await page.goto("/login");
-  await page.getByRole("button", { name: "ورود با ایمیل", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.getByLabel("ایمیل", { exact: true })).toBeFocused();
   await expect(page.getByText("یک ایمیل معتبر وارد کنید.", { exact: true })).toBeVisible();
   await page.getByLabel("ایمیل", { exact: true }).fill("reader@example.test");
   await page.getByLabel("گذرواژه", { exact: true }).fill("fixture-only-password");
-  await page.getByRole("button", { name: "ورود با ایمیل", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("شبیه‌سازی انجام نشد");
   await expect(page.getByLabel("ایمیل", { exact: true })).toHaveValue("reader@example.test");
   await request.post("http://127.0.0.1:4101/__test/dashboard?role=SIGNED_OUT&saveMode=slow");
   await page.getByRole("radio", { name: "نویسنده", exact: true }).check();
-  await page.getByRole("button", { name: "ورود با ایمیل", exact: true }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page.locator("main").getByRole("status")).toContainText("در حال شبیه‌سازی");
   await expect(page.getByRole("button", { name: "ورود با گوگل", exact: true })).toBeDisabled();
   await expect(page).toHaveURL(/:3102\/$/);
@@ -741,7 +741,7 @@ for (const provider of ["گوگل", "گیت‌هاب"]) {
       const identity = await (await request.get("http://127.0.0.1:4101/dashboard-identity")).json();
       expect(identity.role).toBe(role);
       await page.getByRole("button", { name: "خروج", exact: true }).click();
-      await expect(page.getByRole("link", { name: "ورود / ثبت‌نام", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "ورود", exact: true })).toBeVisible();
     }
   });
 }

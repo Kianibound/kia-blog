@@ -46,11 +46,11 @@ export function AuthorCreateForm({ createAction }: { createAction: (input: Autho
     <form noValidate onSubmit={submit} className="space-y-6" aria-busy={busy}>
       <fieldset disabled={blocked} className="min-w-0 space-y-6">
         <Field label="نام" htmlFor="author-name">
-          <Input id="author-name" name="name" autoComplete="name" value={name} required className="min-h-12" onChange={event => { setName(event.target.value); edited(); }} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "author-name-error" : undefined} />
+          <Input id="author-name" name="name" autoComplete="name" value={name} required onChange={event => { setName(event.target.value); edited(); }} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "author-name-error" : undefined} />
           {errors.name && <p id="author-name-error" className="text-sm text-destructive">نام را وارد کنید.</p>}
         </Field>
         <Field label="ایمیل" htmlFor="author-email">
-          <Input id="author-email" name="email" type="email" dir="ltr" autoComplete="email" value={email} required className="min-h-12" onChange={event => { setEmail(event.target.value); edited(); }} aria-invalid={Boolean(emailError)} aria-describedby={emailError ? "author-email-error" : undefined} />
+          <Input id="author-email" name="email" type="email" dir="ltr" autoComplete="email" value={email} required onChange={event => { setEmail(event.target.value); edited(); }} aria-invalid={Boolean(emailError)} aria-describedby={emailError ? "author-email-error" : undefined} />
           {emailError && <p id="author-email-error" role={state === "duplicate" ? "alert" : undefined} className="text-sm text-destructive">{emailError}</p>}
         </Field>
       </fieldset>

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { vazirmatn } from "./fonts";
 import { locale } from "@/i18n/config";
 import { messages } from "@/i18n/messages/fa";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/toast";
+import { LoginToast } from "@/components/public/login-toast";
 import { themeStorageKey } from "@/lib/theme";
 
 export const metadata: Metadata = {
@@ -30,7 +33,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head><script dangerouslySetInnerHTML={{ __html: themePreflight }} /></head>
       <body className="font-sans bg-background text-foreground">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <Toaster />
+          <Suspense>
+            <LoginToast />
+          </Suspense>
+        </ThemeProvider>
       </body>
     </html>
   );

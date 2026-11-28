@@ -36,8 +36,20 @@ import {
   ProductionAvatarLoading,
 } from "@/components/dashboard/production-avatar";
 import { Card } from "@/components/ui/card";
+import {
+  DashboardStats,
+  UserProfileCard,
+  type DashboardStat,
+} from "@/components/dashboard/dashboard-stats";
 import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
+import {
+  adminPostsMessages,
+  authorPostsMessages,
+} from "@/i18n/messages/author-posts.fa";
+import { articleFormMessages } from "@/i18n/messages/article-form.fa";
 import { lookupPublicAccount } from "@/lib/auth/current-user";
+import { loadAdminComments } from "@/lib/dashboard/comments";
+import { loadInventory } from "@/lib/dashboard/inventory";
 import {
   canAccessDashboard,
   dashboardDestinations,
@@ -100,21 +112,88 @@ export default async function DashboardPage({
     (section[0] === "categories" || section[0] === "tags")
       ? section[0]
       : undefined;
+  const isHome = section.length === 0;
+  const isPostsSection = section.length === 1 && section[0] === "posts";
+  const isUserHome = isHome && account.user.role === "USER";
+  const shellTitle = isUserHome
+    ? copy.userHomeTitle
+    : isPostsSection
+      ? account.user.role === "ADMIN"
+        ? adminPostsMessages.title
+        : authorPostsMessages.title
+      : meta.title;
+  const shellDescription = isUserHome
+    ? copy.userHomeDescription
+    : isPostsSection
+      ? account.user.role === "ADMIN"
+        ? adminPostsMessages.description
+        : authorPostsMessages.description
+      : meta.description;
+
+  // Dashboard-home stats (AUTHOR/ADMIN only; USER home has no stats in the
+  // mockup). Counts are inventory meta.total values; unfiltered totals also
+  // include DEPRECATED posts. A pending-comments count is not available
+  // (GET /admin/comments has no status filter), so the admin third card is
+  // the total comment count.
+  let homeStats: DashboardStat[] | null = null;
+  let homeStatsUnavailable = false;
+  if (isHome && !isUserHome) {
+    if (account.user.role === "AUTHOR") {
+      const [all, published, draft] = await Promise.all([
+        loadInventory({ role: "AUTHOR", page: 1, authorId: account.user.id }),
+        loadInventory({ role: "AUTHOR", page: 1, status: "PUBLISHED", authorId: account.user.id }),
+        loadInventory({ role: "AUTHOR", page: 1, status: "DRAFT", authorId: account.user.id }),
+      ]);
+      const stats: DashboardStat[] = [];
+      if (published.status === "success")
+        stats.push({ label: copy.stats.authorPublished, value: published.posts.meta.total });
+      if (draft.status === "success")
+        stats.push({ label: copy.stats.authorDraft, value: draft.posts.meta.total });
+      if (all.status === "success")
+        stats.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
+      homeStats = stats.length > 0 ? stats : null;
+      homeStatsUnavailable = stats.length === 0;
+    } else if (account.user.role === "ADMIN") {
+      const [all, published, comments] = await Promise.all([
+        loadInventory({ role: "ADMIN", page: 1, authorId: account.user.id }),
+        loadInventory({ role: "ADMIN", page: 1, status: "PUBLISHED", authorId: account.user.id }),
+        loadAdminComments(1),
+      ]);
+      const stats: DashboardStat[] = [];
+      if (all.status === "success")
+        stats.push({ label: copy.stats.adminAll, value: all.posts.meta.total });
+      if (published.status === "success")
+        stats.push({ label: copy.stats.adminPublished, value: published.posts.meta.total });
+      if (comments.status === "success")
+        stats.push({ label: copy.stats.adminComments, value: comments.page.meta.total });
+      homeStats = stats.length > 0 ? stats : null;
+      homeStatsUnavailable = stats.length === 0;
+    }
+  }
 
   return (
     <DashboardShell
       identity={toDashboardIdentity(account.user)}
       destinations={dashboardDestinations(account.user.role)}
       sidebarActions={<AccountEntry account={account} showIdentity={false} />}
-      title={meta.title}
-      description={meta.description}
+      title={shellTitle}
+      description={shellDescription}
       actions={
-        <Link
-          href="/"
-          className="inline-flex min-h-12 items-center rounded-control bg-brand px-6 font-semibold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-        >
-          {copy.browse}
-        </Link>
+        isPostsSection ? (
+          <Link
+            href="/dashboard/posts/new"
+            className="inline-flex min-h-10.5 items-center rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {articleFormMessages.productionCreate}
+          </Link>
+        ) : (
+          <Link
+            href="/"
+            className="inline-flex min-h-10.5 items-center rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {copy.browse}
+          </Link>
+        )
       }
     >
       {newArticle || editId ? (
@@ -173,6 +252,7 @@ export default async function DashboardPage({
         <ProductionAuthorForm csrfToken={account.csrfToken} />
       ) : section.length === 0 && account.user.role === "USER" ? (
         <>
+          <UserProfileCard user={account.user} />
           <Suspense fallback={<ProductionSavedArticlesLoading />}>
             <ProductionSavedArticlesPage account={account} />
           </Suspense>
@@ -180,10 +260,20 @@ export default async function DashboardPage({
             <ProductionMyComments account={account} page={1} />
           </Suspense>
         </>
+      ) : section.length === 0 ? (
+        homeStats ? (
+          <DashboardStats stats={homeStats} />
+        ) : (
+          <Card className="min-h-64 space-y-4 p-6 sm:p-8">
+            <h2 className="text-lg leading-tight font-extrabold">{meta.title}</h2>
+            <p className="text-muted-foreground">{meta.description}</p>
+            {homeStatsUnavailable && <p>{copy.stats.unavailable}</p>}
+          </Card>
+        )
       ) : (
         <Card className="min-h-64 space-y-4 p-6 sm:p-8">
-          <h2 className="text-xl leading-tight font-semibold">{meta.title}</h2>
-          <p>{meta.description}</p>
+          <h2 className="text-lg leading-tight font-extrabold">{meta.title}</h2>
+          <p className="text-muted-foreground">{meta.description}</p>
           <p>{copy.placeholder}</p>
         </Card>
       )}

@@ -46,8 +46,8 @@ export function DashboardNavigation({ destinations, pending = false }: { destina
         href={href}
         aria-current={pathname === href ? "page" : undefined}
         className={cn(
-          "flex min-h-12 items-center rounded-control px-4 py-2 font-medium wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-          pathname === href ? "bg-secondary text-secondary-foreground" : "hover:bg-accent hover:text-accent-foreground",
+          "flex min-h-11 items-center rounded-lg px-4 py-2 font-medium wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+          pathname === href ? "bg-accent font-bold text-accent-foreground" : "hover:bg-secondary",
         )}
       >{label}</Link>
     </li>

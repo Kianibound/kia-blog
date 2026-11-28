@@ -7,9 +7,11 @@ import {
   deleteCommentAction,
 } from "@/app/dashboard/comment-actions";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
 import { commentErrorMessage, commentsMessages as copy } from "@/i18n/messages/comments.fa";
+import { dashboardMessages as dashboardCopy } from "@/i18n/messages/dashboard.fa";
 import type { AdminComment } from "@/lib/comments-contract";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { fa } from "@/lib/utils";
@@ -48,6 +50,7 @@ export function ProductionAdminCommentList({
         const approved = result.value;
         setComments((current) => current.map((item) => (item.id === approved.id ? approved : item)));
         setNotice(copy.admin.approvedNotice);
+        toast(dashboardCopy.commentToasts.approved);
       } else if (result.state === "failure") {
         setFailure({
           id: comment.id,
@@ -80,6 +83,7 @@ export function ProductionAdminCommentList({
         setRemoving(null);
         setRemoveState("idle");
         setNotice(copy.admin.removed);
+        toast(dashboardCopy.commentToasts.rejected);
       } else if (result.state === "failure") {
         setRemoveState("failed");
         setRemoveFailure(commentErrorMessage(result.reason));
@@ -99,24 +103,24 @@ export function ProductionAdminCommentList({
   return (
     <div className="space-y-6">
       <p role="status" aria-live="polite" className="min-h-12">{notice}</p>
-      <ul className="space-y-4">
+      <ul className="overflow-hidden rounded-surface border border-border bg-card divide-y divide-border">
         {comments.map((comment) => (
           <li key={comment.id}>
-            <Card className="space-y-4 p-6">
+            <div className="space-y-3 p-4 px-4.5">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <p className="font-semibold wrap-anywhere">{fa(comment.authorName)}</p>
-                <span className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground">
+                <p className="font-bold wrap-anywhere">{fa(comment.authorName)}</p>
+                <Badge variant={comment.status === "PENDING" ? "warn" : "ok"}>
                   {comment.status === "PENDING" ? copy.admin.pending : copy.admin.approved}
-                </span>
+                </Badge>
               </div>
               <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
                 {formatPublicationDate(comment.createdAt)}
               </time>
               <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-2">
                 {comment.status === "PENDING" && (
                   <Button
-                    size="lg"
+                    size="md"
                     disabled={busy || (failure?.id === comment.id && failure.stale)}
                     onClick={() => void approve(comment)}
                   >
@@ -124,8 +128,8 @@ export function ProductionAdminCommentList({
                   </Button>
                 )}
                 <Button
-                  size="lg"
-                  variant="destructive"
+                  size="md"
+                  variant="warning-outline"
                   disabled={busy}
                   aria-haspopup="dialog"
                   onClick={() => {
@@ -141,13 +145,13 @@ export function ProductionAdminCommentList({
                 <div role="alert" className="space-y-4">
                   <p className="text-sm text-destructive">{failure.message}</p>
                   {failure.stale && (
-                    <Button size="lg" variant="outline" onClick={() => router.refresh()}>
+                    <Button size="md" variant="outline" onClick={() => router.refresh()}>
                       {copy.admin.reload}
                     </Button>
                   )}
                 </div>
               )}
-            </Card>
+            </div>
           </li>
         ))}
       </ul>
@@ -162,10 +166,10 @@ export function ProductionAdminCommentList({
         }}
         footer={
           <>
-            <Button data-autofocus="" size="lg" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
+            <Button data-autofocus="" size="md" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
               {copy.admin.cancel}
             </Button>
-            <Button size="lg" variant="destructive" disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
+            <Button size="md" variant="destructive" disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
               {copy.admin.confirmRemove}
             </Button>
           </>

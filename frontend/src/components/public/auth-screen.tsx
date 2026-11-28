@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { validatePasswordCharacters, validateRegistrationPasswords } from "@/lib/registration-validation";
 
@@ -36,10 +36,10 @@ export function AuthScreen({ registration = false, simulate }: { registration?: 
   }
 
   return <Card className="mx-auto w-full max-w-md">
-    <CardHeader><h1 className="text-2xl font-bold">{title}</h1></CardHeader>
-    <CardContent className="space-y-6">
-      <p>{simulate ? "این فرم فقط شبیه‌سازی آزمایشی است؛ از اطلاعات واقعی استفاده نکنید. ورود با گوگل و گیت‌هاب به سرویس خارجی متصل نمی‌شود." : "ورود و ثبت‌نام هنوز فعال نیست. اتصال امن حساب‌ها در مرحلهٔ بعد فراهم می‌شود."}</p>
-      {registration ? <p>ثبت‌نام فقط برای حساب کاربر است.</p> : <p>انتخاب نوع ورود، دسترسی یا نقش حساب را تغییر نمی‌دهد.</p>}
+    <div className="space-y-6 p-7">
+      <h1 className="text-center text-2xl font-black">{title}</h1>
+      <p className="text-center text-sm text-muted-foreground">{simulate ? "این فرم فقط شبیه‌سازی آزمایشی است؛ از اطلاعات واقعی استفاده نکنید. ورود با گوگل و گیت‌هاب به سرویس خارجی متصل نمی‌شود." : "ورود و ثبت‌نام هنوز فعال نیست. اتصال امن حساب‌ها در مرحلهٔ بعد فراهم می‌شود."}</p>
+      {registration ? <p className="text-center text-sm text-muted-foreground">ثبت‌نام فقط برای حساب کاربر است.</p> : <p className="text-center text-sm text-muted-foreground">انتخاب نوع ورود، دسترسی یا نقش حساب را تغییر نمی‌دهد.</p>}
       <form noValidate onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -56,18 +56,23 @@ export function AuthScreen({ registration = false, simulate }: { registration?: 
             <legend className="mb-2 font-medium">نوع ورود</legend>
             {([ ["USER", "کاربر"], ["AUTHOR", "نویسنده"] ] as const).map(([value, label]) => <label key={value} className="flex min-h-12 items-center gap-2"><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />{label}</label>)}
           </fieldset>}
-          <Field label="ایمیل" htmlFor="auth-email"><Input id="auth-email" name="email" type="email" dir="ltr" autoComplete="email" className="min-h-12" aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} /><p id="email-error" className="text-sm text-destructive">{errors.email}</p></Field>
-          <Field label="گذرواژه" htmlFor="auth-password"><Input id="auth-password" name="password" type="password" autoComplete={registration ? "new-password" : "current-password"} className="min-h-12" aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : registration ? "password-hint" : undefined} />{registration && <p id="password-hint" className="text-sm text-muted-foreground">دست‌کم ۸ نویسه، شامل حرف انگلیسی، رقم انگلیسی و نماد؛ بدون فاصله یا نویسهٔ فارسی و غیرانگلیسی.</p>}<p id="password-error" className="text-sm text-destructive">{errors.password}</p></Field>
-          {registration && <Field label="تکرار گذرواژه" htmlFor="auth-confirm-password"><Input id="auth-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" className="min-h-12" aria-invalid={!!errors.confirmPassword} aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined} /><p id="confirm-password-error" className="text-sm text-destructive">{errors.confirmPassword}</p></Field>}
+          <Field label="ایمیل" htmlFor="auth-email"><Input id="auth-email" name="email" type="email" dir="ltr" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} /><p id="email-error" className="text-sm text-destructive">{errors.email}</p></Field>
+          <Field label="گذرواژه" htmlFor="auth-password"><Input id="auth-password" name="password" type="password" autoComplete={registration ? "new-password" : "current-password"} aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : registration ? "password-hint" : undefined} />{registration && <p id="password-hint" className="text-sm text-muted-foreground">دست‌کم ۸ نویسه، شامل حرف انگلیسی، رقم انگلیسی و نماد؛ بدون فاصله یا نویسهٔ فارسی و غیرانگلیسی.</p>}<p id="password-error" className="text-sm text-destructive">{errors.password}</p></Field>
+          {registration && <Field label="تکرار گذرواژه" htmlFor="auth-confirm-password"><Input id="auth-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined} /><p id="confirm-password-error" className="text-sm text-destructive">{errors.confirmPassword}</p></Field>}
           <Button type="submit" size="lg" className="w-full">{title} با ایمیل</Button>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Button size="lg" variant="outline" onClick={() => void submit("google")}>{title} با گوگل</Button>
-            <Button size="lg" variant="outline" onClick={() => void submit("github")}>{title} با گیت‌هاب</Button>
+          <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+            <span className="h-px flex-1 bg-border" />
+            یا ورود با
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <Button size="md" variant="outline" onClick={() => void submit("google")}>{title} با گوگل</Button>
+            <Button size="md" variant="outline" onClick={() => void submit("github")}>{title} با گیت‌هاب</Button>
           </div>
         </fieldset>
       </form>
       <div className="min-h-12" aria-live="polite" aria-atomic="true">{pending && <p role="status">در حال شبیه‌سازی…</p>}{error && <p role="alert" className="text-destructive">{error}</p>}</div>
-      <Link href={registration ? "/login" : "/register"} className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring">{registration ? "ورود" : "ثبت‌نام"}</Link>
-    </CardContent>
+      <Link href={registration ? "/login" : "/register"} className="flex min-h-10.5 w-full items-center justify-center rounded-control px-4 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring">{registration ? "ورود" : "ثبت‌نام"}</Link>
+    </div>
   </Card>;
 }

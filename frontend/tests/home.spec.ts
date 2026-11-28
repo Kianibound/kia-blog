@@ -59,7 +59,7 @@ test("a Visitor operates the mobile navigation with the keyboard", async ({ page
   await page.keyboard.press("Enter");
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  await expect(navigation.getByRole("link", { name: "ورود / ثبت‌نام", exact: true })).toBeFocused();
+  await expect(navigation.getByRole("link", { name: "ورود", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(home).toBeFocused();
   await page.keyboard.press("Tab");
@@ -79,7 +79,7 @@ test("a Visitor operates the mobile navigation with the keyboard", async ({ page
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/about$/);
   await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("دربارهٔ کیا بلاگ");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("درباره");
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -102,7 +102,7 @@ test("a Visitor navigates from the Hero to articles and between Home and About",
   await page.goto("/");
   await page.getByRole("link", { name: "مشاهدهٔ مقاله‌ها", exact: true }).click();
   await expect(page).toHaveURL(/#published-posts$/);
-  await expect(page.getByRole("heading", { name: "آخرین مقاله‌ها", exact: true })).toBeInViewport();
+  await expect(page.getByRole("article").first()).toBeInViewport();
 
   const navigation = page.getByRole("navigation", { name: "راهبری اصلی" });
   const home = navigation.getByRole("link", { name: "خانه", exact: true });
@@ -116,13 +116,13 @@ test("a Visitor navigates from the Hero to articles and between Home and About",
   expect(alignment).toBeLessThan(1);
   await about.click();
   await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("دربارهٔ کیا بلاگ");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("درباره");
   await expect(about).toHaveAttribute("aria-current", "page");
   await expect(home).not.toHaveAttribute("aria-current", "page");
   // Direct requests must also serve the About content, not just client navigation.
   const response = await page.reload();
   expect(response?.status()).toBe(200);
-  expect(await response!.text()).toContain("دربارهٔ کیا بلاگ");
+  expect(await response!.text()).toContain("این بلاگ چیه و کی پشتشه.");
   await page.screenshot({ path: testInfo.outputPath("about-desktop.png"), fullPage: true });
   await page.getByRole("link", { name: "بازگشت به مقاله‌ها", exact: true }).click();
   await expect(page).toHaveURL(/\/#published-posts$/);

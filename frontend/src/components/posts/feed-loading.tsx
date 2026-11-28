@@ -7,7 +7,7 @@ export function FeedLoading() {
   return (
     <div className="min-h-64 space-y-6">
       <p role="status">{messages.home.feedLoading}</p>
-      <div aria-hidden="true" className="grid gap-6 md:grid-cols-2">
+      <div aria-hidden="true" className="grid gap-4.5 md:grid-cols-2">
         {Array.from({ length: 10 }, (_, index) => (
           <Card key={index} className="flex min-h-52 flex-col">
             <CardHeader>

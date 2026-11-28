@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import { commentErrorMessage, commentsMessages as copy } from "@/i18n/messages/comments.fa";
 import { validateCommentText } from "@/lib/comments-contract";
 
@@ -43,6 +44,7 @@ export function ProductionCommentForm({
       if (result.state === "success") {
         setText("");
         setState("submitted");
+        toast(copy.article.submittedToast);
       } else if (result.state === "failure") {
         setState("failed");
         setFailure(commentErrorMessage(result.reason));
@@ -67,6 +69,7 @@ export function ProductionCommentForm({
             id="article-comment-text"
             value={text}
             disabled={blocked}
+            placeholder={copy.article.placeholder}
             aria-invalid={Boolean(error)}
             aria-describedby="article-comment-error"
             onChange={(event) => {
@@ -80,7 +83,7 @@ export function ProductionCommentForm({
           />
         </Field>
         <p id="article-comment-error" className="min-h-6 text-sm text-destructive">{error}</p>
-        <Button size="lg" type="submit" disabled={blocked} className="motion-reduce:transition-none">
+        <Button size="md" type="submit" disabled={blocked} className="motion-reduce:transition-none">
           {busy ? copy.article.submitting : copy.article.submit}
         </Button>
         <div className="min-h-12">

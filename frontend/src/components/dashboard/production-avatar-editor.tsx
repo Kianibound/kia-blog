@@ -148,21 +148,21 @@ export function ProductionAvatarEditor({
             : "";
 
   return (
-    <Card className="min-h-96 space-y-6 p-6 sm:p-8">
-      <div className="flex size-32 items-center justify-center overflow-hidden rounded-surface border border-border bg-secondary">
+    <Card soft className="min-h-96 space-y-6 p-5.5">
+      <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
         {preview || saved ? (
           // Server-resolved Cloudinary URLs and transient local previews only.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={preview ?? saved!}
             alt={preview ? copy.preview : copy.title}
-            width={128}
-            height={128}
-            className="aspect-square size-32 object-cover"
+            width={64}
+            height={64}
+            className="aspect-square size-16 object-cover"
           />
         ) : (
           <div role="img" aria-label={copy.none}>
-            <UserRound aria-hidden="true" className="size-12" strokeWidth={1.5} />
+            <UserRound aria-hidden="true" className="size-8" strokeWidth={1.5} />
           </div>
         )}
       </div>
@@ -174,7 +174,7 @@ export function ProductionAvatarEditor({
           type="file"
           accept="image/png,image/jpeg,image/webp"
           disabled={blocked}
-          className="min-h-12 min-w-0 max-w-full"
+          className="min-w-0 max-w-full"
           aria-invalid={Boolean(invalid)}
           aria-describedby={invalid ? "avatar-file-error" : undefined}
           onChange={(event) => select(event.target.files?.[0])}
@@ -198,7 +198,7 @@ export function ProductionAvatarEditor({
           <div role="alert" className="space-y-4">
             <p>{copy.conflict}</p>
             <Button
-              size="lg"
+              size="md"
               variant="outline"
               onClick={() => {
                 setState("idle");
@@ -212,7 +212,7 @@ export function ProductionAvatarEditor({
       </div>
       <div className="flex flex-wrap gap-4">
         <Button
-          size="lg"
+          size="md"
           disabled={!file || Boolean(invalid) || blocked}
           className="motion-reduce:transition-none"
           onClick={() => void save()}
@@ -220,7 +220,7 @@ export function ProductionAvatarEditor({
           {state === "saving" ? copy.saving : copy.save}
         </Button>
         <Button
-          size="lg"
+          size="md"
           variant="outline"
           disabled={!saved || blocked}
           onClick={() => void remove()}

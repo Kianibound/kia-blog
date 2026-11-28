@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { messages } from "@/i18n/messages/fa";
 
 // Explicit configuration only; malformed or unsafe URLs never become links.
@@ -21,10 +22,16 @@ export function SiteFooter() {
   ];
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
-        <p className="font-semibold">{messages.metadata.title}</p>
-        <p className="max-w-xl text-sm">{messages.public.footerDescription}</p>
-        <ul aria-label={messages.public.socialLinks} className="flex items-center gap-2">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 sm:px-6">
+        <p className="font-black">{messages.metadata.title}</p>
+        <nav aria-label={messages.public.navigation} className="flex flex-wrap items-center gap-1">
+          <Link href="/" className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.home}</Link>
+          <Link href="/about" className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.about}</Link>
+          <Link href="/contact" className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.contact}</Link>
+        </nav>
+        <p className="max-w-xl text-sm text-muted-foreground">{messages.public.footerDescription}</p>
+        <p className="text-sm text-muted-foreground">{messages.public.footerCopyright}</p>
+        <ul aria-label={messages.public.socialLinks} className="flex items-center gap-2 sm:ms-auto">
           {social.map(({ name, src, href }) => {
             const icon = <Image src={src} alt="" width={24} height={24} className="social-brand-icon size-6 object-contain" />;
             return <li key={src}>{href ? (

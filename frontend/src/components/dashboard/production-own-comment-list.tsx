@@ -6,11 +6,13 @@ import {
   updateOwnCommentAction,
 } from "@/app/dashboard/comment-actions";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
 import { commentErrorMessage, commentsMessages as copy } from "@/i18n/messages/comments.fa";
+import { dashboardMessages as dashboardCopy } from "@/i18n/messages/dashboard.fa";
 import {
   validateCommentText,
   type OwnComment,
@@ -106,6 +108,7 @@ export function ProductionOwnCommentList({
         setRemoving(null);
         setRemoveState("idle");
         setNotice(copy.own.removed);
+        toast(dashboardCopy.commentToasts.removed);
       } else if (result.state === "failure") {
         setRemoveState("failed");
         setRemoveFailure(commentErrorMessage(result.reason));
@@ -125,17 +128,17 @@ export function ProductionOwnCommentList({
   return (
     <div className="space-y-6">
       <p role="status" aria-live="polite" className="min-h-12">{notice}</p>
-      <ul className="space-y-4">
+      <ul className="overflow-hidden rounded-surface border border-border bg-card divide-y divide-border">
         {comments.map((comment) => (
           <li key={comment.id}>
-            <Card className="space-y-4 p-6">
+            <div className="space-y-3 p-4 px-4.5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
                   {formatPublicationDate(comment.createdAt)}
                 </time>
-                <span className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground">
+                <Badge variant={comment.status === "PENDING" ? "warn" : "ok"}>
                   {comment.status === "PENDING" ? copy.own.pending : copy.own.approved}
-                </span>
+                </Badge>
               </div>
               {editingId === comment.id ? (
                 <form noValidate className="space-y-4" aria-busy={editState === "saving"} onSubmit={(event) => void save(event, comment.id)}>
@@ -156,10 +159,10 @@ export function ProductionOwnCommentList({
                   <p id="own-comment-edit-notice" className="text-sm text-muted-foreground">{copy.own.editNotice}</p>
                   <p id="own-comment-error" className="min-h-6 text-sm text-destructive">{draftError}</p>
                   <div className="flex flex-wrap gap-4">
-                    <Button size="lg" type="submit" disabled={editState === "saving" || editState === "uncertain"} className="motion-reduce:transition-none">
+                    <Button size="md" type="submit" disabled={editState === "saving" || editState === "uncertain"} className="motion-reduce:transition-none">
                       {editState === "saving" ? copy.own.saving : copy.own.save}
                     </Button>
-                    <Button size="lg" variant="outline" type="button" disabled={editState === "saving"} onClick={stopEdit}>
+                    <Button size="md" variant="outline" type="button" disabled={editState === "saving"} onClick={stopEdit}>
                       {copy.own.cancel}
                     </Button>
                   </div>
@@ -172,11 +175,11 @@ export function ProductionOwnCommentList({
                 <>
                   <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
                   <div className="flex flex-wrap gap-4">
-                    <Button size="lg" variant="outline" disabled={busy} onClick={() => startEdit(comment)}>
+                    <Button size="md" variant="outline" disabled={busy} onClick={() => startEdit(comment)}>
                       {copy.own.edit}
                     </Button>
                     <Button
-                      size="lg"
+                      size="md"
                       variant="destructive"
                       disabled={busy}
                       aria-haspopup="dialog"
@@ -191,7 +194,7 @@ export function ProductionOwnCommentList({
                   </div>
                 </>
               )}
-            </Card>
+            </div>
           </li>
         ))}
       </ul>
@@ -206,10 +209,10 @@ export function ProductionOwnCommentList({
         }}
         footer={
           <>
-            <Button data-autofocus="" size="lg" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
+            <Button data-autofocus="" size="md" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
               {copy.own.cancel}
             </Button>
-            <Button size="lg" variant="destructive" disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
+            <Button size="md" variant="destructive" disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
               {copy.own.confirmRemove}
             </Button>
           </>

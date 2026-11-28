@@ -9,7 +9,7 @@ import {
 import { fa } from "@/lib/utils";
 
 const linkClass =
-  "flex min-h-12 items-center rounded-control border border-border px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "flex min-h-10.5 items-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export function TaxonomyIndex({
   kind,
@@ -23,7 +23,7 @@ export function TaxonomyIndex({
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <h1 className="text-3xl leading-tight font-bold">
+        <h1 className="text-3xl leading-tight font-black">
           {categories
             ? messages.discovery.categoriesTitle
             : messages.discovery.tagsTitle}

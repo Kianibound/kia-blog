@@ -9,7 +9,7 @@ import type { PublicAccount } from "@/lib/auth/current-user";
 import { loadMyComments } from "@/lib/dashboard/comments";
 
 const controlClass =
-  "inline-flex min-h-12 items-center justify-center rounded-control border border-border px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 const BASE = "/dashboard/my-comments";
 
@@ -69,7 +69,7 @@ export async function ProductionMyComments({
   return (
     <section className="space-y-6" aria-label={copy.own.title}>
       <div className="space-y-2">
-        <h2 className="text-xl leading-tight font-semibold">{copy.own.title}</h2>
+        <h2 className="text-lg leading-tight font-extrabold">{copy.own.title}</h2>
         <p>{copy.own.description}</p>
       </div>
       <ProductionOwnCommentList

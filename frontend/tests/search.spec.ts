@@ -25,7 +25,7 @@ test("a Visitor searches, orders and clears results while preserving URL criteri
   await page.goBack();
   await expect(page).toHaveURL(/category=web&page=2$/);
   await sort.selectOption("newest");
-  await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
+  await page.getByRole("button", { name: "جستجو", exact: true }).click();
   await expect(page).toHaveURL(/\?search=.*category=web$/);
   await expect(page.getByRole("article")).toHaveCount(10);
   await page.goBack();
@@ -33,7 +33,7 @@ test("a Visitor searches, orders and clears results while preserving URL criteri
   await expect(sort).toHaveValue("oldest");
   await page.goForward();
   await expect(sort).toHaveValue("newest");
-  await page.getByRole("link", { name: "پاک‌کردن جست‌وجو" }).click();
+  await page.getByRole("link", { name: "پاک کردن" }).click();
   await expect(page).toHaveURL(/\?category=web$/);
   await expect(search).toHaveValue("");
   for (const width of [360, 390, 1280]) {
@@ -59,7 +59,7 @@ test("search matches titles or content case-insensitively and normalizes unsafe 
   const term = '<svg onload="window.searchInjected=true"> & TypeScript + فارسی';
   await page.goto(`/?${new URLSearchParams({ search: term })}`);
   await expect(page.getByRole("searchbox")).toHaveValue(term);
-  await expect(page.getByRole("main").getByRole("status")).toContainText("مقاله‌ای با این معیارها پیدا نشد.");
+  await expect(page.getByRole("main").getByRole("status")).toContainText("برای این جستجو مقاله‌ای پیدا نشد.");
   await expect(page.locator("svg[onload]")).toHaveCount(0);
   expect(await page.evaluate(() => "searchInjected" in window)).toBe(false);
 });
@@ -67,12 +67,12 @@ test("search matches titles or content case-insensitively and normalizes unsafe 
 test("combined URL filters survive clearing search without adding taxonomy controls", async ({ page }) => {
   await page.goto(`/?${new URLSearchParams({ search: "ا", sort: "oldest", category: "web", tag: "programming" })}`);
   await expect(page.getByRole("article")).toHaveCount(3);
-  await page.getByRole("link", { name: "پاک‌کردن جست‌وجو" }).click();
+  await page.getByRole("link", { name: "پاک کردن" }).click();
   await expect(page).toHaveURL(/\?sort=oldest&category=web&tag=programming$/);
   await expect(page.getByRole("searchbox")).toHaveValue("");
   await expect(page.getByRole("article")).toHaveCount(3);
   await page.goto("/?category=Web");
-  await expect(page.getByRole("main").getByRole("status")).toContainText("مقاله‌ای با این معیارها پیدا نشد.");
+  await expect(page.getByRole("main").getByRole("status")).toContainText("برای این جستجو مقاله‌ای پیدا نشد.");
   await expect(page).toHaveURL(/category=Web$/);
 });
 
@@ -92,13 +92,13 @@ test("query-aware loading, retry and out-of-range recovery retain criteria and d
   await expect(page).toHaveURL(/sort=oldest&category=web$/);
   await request.post("http://127.0.0.1:4101/__test/posts?mode=slow");
   await page.getByRole("searchbox").fill("const title");
-  await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
+  await page.getByRole("button", { name: "جستجو", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("در حال دریافت مقاله‌ها…");
   await expect(page.getByRole("article")).toHaveCount(1);
   await request.post("http://127.0.0.1:4101/__test/posts?mode=success");
   await page.getByRole("searchbox").fill("واژه-ناموجود-برای-آزمون");
-  await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("status")).toContainText("مقاله‌ای با این معیارها پیدا نشد.");
+  await page.getByRole("button", { name: "جستجو", exact: true }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("برای این جستجو مقاله‌ای پیدا نشد.");
   await expect(page.getByText("هنوز مقاله‌ای منتشر نشده است.", { exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "مشاهدهٔ همهٔ مقاله‌ها" }).click();
   await expect(page).toHaveURL(/\?sort=oldest$/);

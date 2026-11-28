@@ -20,7 +20,7 @@ async function login(page: Page, email: string, next = "/dashboard") {
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("ایمیل", { exact: true }).fill(email);
   await page.getByLabel("گذرواژه", { exact: true }).fill("Secret1!");
-  await page.getByRole("button", { name: "ورود با ایمیل" }).click();
+  await page.getByRole("button", { name: "ورود", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
 }
 
@@ -576,7 +576,7 @@ test("non-admin roles cannot open taxonomy management routes", async ({ page }) 
 
 test("public article shows only approved comments and asks signed-out readers to sign in", async ({ page }) => {
   await page.goto("/posts/test-post-1");
-  await expect(page.getByRole("heading", { name: "دیدگاه‌ها", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "نظرها", exact: false })).toBeVisible();
   await expect(page.getByText("دیدگاه تأییدشده برای همه", { exact: false })).toBeVisible();
   await expect(page.getByText("پاسخ تأییدشده", { exact: false })).toBeVisible();
   await expect(page.getByText("دیدگاه در انتظار نیما", { exact: false })).toHaveCount(0);
@@ -586,8 +586,8 @@ test("public article shows only approved comments and asks signed-out readers to
 
 test("signed-in reader submits a comment that stays hidden until approval", async ({ page }) => {
   await login(page, "user@example.test", "/posts/test-post-1");
-  await page.getByLabel("متن دیدگاه", { exact: true }).fill("متن تازه برای بررسی");
-  await page.getByRole("button", { name: "ثبت دیدگاه", exact: true }).click();
+  await page.getByLabel("نظر تو", { exact: true }).fill("متن تازه برای بررسی");
+  await page.getByRole("button", { name: "ثبت نظر", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "دیدگاه شما ثبت شد و در انتظار تأیید است." })).toBeVisible();
   await page.reload();
   await expect(page.getByText("متن تازه برای بررسی", { exact: false })).toHaveCount(0);
@@ -598,7 +598,7 @@ test("USER edits an approved comment back to pending and deletes a pending one a
   const approved = page.getByRole("listitem").filter({ hasText: "دیدگاه تأییدشدهٔ من" });
   await expect(approved.getByText("تأییدشده", { exact: true })).toBeVisible();
   await approved.getByRole("button", { name: "ویرایش", exact: true }).click();
-  await page.getByLabel("متن دیدگاه", { exact: true }).fill("ویرایش‌شدهٔ من");
+  await page.getByLabel("نظر تو", { exact: true }).fill("ویرایش‌شدهٔ من");
   await page.getByRole("button", { name: "ثبت تغییرات", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "ویرایش ثبت شد و دیدگاه در انتظار تأیید است." })).toBeVisible();
   const edited = page.getByRole("listitem").filter({ hasText: "ویرایش‌شدهٔ من" });

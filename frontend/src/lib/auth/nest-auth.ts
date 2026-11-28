@@ -110,14 +110,17 @@ export async function registerWithNest(
     email: string;
     password: string;
     confirmPassword: string;
+    name?: string;
   },
   options: AuthClientOptions,
 ): Promise<RegisterResult> {
-  // USER-only: no role, username or name is sent from the browser.
+  // USER-only: no role or username is sent from the browser. The display
+  // name is optional; the backend defaults it to the resolved username.
   const payload = await postAuth(options, "/auth/register", {
     email: credentials.email,
     password: credentials.password,
     confirmPassword: credentials.confirmPassword,
+    ...(credentials.name ? { name: credentials.name } : {}),
   });
   const user = parseAuthenticatedUser(payload.user);
   if (!user || user.role !== "USER")

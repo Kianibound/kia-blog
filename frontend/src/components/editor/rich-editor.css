@@ -6,6 +6,15 @@
   background: var(--field);
   overflow-wrap: anywhere;
 }
+/* Editable editor: the toolbar above carries the top radius and border,
+   so the text area only rounds the bottom corners. */
+.rich-editor-editable .tiptap {
+  min-height: 18.75rem;
+  padding: 1.125rem;
+  border-top: 0;
+  border-radius: 0 0 0.75rem 0.75rem;
+  line-height: 2.2;
+}
 .rich-editor .tiptap:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .rich-editor [aria-invalid="true"] { border-color: var(--destructive); }
 .rich-editor p, .rich-editor h2, .rich-editor h3, .rich-editor h4, .rich-editor pre, .rich-editor ul, .rich-editor ol { margin-block: 1rem; }
@@ -17,7 +26,7 @@
 .rich-editor ul { list-style-type: disc; }
 .rich-editor ol { list-style-type: persian; }
 .rich-editor a { color: var(--brand); text-decoration: underline; }
-.rich-editor pre { direction: ltr; text-align: start; overflow-x: auto; white-space: pre-wrap; background: var(--muted); padding: 1rem; border-radius: var(--shape-field); }
-.rich-editor code { font-family: monospace; unicode-bidi: plaintext; }
+.rich-editor pre { direction: ltr; text-align: start; overflow-x: auto; white-space: pre-wrap; background: var(--muted); padding: 1rem; border-radius: 0.75rem; }
+.rich-editor code { font-family: monospace; unicode-bidi: plaintext; background: var(--secondary); padding: 0.125rem 0.375rem; border-radius: 0.375rem; }
 .rich-editor img { display: block; max-width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; margin-block: 1rem; }
 .rich-editor img.ProseMirror-selectednode { outline: 2px solid var(--ring); }

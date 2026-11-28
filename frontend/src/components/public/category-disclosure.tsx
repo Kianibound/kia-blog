@@ -34,17 +34,17 @@ export function CategoryDisclosure({ categories, mobile }: { categories: Categor
 
   return (
     <div ref={panelRef} className="relative">
-      <Button variant="ghost" size="lg" className="px-4 text-sm motion-reduce:transition-none" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
+      <Button variant="ghost" size="md" className="px-3.5 text-sm text-secondary-foreground hover:bg-secondary motion-reduce:transition-none" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
         {messages.public.categories}<ChevronDown aria-hidden="true" />
       </Button>
-      <div id={panelId} hidden={!open} className={cn("rounded-control border border-border bg-popover p-4 text-popover-foreground", !mobile && "absolute top-full end-0 z-30 w-64 shadow-overlay")}>
+      <div id={panelId} hidden={!open} className={cn("rounded-surface border border-border bg-popover p-1.5 text-popover-foreground shadow-overlay", !mobile && "absolute top-full end-0 z-30 mt-2 w-52")}>
         {categories === null ? <p>{messages.public.categoriesUnavailable}</p> : categories.length === 0 ? <p>{messages.public.categoriesEmpty}</p> : (
           <ul className="space-y-2">
             {categories.map((category) => (
               <li key={category.id}>
                 <Link
                   href={categoryHref(category.slug)}
-                  className="flex min-h-12 items-center rounded-control px-3 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex min-h-10.5 items-center rounded-lg px-2.5 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {fa(category.name)}
                 </Link>

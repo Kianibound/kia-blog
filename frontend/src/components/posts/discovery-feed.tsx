@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { PostCard } from "./post-card";
 import { Card } from "@/components/ui/card";
+import { Pagination } from "@/components/ui/pagination";
 import { messages } from "@/i18n/messages/fa";
 import { pagedHref } from "@/lib/discovery";
 import { getPublishedPosts } from "@/lib/posts";
@@ -9,7 +9,7 @@ import { fa } from "@/lib/utils";
 import type { PostsQuery } from "@/lib/posts-query";
 
 const pageLinkClass =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-control border border-border px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "inline-flex min-h-10.5 items-center justify-center gap-2 rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export async function DiscoveryFeed({
   query,
@@ -47,6 +47,11 @@ export async function DiscoveryFeed({
 
   return (
     <div className="min-h-64 space-y-6">
+      {query.search && meta.total > 0 && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {fa(String(meta.total))} {messages.search.foundArticles} — {messages.search.foundFor}: «{fa(query.search)}» ({messages.search.foundNote})
+        </p>
+      )}
       {outOfRange ? (
         <div className="space-y-4">
           <p role="status">{messages.home.pageOutOfRange}</p>
@@ -55,7 +60,7 @@ export async function DiscoveryFeed({
           </Link>
         </div>
       ) : (
-        <ul aria-label={messages.home.feedLabel} className="grid gap-6 md:grid-cols-2">
+        <ul aria-label={messages.home.feedLabel} className="grid gap-4.5 md:grid-cols-2">
           {posts.map((post) => (
             <li key={post.id} className="min-w-0">
               <PostCard post={post} />
@@ -64,24 +69,7 @@ export async function DiscoveryFeed({
         </ul>
       )}
       {meta.total > 0 && !outOfRange && (
-        <nav aria-label={messages.home.pagination} className="flex flex-wrap items-center justify-center gap-4">
-          {meta.page > 1 && (
-            <Link href={pagedHref(base, { ...state, page: meta.page - 1 })} className={pageLinkClass}>
-              <ArrowRight aria-hidden="true" className="size-4" strokeWidth={2} />
-              {messages.home.previousPage}
-            </Link>
-          )}
-          <p>
-            {messages.home.page} {fa(String(meta.page))} {messages.home.of}{" "}
-            {fa(String(meta.totalPages))}
-          </p>
-          {meta.page < meta.totalPages && (
-            <Link href={pagedHref(base, { ...state, page: meta.page + 1 })} className={pageLinkClass}>
-              {messages.home.nextPage}
-              <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={2} />
-            </Link>
-          )}
-        </nav>
+        <Pagination page={meta.page} totalPages={meta.totalPages} total={meta.total} href={(page) => pagedHref(base, { ...state, page })} />
       )}
     </div>
   );

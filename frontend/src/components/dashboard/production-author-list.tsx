@@ -3,7 +3,9 @@
 import { useRef, useState } from "react";
 import { deactivateAuthorAction } from "@/app/dashboard/author-actions";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast";
 import { authorsMessages as copy, authorErrorMessage } from "@/i18n/messages/authors.fa";
 import type { AdminAuthorRecord } from "@/lib/admin-authors-contract";
 import { fa } from "@/lib/utils";
@@ -39,6 +41,7 @@ export function ProductionAuthorList({
         );
         setSelected(null);
         setState("deactivated");
+        toast(copy.deactivatedToast);
         requestAnimationFrame(() => feedback.current?.focus());
       } else if (result.state === "failure") {
         setState("failed");
@@ -63,18 +66,18 @@ export function ProductionAuthorList({
           {authors.map((item) => (
             <li
               key={item.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-control border border-border p-4 wrap-anywhere"
+              className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-border bg-card p-3.5 px-4.5 wrap-anywhere"
             >
               <div className="min-w-0 space-y-1">
-                <p className="font-semibold">
+                <p className="font-bold">
                   {fa(item.name?.trim() || item.username)}
                 </p>
                 <p>
                   <bdi>{item.email}</bdi>
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <Badge variant={item.disabledAt ? "warn" : "ok"}>
                   {item.disabledAt ? copy.disabled : copy.active}
-                </p>
+                </Badge>
               </div>
               {!item.disabledAt && (
                 <Button

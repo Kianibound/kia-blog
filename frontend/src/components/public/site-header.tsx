@@ -10,6 +10,7 @@ export function SiteHeader({
   accountEntry?: React.ReactNode;
   categories: Category[] | null;
 }) {
+  const [brandFirst, brandSecond] = messages.metadata.title.split(" ");
   return (
     <>
       <a
@@ -19,10 +20,16 @@ export function SiteHeader({
         {messages.public.skipToContent}
       </a>
       <header className="border-b border-border bg-card">
-        <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
-          <SiteNavigation categories={categories} accountEntry={accountEntry ?? <Link href="/login" className="inline-flex min-h-12 items-center rounded-control px-4 font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">ورود / ثبت‌نام</Link>}>
-            <Link href="/" className="inline-flex min-h-12 items-center rounded-md text-xl font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              {messages.metadata.title}
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center px-4 sm:px-6">
+          <SiteNavigation categories={categories} accountEntry={accountEntry ?? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/login" className="inline-flex min-h-10.5 items-center rounded-control px-4 font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">{messages.public.login}</Link>
+              <Link href="/register" className="inline-flex min-h-10.5 items-center rounded-control bg-brand px-4 font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{messages.public.register}</Link>
+            </div>
+          )}>
+            <Link href="/" className="inline-flex min-h-10.5 items-center rounded-md text-xl font-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+              {brandFirst}
+              {brandSecond && <span className="text-brand">{brandSecond}</span>}
             </Link>
           </SiteNavigation>
         </div>

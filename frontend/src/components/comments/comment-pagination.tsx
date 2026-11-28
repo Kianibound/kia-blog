@@ -5,7 +5,7 @@ import type { CommentPageMeta } from "@/lib/comments-contract";
 import { fa } from "@/lib/utils";
 
 const controlClass =
-  "inline-flex min-h-12 items-center justify-center rounded-control border border-border px-4 font-semibold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export function CommentPagination({
   meta,

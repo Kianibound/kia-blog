@@ -21,7 +21,7 @@ export function ProductionSavedArticles({
   return (
     <section aria-label={copy.listLabel} className="min-h-64 space-y-6">
       {bookmarks.length ? (
-        <ul className="grid gap-6 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-2">
           {bookmarks.map((bookmark) => (
             <li key={bookmark.id} className="min-w-0">
               <PostCard

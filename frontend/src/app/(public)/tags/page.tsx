@@ -18,7 +18,7 @@ async function TagsContent() {
   if (!taxonomy)
     return (
       <div className="space-y-8">
-        <h1 className="text-3xl leading-tight font-bold">
+        <h1 className="text-3xl leading-tight font-black">
           {messages.discovery.tagsTitle}
         </h1>
         <p role="alert">{messages.discovery.taxonomyUnavailable}</p>

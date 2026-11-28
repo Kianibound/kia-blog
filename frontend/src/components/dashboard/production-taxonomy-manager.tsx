@@ -157,7 +157,7 @@ export function ProductionTaxonomyManager({
             required
             value={name}
             disabled={busy}
-            className="min-h-12"
+
             aria-invalid={required || duplicate}
             aria-describedby={
               required
@@ -186,10 +186,10 @@ export function ProductionTaxonomyManager({
             </p>
           )}
         </Field>
-        <Button type="submit" size="lg" disabled={busy} className="motion-reduce:transition-none">
+        <Button type="submit" size="md" disabled={busy} className="motion-reduce:transition-none">
           {createState === "pending" ? copy.adding : copy.add}
         </Button>
-        <div className="min-h-12">
+        <div >
           <p ref={feedback} tabIndex={-1} role="status" aria-live="polite">
             {createState === "created" ? createdMessage : ""}
           </p>
@@ -205,7 +205,7 @@ export function ProductionTaxonomyManager({
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-control border border-border p-4"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-surface border border-border bg-card p-3.5 px-4.5"
             >
               <div className="min-w-0 space-y-1">
                 <p className="wrap-anywhere">{fa(item.name)}</p>
@@ -216,7 +216,7 @@ export function ProductionTaxonomyManager({
                 )}
               </div>
               <Button
-                size="lg"
+                size="md"
                 variant="destructive"
                 disabled={busy}
                 aria-haspopup="dialog"
@@ -240,7 +240,7 @@ export function ProductionTaxonomyManager({
         tabIndex={-1}
         role="status"
         aria-live="polite"
-        className="min-h-12"
+
       >
         {deleteState === "deleted" ? deletedMessage : ""}
       </p>
@@ -262,7 +262,7 @@ export function ProductionTaxonomyManager({
           <>
             <Button
               data-autofocus=""
-              size="lg"
+              size="md"
               variant="outline"
               disabled={deleteState === "pending"}
               onClick={() => setSelected(null)}
@@ -270,7 +270,7 @@ export function ProductionTaxonomyManager({
               {copy.cancel}
             </Button>
             <Button
-              size="lg"
+              size="md"
               variant="destructive"
               disabled={deleteState === "pending" || deleteState === "uncertain"}
               onClick={remove}

@@ -73,6 +73,7 @@ export function parseCoverImage(value: unknown): CoverImage | null {
 
 type Taxonomy = { id: string; name: string; slug: string };
 export type PostDetail = PostSummary & {
+  authorUsername: string;
   content: string;
   contentDocument: RichDocument | null;
   contentMedia: ContentMedia[];
@@ -166,6 +167,7 @@ export function parsePublishedPost(payload: unknown): PostDetail {
     contentMedia: parseContentMedia(contentMedia),
     publishedAt: payload.publishedAt,
     authorName: payload.author.name?.trim() || payload.author.username,
+    authorUsername: payload.author.username,
     categories: payload.categories.map(({ id, name, slug }) => ({ id, name, slug })),
     tags: tags.map(({ id, name, slug }) => ({ id, name, slug })),
   };

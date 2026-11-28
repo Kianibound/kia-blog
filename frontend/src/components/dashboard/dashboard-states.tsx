@@ -24,7 +24,7 @@ export function DashboardUnavailable({ retryHref }: { retryHref: string }) {
     <Card role="alert" className="min-h-64 space-y-6 p-6 sm:p-8">
       <p>{copy.unavailable}</p>
       <form action={retryHref} method="get">
-        <Button type="submit" size="lg" className="motion-reduce:transition-none">{copy.retry}</Button>
+        <Button type="submit" size="md" className="motion-reduce:transition-none">{copy.retry}</Button>
       </form>
     </Card>
   );

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { messages } from "@/i18n/messages/fa";
 
 const subscribe = () => () => {};
@@ -21,11 +22,19 @@ export function ThemeToggle() {
     <span className="group relative inline-flex">
       <Button
         variant="outline"
-        size="lg"
-        className="w-12 px-0 motion-reduce:transition-none"
+        size="md"
+        className="w-10.5 px-0 motion-reduce:transition-none"
         disabled={!mounted}
         aria-label={label}
-        onClick={() => setTheme(light ? "dark" : "light")}
+        onClick={() => {
+          const next = light ? "dark" : "light";
+          setTheme(next);
+          toast(
+            next === "dark"
+              ? messages.public.themeDarkToast
+              : messages.public.themeLightToast,
+          );
+        }}
       >
         {light ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
       </Button>

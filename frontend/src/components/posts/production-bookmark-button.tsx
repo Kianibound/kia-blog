@@ -4,10 +4,20 @@ import { useRef, useState } from "react";
 import { Bookmark } from "lucide-react";
 import { setBookmarkAction } from "@/app/bookmark-actions";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import {
   bookmarkErrorMessage,
   bookmarksMessages as copy,
 } from "@/i18n/messages/bookmarks.fa";
+
+// Bookmark button copy lives here, not in bookmarks.fa.ts: that file is
+// owned by the saved-articles dashboard flow and is out of scope for the
+// article-detail restyle. Texts are the mockup's exact wording.
+const saveLabel = "ذخیره (بوکمارک)";
+const savedLabel = "ذخیره‌شده در بوکمارک‌ها ✓";
+const dashboardNote = "بوکمارک‌ها توی داشبورد کاربر عادی دیده می‌شن.";
+const savedToast = "به بوکمارک‌هات اضافه شد؛ توی داشبوردت می‌بینیش.";
+const removedToast = "از بوکمارک‌ها برداشته شد.";
 
 type State = "idle" | "pending" | "success" | "failed" | "uncertain";
 
@@ -48,6 +58,7 @@ export function ProductionBookmarkButton({
       if (result.state === "success") {
         setSaved(next);
         setState("success");
+        toast(next ? savedToast : removedToast);
         onChange?.(next);
       } else if (result.state === "failure") {
         setState("failed");
@@ -66,36 +77,40 @@ export function ProductionBookmarkButton({
   }
 
   return (
-    <div className="relative size-12" aria-busy={busy}>
-      <Button
-        size="icon"
-        variant="outline"
-        className="size-12 bg-card [&_svg]:size-5"
-        aria-label={saved ? copy.unsave : copy.save}
-        aria-pressed={saved}
-        disabled={blocked}
-        onClick={() => void toggle()}
-      >
-        <Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} />
-      </Button>
-      <p
-        role={
-          state === "failed" || state === "uncertain"
-            ? "alert"
-            : message
-              ? "status"
-              : undefined
-        }
-        aria-live="polite"
-        aria-atomic="true"
-        className={
-          state === "failed" || state === "uncertain"
-            ? "absolute end-0 top-full z-10 mt-2 w-56 rounded-surface border border-border bg-card p-3 text-sm shadow"
-            : "sr-only"
-        }
-      >
-        {state === "uncertain" ? copy.uncertain : failure || message}
-      </p>
+    <div className="flex flex-wrap items-center gap-3" aria-busy={busy}>
+      <div className="relative">
+        <Button
+          size="md"
+          variant="outline"
+          className="motion-reduce:transition-none"
+          aria-label={saved ? copy.unsave : copy.save}
+          aria-pressed={saved}
+          disabled={blocked}
+          onClick={() => void toggle()}
+        >
+          <Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} />
+          {saved ? savedLabel : saveLabel}
+        </Button>
+        <p
+          role={
+            state === "failed" || state === "uncertain"
+              ? "alert"
+              : message
+                ? "status"
+                : undefined
+          }
+          aria-live="polite"
+          aria-atomic="true"
+          className={
+            state === "failed" || state === "uncertain"
+              ? "absolute end-0 top-full z-10 mt-2 w-56 rounded-surface border border-border bg-card p-3 text-sm shadow"
+              : "sr-only"
+          }
+        >
+          {state === "uncertain" ? copy.uncertain : failure || message}
+        </p>
+      </div>
+      <p className="text-sm text-muted-foreground">{dashboardNote}</p>
     </div>
   );
 }

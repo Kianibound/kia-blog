@@ -45,10 +45,10 @@ export default async function AuthorPage({
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <h1 className="text-3xl leading-tight font-bold wrap-anywhere">
+        <h1 className="text-3xl leading-tight font-black wrap-anywhere">
           {messages.discovery.authorPrefix} {username}
         </h1>
-        <p>{messages.discovery.authorDescription}</p>
+        <p className="text-muted-foreground">{messages.discovery.authorDescription}</p>
       </div>
       <Suspense key={href} fallback={<FeedLoading />}>
         <DiscoveryFeed

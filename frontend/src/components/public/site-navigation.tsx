@@ -27,10 +27,10 @@ export function SiteNavigation({ children, categories, accountEntry }: { childre
         href={href}
         aria-current={pathname === href ? "page" : undefined}
         className={cn(
-          "inline-flex min-h-12 items-center rounded-control px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+          "inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
           pathname === href
-            ? "bg-secondary text-secondary-foreground"
-            : "text-foreground hover:bg-accent",
+            ? "font-bold text-foreground"
+            : "text-secondary-foreground hover:bg-secondary",
         )}
       >
         {label}
@@ -66,7 +66,7 @@ export function SiteNavigation({ children, categories, accountEntry }: { childre
   return (
     <nav
       aria-label={messages.public.navigation}
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 xl:grid xl:grid-cols-3"
+      className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-4 xl:grid xl:grid-cols-3"
       onClick={(event) => {
         if (expanded && event.target instanceof Element && event.target.closest("a")) closeMenu();
       }}
@@ -81,7 +81,7 @@ export function SiteNavigation({ children, categories, accountEntry }: { childre
         <Button
           id={triggerId}
           variant="outline"
-          size="lg"
+          size="md"
           className="motion-reduce:transition-none md:hidden"
           aria-expanded={expanded}
           aria-controls={linksId}
@@ -90,7 +90,7 @@ export function SiteNavigation({ children, categories, accountEntry }: { childre
           {messages.public.menu}
         </Button>
       </div>
-      <div className="flex min-h-12 basis-full flex-wrap items-center justify-end gap-4 md:basis-auto md:flex-nowrap">{accountEntry}</div>
+      <div className="flex min-h-10.5 basis-full flex-wrap items-center justify-end gap-4 md:basis-auto md:flex-nowrap">{accountEntry}</div>
       </div>
       <ul
         id={linksId}

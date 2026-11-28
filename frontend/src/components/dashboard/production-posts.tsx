@@ -6,6 +6,7 @@ import {
   AuthorPostsInvalidFilter,
   AuthorPostsLoading,
   AuthorPostsUnavailable,
+  type PostFilterCounts,
 } from "@/components/dashboard/author-post-list";
 import { AdminArticleList } from "@/components/dashboard/admin-article-list";
 import { loadInventory } from "@/lib/dashboard/inventory";
@@ -15,6 +16,50 @@ import {
   type OwnPosts,
 } from "@/lib/own-posts-contract";
 import type { PublicAccount } from "@/lib/auth/current-user";
+
+async function loadInventoryTotal(
+  role: "AUTHOR" | "ADMIN",
+  authorId: string,
+  status?: OwnPostStatusFilter,
+): Promise<number | null> {
+  const result = await loadInventory({ role, page: 1, status, authorId });
+  return result.status === "success" ? result.posts.meta.total : null;
+}
+
+/**
+ * Filter-tab counts reuse the same inventory meta.total values as the
+ * dashboard stats: the current filter's total is already loaded, the other
+ * two are fetched in parallel (at most three calls, never a duplicate).
+ */
+async function loadFilterCounts(
+  role: "AUTHOR" | "ADMIN",
+  authorId: string,
+  status: OwnPostStatusFilter | undefined,
+  currentTotal: number,
+): Promise<PostFilterCounts> {
+  const counts: PostFilterCounts =
+    status === undefined
+      ? { all: currentTotal }
+      : status === "PUBLISHED"
+        ? { published: currentTotal }
+        : { draft: currentTotal };
+  const [all, published, draft] = await Promise.all([
+    counts.all === undefined
+      ? loadInventoryTotal(role, authorId, undefined)
+      : Promise.resolve(counts.all),
+    counts.published === undefined
+      ? loadInventoryTotal(role, authorId, "PUBLISHED")
+      : Promise.resolve(counts.published),
+    counts.draft === undefined
+      ? loadInventoryTotal(role, authorId, "DRAFT")
+      : Promise.resolve(counts.draft),
+  ]);
+  return {
+    all: all ?? undefined,
+    published: published ?? undefined,
+    draft: draft ?? undefined,
+  };
+}
 
 export async function ProductionPosts({
   account,
@@ -62,33 +107,35 @@ export async function ProductionPosts({
         post.author.name?.trim() || post.author.username,
       ]),
     );
+    const counts = await loadFilterCounts(role, account.user.id, status, result.posts.meta.total);
     return (
       <div className="space-y-6">
         <AuthorPostFilters
           status={status}
           href={(nextStatus) => inventoryHref("ADMIN", 1, nextStatus)}
+          counts={counts}
         />
         <AdminArticleList
           posts={posts}
           authors={authors}
           csrfToken={account.csrfToken}
-          createHref="/dashboard/posts/new"
           status={status}
         />
       </div>
     );
   }
 
+  const counts = await loadFilterCounts(role, account.user.id, status, result.posts.meta.total);
   return (
     <div className="space-y-6">
       <AuthorPostFilters
         status={status}
         href={(nextStatus) => inventoryHref("AUTHOR", 1, nextStatus)}
+        counts={counts}
       />
       <AuthorPostList
         posts={result.posts}
         status={status}
-        createHref="/dashboard/posts/new"
         formLinks={{ edit: (id) => `/dashboard/posts/${encodeURIComponent(id)}/edit` }}
         href={(nextPage) => inventoryHref("AUTHOR", nextPage, status)}
       />
