@@ -9,6 +9,7 @@ export const messages = {
     contact: "تماس",
     openMenu: "باز کردن منو",
     closeMenu: "بستن منو",
+    backToTop: "بازگشت به بالا",
     userMenu: "منوی کاربر",
     categories: "دسته‌بندی‌ها",
     categoryArticles: "مقاله",

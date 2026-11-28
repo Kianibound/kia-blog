@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProductionArticleComments } from "@/components/comments/production-article-comments";
 import { ProductionBookmarkButton } from "@/components/posts/production-bookmark-button";
 import { AuthorBox } from "@/components/posts/author-box";
+import { BackToTop } from "@/components/public/back-to-top";
 import { RelatedArticles } from "@/components/posts/related-articles";
 import { RichContent } from "@/components/posts/rich-content";
 import { loadBookmarkState } from "@/lib/dashboard/bookmarks";
@@ -168,6 +169,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
       account={account}
     />
     <RelatedArticles posts={related} />
+    <BackToTop />
     </>
   );
 }
