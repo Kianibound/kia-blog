@@ -4,15 +4,38 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import { AlignLeft, AlignRight, Bold, Code2, Heading2, Heading3, Heading4, ImageOff, ImagePlus, Italic, Link2, List, ListOrdered, Pilcrow, Quote, Redo2, Undo2, type LucideIcon } from "lucide-react";
+import { AlignLeft, AlignRight, Bold, ClipboardPaste, Code2, Heading2, Heading3, Heading4, ImageOff, ImagePlus, Italic, Link2, List, ListOrdered, Pilcrow, Quote, Redo2, Undo2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { editorMessages as copy } from "@/i18n/messages/editor.fa";
 import type { EditorDocument, RichEditorProps } from "./types";
+import { hasArticleContent } from "@/lib/article-write";
+import { convertMarkdownToDocument, type MarkdownImportResult, type SkippedMarkdownItem } from "@/lib/markdown-import";
 import { MediaUploadError, mediaUploadMessage } from "@/lib/media-upload";
 import "./rich-editor.css";
+
+function skippedMarkdownLabel(item: SkippedMarkdownItem): string {
+  switch (item.kind) {
+    case "image":
+      return item.detail ? `${copy.importSkippedImage}: ${item.detail}` : copy.importSkippedImage;
+    case "table":
+      return copy.importSkippedTable;
+    case "rule":
+      return copy.importSkippedRule;
+    case "html":
+      return copy.importSkippedHtml;
+    case "link":
+      return item.detail ? `${copy.importSkippedLink}: ${item.detail}` : copy.importSkippedLink;
+    case "strike":
+      return item.detail ? `${copy.importSkippedStrike}: ${item.detail}` : copy.importSkippedStrike;
+    default:
+      return item.detail ? `${copy.importSkippedOther}: ${item.detail}` : copy.importSkippedOther;
+  }
+}
 
 function safeLink(value: string) {
   try {
@@ -42,7 +65,7 @@ const ArticleImage = Image.extend({
 });
 
 const extensions = [ArticleImage.configure({ allowBase64: false }), StarterKit.configure({
-  heading: { levels: [2, 3, 4] }, horizontalRule: false, strike: false, underline: false, code: false, trailingNode: false,
+  heading: { levels: [2, 3, 4] }, horizontalRule: false, strike: false, underline: false, trailingNode: false,
   link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: (url, context) => context.defaultValidate(url) && safeLink(url) },
 })];
 
@@ -62,6 +85,12 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
   const [uploading, setUploading] = useState(false);
   const imageRequest = useRef<AbortController | null>(null);
   const [imagePosition, setImagePosition] = useState(0);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importError, setImportError] = useState("");
+  const [importStep, setImportStep] = useState<"input" | "confirm" | "result">("input");
+  const [importSkipped, setImportSkipped] = useState<SkippedMarkdownItem[]>([]);
+  const [pendingImport, setPendingImport] = useState<MarkdownImportResult | null>(null);
   useEffect(() => () => { imageRequest.current?.abort(); }, []);
   const editor = useEditor({
     extensions, content: initialDocument, immediatelyRender: false, shouldRerenderOnTransaction: false, textDirection: "rtl", editable: canEdit,
@@ -159,7 +188,56 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     }
   }
 
-  /** Mockup order and groups: bold/italic | headings | quote/code/link/lists | image | direction | undo/redo. */
+  /** Markdown import: parse once, then replace the whole document only on confirmation. */
+  function openImport() {
+    if (!editor) return;
+    setLinkOpen(false);
+    setImageOpen(false);
+    setImportText("");
+    setImportError("");
+    setImportStep("input");
+    setImportSkipped([]);
+    setPendingImport(null);
+    setImportOpen(true);
+  }
+
+  function closeImport() {
+    setPendingImport(null);
+    setImportOpen(false);
+    setImportText("");
+    setImportError("");
+    setImportStep("input");
+    setImportSkipped([]);
+    editor?.commands.focus();
+  }
+
+  function applyImport(result: MarkdownImportResult) {
+    if (!editor) return;
+    // emitUpdate keeps the form's live document in sync; nothing is saved or published here.
+    editor.commands.setContent(result.document, { emitUpdate: true });
+    setPendingImport(null);
+    setImportSkipped(result.skipped);
+    setImportStep("result");
+  }
+
+  function submitImport() {
+    if (!editor) return;
+    if (!importText.trim()) { setImportError(copy.importEmpty); return; }
+    const result = convertMarkdownToDocument(importText);
+    setImportError("");
+    if (hasArticleContent(editor.getJSON() as EditorDocument)) {
+      setPendingImport(result);
+      setImportStep("confirm");
+      return;
+    }
+    applyImport(result);
+  }
+
+  function confirmImport() {
+    if (pendingImport) applyImport(pendingImport);
+  }
+
+  /** Mockup order and groups: bold/italic | headings | quote/code/link/lists/import | image | direction | undo/redo. */
   type Tool = { label: string; icon: LucideIcon; group: number; pressed?: boolean; disabled?: boolean; accent?: boolean; run: () => void };
   const tools: Tool[] = [
     { label: copy.bold, icon: Bold, group: 0, pressed: state?.bold, run: () => editor?.chain().focus().toggleBold().run() },
@@ -171,6 +249,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     { label: copy.link, icon: Link2, group: 2, pressed: state?.link, run: openLink },
     { label: copy.bullet, icon: List, group: 2, pressed: state?.bullet, run: () => editor?.chain().focus().toggleBulletList().run() },
     { label: copy.ordered, icon: ListOrdered, group: 2, pressed: state?.ordered, run: () => editor?.chain().focus().toggleOrderedList().run() },
+    { label: copy.importMarkdown, icon: ClipboardPaste, group: 2, run: openImport },
     ...(uploadImage ? [
       { label: copy.image, icon: ImagePlus, group: 3, accent: true, disabled: imageOpen, run: openImage },
       { label: copy.imageRemove, icon: ImageOff, group: 3, disabled: !state?.image || imageOpen, run: () => { editor?.chain().focus().deleteSelection().run(); toast("عکس از متن برداشته شد."); } },
@@ -227,6 +306,33 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
       <div className="min-h-12" aria-live="polite">{uploading && <div role="status"><p>{copy.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id={`${id}-image-error`} role={imageError ? "alert" : undefined}>{imageError}</p></div>
       <div className="flex flex-wrap gap-2"><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="ghost" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
     </div>}
+    <Dialog
+      open={importOpen}
+      onOpenChange={open => { if (!open) closeImport(); }}
+      title={copy.importTitle}
+      description={importStep === "input" ? copy.importHelp : importStep === "confirm" ? copy.importConfirm : undefined}
+      footer={importStep === "input"
+        ? <><Button size="md" onClick={submitImport}>{copy.importAction}</Button><Button size="md" variant="outline" onClick={closeImport}>{copy.importCancel}</Button></>
+        : importStep === "confirm"
+          ? <><Button size="md" variant="destructive" onClick={confirmImport}>{copy.importReplace}</Button><Button size="md" variant="outline" onClick={closeImport}>{copy.importCancel}</Button></>
+          : <Button size="md" onClick={closeImport}>{copy.importClose}</Button>}
+    >
+      {importStep === "input" && <div className="space-y-2">
+        <Field label={copy.importSourceLabel} htmlFor={`${id}-markdown`}>
+          <Textarea data-autofocus="" id={`${id}-markdown`} dir="ltr" rows={10} value={importText} placeholder={copy.importPlaceholder}
+            aria-invalid={Boolean(importError)} aria-describedby={importError ? `${id}-markdown-error` : undefined}
+            onChange={event => { setImportText(event.target.value); setImportError(""); }} className="min-h-56" />
+        </Field>
+        {importError && <p id={`${id}-markdown-error`} role="alert" className="text-sm text-destructive">{importError}</p>}
+      </div>}
+      {importStep === "result" && <div className="space-y-2" aria-live="polite">
+        <p>{copy.importDone}</p>
+        {importSkipped.length > 0 && <>
+          <p>{copy.importSkippedIntro}</p>
+          <ul className="list-disc space-y-1 ps-5 text-sm">{importSkipped.map((item, index) => <li key={`${item.kind}-${index}`}>{skippedMarkdownLabel(item)}</li>)}</ul>
+        </>}
+      </div>}
+    </Dialog>
     {!editor && <div role="status" className="min-h-64 space-y-4"><p>{copy.loading}</p><Skeleton className="h-64 w-full motion-reduce:animate-none" /></div>}
     <EditorContent editor={editor} className="rich-editor rich-editor-editable" inert={imageOpen} />
     {error && <p id={`${id}-error`} className="text-sm text-destructive">{error}</p>}
