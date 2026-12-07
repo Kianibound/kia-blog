@@ -2,6 +2,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -21,6 +22,9 @@ const digest = (value: string) =>
 
 @Injectable()
 export class GoogleOAuthService {
+  // Provider failures are audited; codes, tokens and state values never are.
+  private readonly logger = new Logger(GoogleOAuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
@@ -52,6 +56,7 @@ export class GoogleOAuthService {
       )
         throw new Error();
     } catch {
+      this.logger.warn({ action: 'auth.oauth.unavailable', provider: 'google' });
       throw new ServiceUnavailableException('Google login is not configured.');
     }
     return {
@@ -95,8 +100,10 @@ export class GoogleOAuthService {
       },
       data: { usedAt: new Date() },
     });
-    if (consumed.count !== 1)
+    if (consumed.count !== 1) {
+      this.logger.warn({ action: 'auth.oauth.state.rejected', provider: 'google' });
       throw new UnauthorizedException('Invalid or expired Google login state.');
+    }
     if (dto.error || !dto.code)
       throw new UnauthorizedException('Google login failed.');
     let identity;
@@ -125,6 +132,7 @@ export class GoogleOAuthService {
         throw new Error();
     } catch {
       // Provider exceptions can contain codes, tokens or client credentials.
+      this.logger.warn({ action: 'auth.oauth.callback.failed', provider: 'google' });
       throw new UnauthorizedException('Google login failed.');
     }
     const displayName =

@@ -62,3 +62,15 @@ export function setupSwagger(app: INestApplication): void {
   // Keep the generated initializer and OpenAPI document on the application origin.
   SwaggerModule.setup('api', app, document);
 }
+
+/**
+ * API docs are a development aid, never a production surface. The Swagger UI,
+ * its asset redirects and the OpenAPI document are only mounted outside production.
+ */
+export function setupSwaggerForEnvironment(
+  app: INestApplication,
+  environment = process.env.NODE_ENV,
+): void {
+  if (environment === 'production') return;
+  setupSwagger(app);
+}

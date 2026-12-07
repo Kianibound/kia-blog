@@ -5,6 +5,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 
@@ -57,6 +58,9 @@ const myCommentSelect = {
 
 @Injectable()
 export class CommentsService {
+  // Moderation events carry identifiers only; comment content is never logged.
+  private readonly logger = new Logger(CommentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly publishedPosts: PublishedPosts,
@@ -154,7 +158,7 @@ export class CommentsService {
     };
   }
 
-  async approve(commentId: string, version: number) {
+  async approve(commentId: string, version: number, actorId?: string) {
     // One atomic conditional update: only the revision the ADMIN loaded can be
     // approved while it is still PENDING. A concurrent content edit bumps the
     // version (and resets to PENDING), so a stale approval changes nothing.
@@ -186,6 +190,11 @@ export class CommentsService {
       select: adminCommentSelect,
     });
     if (!approved) throw new NotFoundException('Comment not found.');
+    this.logger.log({
+      action: 'comment.approved',
+      actor: actorId ?? 'unknown',
+      target: commentId,
+    });
     return approved;
   }
 
@@ -338,6 +347,13 @@ export class CommentsService {
       where: {
         id: commentId,
       },
+    });
+
+    this.logger.log({
+      action: 'comment.deleted',
+      actor: currentUserId,
+      target: commentId,
+      moderation: isAdmin && !isOwner,
     });
 
     return {

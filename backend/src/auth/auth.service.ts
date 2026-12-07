@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
@@ -22,6 +23,10 @@ import { isRoleName } from '../roles/constants/role.constants';
 
 @Injectable()
 export class AuthService {
+  // Console audit trail for failed authentication. Never log emails, passwords
+  // or tokens: those fields stay out of the payload by construction.
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly tokenService: TokenService,
@@ -93,6 +98,11 @@ export class AuthService {
     // Use the same error for unknown email or missing password
     // to avoid leaking whether an email exists
     if (!user || user.disabledAt || !user.passwordHash) {
+      this.logger.warn({
+        action: 'auth.login.failed',
+        target: user?.id ?? 'unknown',
+        reason: 'invalid_credentials',
+      });
       throw new UnauthorizedException('Invalid email or password.');
     }
 
@@ -103,6 +113,11 @@ export class AuthService {
     );
 
     if (!passwordMatches) {
+      this.logger.warn({
+        action: 'auth.login.failed',
+        target: user.id,
+        reason: 'invalid_credentials',
+      });
       throw new UnauthorizedException('Invalid email or password.');
     }
 

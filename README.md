@@ -7,7 +7,7 @@ tags, comments, and articles.
 
 - **Live site:** https://kia-blog-chi.vercel.app/
 - **Live API:** https://kia-blog-2d2of.faable.link
-- **API docs (Swagger):** https://kia-blog-2d2of.faable.link/api
+- **API docs (Swagger):** served locally and outside production only (`/api` returns 404 in production)
 
 ## Tech Stack
 

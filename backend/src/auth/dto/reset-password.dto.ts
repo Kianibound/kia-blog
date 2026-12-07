@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsNotEmpty, IsString, Matches, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
   @ApiProperty({ minLength: 1 })
@@ -7,8 +7,20 @@ export class ResetPasswordDto {
   @IsNotEmpty()
   token: string;
 
-  @ApiProperty({ minLength: 8 })
+  @ApiProperty({
+    minLength: 8,
+    pattern: '^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[^A-Za-z0-9])[!-~]{8,}$',
+    description:
+      'At least 8 printable ASCII characters, including an English letter, digit and symbol; no whitespace.',
+  })
   @IsString()
   @MinLength(8)
+  @Matches(/^[\x21-\x7e]+$/, {
+    message:
+      'newPassword must contain only printable ASCII characters without whitespace',
+  })
+  @Matches(/[A-Za-z]/, { message: 'newPassword must contain an English letter' })
+  @Matches(/[0-9]/, { message: 'newPassword must contain a digit' })
+  @Matches(/[^A-Za-z0-9]/, { message: 'newPassword must contain a symbol' })
   newPassword: string;
 }

@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Logger,
   Param,
   Patch,
   Post,
@@ -16,6 +17,8 @@ import { AdminUserResponseDto } from './dto/admin-user-response.dto';
 import { JwtAuthGuard } from '../access-control/guards/jwt-auth.guard';
 import { RolesGuard } from '../access-control/guards/roles.guard';
 import { Roles } from '../access-control/decorators/roles.decorator';
+import { CurrentUser } from '../access-control/decorators/current-user.decorator';
+import type { AccessTokenPayload } from '../access-control/types/access-token-payload.type';
 
 import { ROLE } from '../roles/constants/role.constants';
 import { UsersService } from '../users/users.service';
@@ -34,6 +37,9 @@ import {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(ROLE.ADMIN)
 export class AdminController {
+  // Admin actions are audited with actor and target identifiers only.
+  private readonly logger = new Logger(AdminController.name);
+
   constructor(private readonly usersService: UsersService) {}
 
   @Patch('authors/:id/deactivate')
@@ -68,8 +74,17 @@ export class AdminController {
     type: ErrorResponseDto,
     description: 'Target is not AUTHOR or changed concurrently.',
   })
-  deactivateAuthor(@Param('id') id: string) {
-    return this.usersService.deactivateAuthor(id);
+  async deactivateAuthor(
+    @Param('id') id: string,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.deactivateAuthor(id);
+    this.logger.log({
+      action: 'admin.author.deactivated',
+      actor: admin.sub,
+      target: id,
+    });
+    return result;
   }
 
   @Post('authors')
@@ -106,8 +121,17 @@ export class AdminController {
     description:
       'Email or generated username already exists; existing account is unchanged.',
   })
-  createAuthor(@Body() dto: CreateAuthorDto) {
-    return this.usersService.createAuthor(dto);
+  async createAuthor(
+    @Body() dto: CreateAuthorDto,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.createAuthor(dto);
+    this.logger.log({
+      action: 'admin.author.created',
+      actor: admin.sub,
+      target: result?.id ?? 'unknown',
+    });
+    return result;
   }
 
   @ApiOperation({ summary: 'Get all users (admin only)' })
@@ -158,8 +182,19 @@ export class AdminController {
     description:
       'Existing USER-to-AUTHOR promotion is prohibited or the account changed concurrently.',
   })
-  updateUserRole(@Param('id') id: string, @Body() dto: UpdateUserRoleDto) {
-    return this.usersService.updateRole(id, dto.role);
+  async updateUserRole(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserRoleDto,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.updateRole(id, dto.role);
+    this.logger.log({
+      action: 'admin.user.role_changed',
+      actor: admin.sub,
+      target: id,
+      role: dto.role,
+    });
+    return result;
   }
 
   @ApiOperation({ summary: 'Get a user by ID (admin only)' })

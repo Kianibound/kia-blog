@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { TokenService } from './token.service';
 import type { RefreshTokenPayload } from '../types/refresh-token-payload.type';
@@ -7,6 +7,9 @@ import { isRoleName } from '../../roles/constants/role.constants';
 
 @Injectable()
 export class SessionService {
+  // Failed refreshes are audited without the token itself.
+  private readonly logger = new Logger(SessionService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokenService: TokenService,
@@ -53,6 +56,11 @@ export class SessionService {
       // Verify the refresh token and extract the user id
       payload = await this.tokenService.verifyRefreshToken(refreshToken);
     } catch {
+      this.logger.warn({
+        action: 'auth.refresh.failed',
+        target: 'unknown',
+        reason: 'invalid_token',
+      });
       throw new UnauthorizedException('Invalid or expired refresh token.');
     }
 
@@ -78,6 +86,11 @@ export class SessionService {
     const validToken = matches.find((item) => item.matches);
 
     if (!validToken) {
+      this.logger.warn({
+        action: 'auth.refresh.failed',
+        target: payload.sub,
+        reason: 'unknown_session',
+      });
       throw new UnauthorizedException('Invalid or expired refresh token.');
     }
 
@@ -100,11 +113,21 @@ export class SessionService {
 
     // The user must still exist and have a valid role
     if (!user || user.disabledAt || !user.role) {
+      this.logger.warn({
+        action: 'auth.refresh.failed',
+        target: payload.sub,
+        reason: 'user_unavailable',
+      });
       throw new UnauthorizedException('User or role is no longer available.');
     }
 
     // Ensure the current database role is supported by the application
     if (!isRoleName(user.role.name)) {
+      this.logger.warn({
+        action: 'auth.refresh.failed',
+        target: payload.sub,
+        reason: 'invalid_role',
+      });
       throw new UnauthorizedException('User role is invalid.');
     }
 

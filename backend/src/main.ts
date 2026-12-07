@@ -3,7 +3,10 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import helmet from 'helmet';
-import { setupSwagger, swaggerCspDirectives } from './swagger';
+import {
+  setupSwaggerForEnvironment,
+  swaggerCspDirectives,
+} from './swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -16,7 +19,7 @@ async function bootstrap() {
     }),
   );
 
-  setupSwagger(app);
+  setupSwaggerForEnvironment(app);
 
   const allowedOrigins = process.env.CORS_ORIGINS?.split(',').map((origin) =>
     origin.trim(),

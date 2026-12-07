@@ -2,6 +2,7 @@ import { vi as jest } from 'vitest';
 import {
   INestApplication,
   InternalServerErrorException,
+  Logger,
   ValidationPipe,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -18,7 +19,7 @@ import { CloudinaryService } from '../../src/media/cloudinary.service';
 import { userAdminSelect, userPublicSelect } from '../../src/users/user.select';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { Prisma } from '../../src/generated/prisma/client';
-import { setupSwagger } from '../../src/swagger';
+import { setupSwagger, setupSwaggerForEnvironment } from '../../src/swagger';
 import { GOOGLE_OAUTH_CLIENT } from '../../src/auth/services/google-oauth.service';
 import { GITHUB_FETCH } from '../../src/auth/services/github-oauth.service';
 import type {
@@ -6253,6 +6254,230 @@ describe('Backend contracts with isolated I/O', () => {
     });
     it('does not expose obsolete /users test routes', async () => {
       await request(app.getHttpServer()).get('/users/test').expect(404);
+    });
+  });
+
+  describe('security hardening: throttles, docs gate, reset policy and audit logging', () => {
+    // Stateful in-memory throttler storage so limits are real but fast.
+    const statefulStorage = () => {
+      const hits = new Map<string, number>();
+      return {
+        reset: () => hits.clear(),
+        increment: async (key: string, _ttl: number, limit: number) => {
+          const total = (hits.get(key) ?? 0) + 1;
+          hits.set(key, total);
+          return {
+            totalHits: total,
+            timeToExpire: 60,
+            isBlocked: total > limit,
+            timeToBlockExpire: 0,
+          };
+        },
+      };
+    };
+    const allowAll = {
+      increment: async () => ({
+        totalHits: 1,
+        timeToExpire: 60,
+        isBlocked: false,
+        timeToBlockExpire: 0,
+      }),
+    };
+    const storage = statefulStorage();
+    const buildModule = (storageProvider: unknown) =>
+      Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(GITHUB_FETCH)
+        .useValue(githubFetch)
+        .overrideProvider(GOOGLE_OAUTH_CLIENT)
+        .useValue(google)
+        .overrideProvider(ConfigService)
+        .useValue({
+          get: (key: string) => settings[key],
+          getOrThrow: (key: string) => {
+            if (!(key in settings))
+              throw new Error(`Unexpected configuration: ${key}`);
+            return settings[key];
+          },
+        })
+        .overrideProvider(PrismaService)
+        .useValue(persistence)
+        .overrideProvider(MailService)
+        .useValue(mail)
+        .overrideProvider(CloudinaryService)
+        .useValue(cloudinary)
+        .overrideProvider(ThrottlerStorage)
+        .useValue(storageProvider)
+        .compile();
+
+    describe('rate limits', () => {
+      let limitedApp: INestApplication;
+      let limitedJwt: JwtService;
+
+      beforeAll(async () => {
+        const moduleRef = await buildModule(storage);
+        limitedApp = moduleRef.createNestApplication();
+        limitedApp.useGlobalPipes(
+          new ValidationPipe({
+            whitelist: true,
+            forbidNonWhitelisted: true,
+            transform: true,
+          }),
+        );
+        await limitedApp.init();
+        limitedJwt = moduleRef.get(JwtService);
+      });
+      afterAll(async () => {
+        await limitedApp?.close();
+      });
+      beforeEach(() => storage.reset());
+
+      it('limits login to 10 attempts per minute', async () => {
+        persistence.user.findUnique.mockResolvedValue(null);
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await request(limitedApp.getHttpServer())
+            .post('/auth/login')
+            .send({ email: 'throttled@example.com', password: 'WrongPassword1!' })
+            .expect(401);
+        }
+        await request(limitedApp.getHttpServer())
+          .post('/auth/login')
+          .send({ email: 'throttled@example.com', password: 'WrongPassword1!' })
+          .expect(429);
+      });
+
+      it('limits registration to 5 attempts per minute', async () => {
+        const body = {
+          email: 'throttled@example.com',
+          password: 'CorrectPassword123!',
+        };
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await request(limitedApp.getHttpServer())
+            .post('/auth/register')
+            .send(body);
+        }
+        await request(limitedApp.getHttpServer())
+          .post('/auth/register')
+          .send(body)
+          .expect(429);
+      });
+
+      it('limits comment creation and replies to 10 per minute', async () => {
+        persistence.refreshToken.findUnique.mockResolvedValue({
+          userId: 'user-1',
+          revokedAt: null,
+          expiresAt: new Date(Date.now() + 60_000),
+          user: { ...safeUser, role: { name: 'USER' } },
+        });
+        const token = limitedJwt.sign({
+          sub: 'user-1',
+          email: safeUser.email,
+          role: 'USER',
+          sid: 'session-1',
+        });
+        persistence.post.findFirst.mockResolvedValue({ id: 'post-1' });
+        persistence.comment.findFirst.mockResolvedValue({
+          id: 'parent',
+          postId: 'post-1',
+        });
+        persistence.comment.create.mockResolvedValue({ id: 'comment-created' });
+
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await request(limitedApp.getHttpServer())
+            .post('/posts/post-1/comments')
+            .auth(token, { type: 'bearer' })
+            .send({ content: 'hello' })
+            .expect(201);
+        }
+        await request(limitedApp.getHttpServer())
+          .post('/posts/post-1/comments')
+          .auth(token, { type: 'bearer' })
+          .send({ content: 'hello' })
+          .expect(429);
+
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await request(limitedApp.getHttpServer())
+            .post('/comments/parent/replies')
+            .auth(token, { type: 'bearer' })
+            .send({ content: 'hello' })
+            .expect(201);
+        }
+        await request(limitedApp.getHttpServer())
+          .post('/comments/parent/replies')
+          .auth(token, { type: 'bearer' })
+          .send({ content: 'hello' })
+          .expect(429);
+      });
+    });
+
+    describe('production docs gate', () => {
+      it('serves /api only outside production', async () => {
+        const lockedModule = await buildModule(allowAll);
+        const lockedApp = lockedModule.createNestApplication();
+        lockedApp.useGlobalPipes(
+          new ValidationPipe({
+            whitelist: true,
+            forbidNonWhitelisted: true,
+            transform: true,
+          }),
+        );
+        setupSwaggerForEnvironment(lockedApp, 'production');
+        await lockedApp.init();
+        await request(lockedApp.getHttpServer()).get('/api').expect(404);
+        await lockedApp.close();
+
+        const openModule = await buildModule(allowAll);
+        const openApp = openModule.createNestApplication();
+        openApp.useGlobalPipes(
+          new ValidationPipe({
+            whitelist: true,
+            forbidNonWhitelisted: true,
+            transform: true,
+          }),
+        );
+        setupSwaggerForEnvironment(openApp, 'test');
+        await openApp.init();
+        await request(openApp.getHttpServer()).get('/api').expect(200);
+        await openApp.close();
+      });
+    });
+
+    describe('reset password policy', () => {
+      it('rejects weak reset passwords with the register policy', async () => {
+        const weak = [
+          'weakpass', // no digit or symbol
+          'NoDigits!', // no digit
+          '12345678!', // no letter
+          'Has Space1!', // whitespace
+          'Sh0rt!', // too short
+        ];
+        for (const newPassword of weak) {
+          await request(app.getHttpServer())
+            .post('/auth/reset-password')
+            .send({ token: 'valid-looking-token', newPassword })
+            .expect(400);
+        }
+      });
+    });
+
+    describe('failed-login audit logging', () => {
+      it('emits exactly one warning without credential material', async () => {
+        const warn = jest
+          .spyOn(Logger.prototype, 'warn')
+          .mockImplementation(() => undefined);
+        persistence.user.findUnique.mockResolvedValue(null);
+
+        await request(app.getHttpServer())
+          .post('/auth/login')
+          .send({ email: 'ghost@example.com', password: 'WrongPassword1!' })
+          .expect(401);
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        const logged = JSON.stringify(warn.mock.calls);
+        expect(logged).toContain('auth.login.failed');
+        expect(logged).not.toContain('ghost@example.com');
+        expect(logged).not.toContain('WrongPassword1!');
+        warn.mockRestore();
+      });
     });
   });
 });

@@ -2,6 +2,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -22,6 +23,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 @Injectable()
 export class GithubOAuthService {
+  // Provider failures are audited; codes, tokens and state values never are.
+  private readonly logger = new Logger(GithubOAuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
@@ -53,6 +57,7 @@ export class GithubOAuthService {
       )
         throw new Error();
     } catch {
+      this.logger.warn({ action: 'auth.oauth.unavailable', provider: 'github' });
       throw new ServiceUnavailableException('GitHub login is not configured.');
     }
     return {
@@ -96,8 +101,10 @@ export class GithubOAuthService {
       },
       data: { usedAt: new Date() },
     });
-    if (consumed.count !== 1)
+    if (consumed.count !== 1) {
+      this.logger.warn({ action: 'auth.oauth.state.rejected', provider: 'github' });
       throw new UnauthorizedException('Invalid or expired GitHub login state.');
+    }
     if (dto.error || !dto.code)
       throw new UnauthorizedException('GitHub login failed.');
     let subject: string;
@@ -147,6 +154,7 @@ export class GithubOAuthService {
             : undefined;
     } catch {
       // Never expose fetch errors or provider response details/credentials.
+      this.logger.warn({ action: 'auth.oauth.callback.failed', provider: 'github' });
       throw new UnauthorizedException('GitHub login failed.');
     }
     const linked = await this.prisma.githubIdentity.findUnique({

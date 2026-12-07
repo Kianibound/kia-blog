@@ -36,6 +36,7 @@ import { ApproveCommentDto } from './dto/approve-comment.dto';
 
 import type { AccessTokenPayload } from '../access-control/types/access-token-payload.type';
 import { UpdateCommentDto } from './dto/update-comment.dto';
+import { Throttle } from '@nestjs/throttler';
 
 import {
   ApiBearerAuth,
@@ -127,8 +128,9 @@ export class CommentsController {
   approve(
     @Param('commentId') commentId: string,
     @Body() dto: ApproveCommentDto,
+    @CurrentUser() admin: AccessTokenPayload,
   ) {
-    return this.commentsService.approve(commentId, dto.version);
+    return this.commentsService.approve(commentId, dto.version, admin.sub);
   }
 
   @ApiBearerAuth('access-token')
@@ -188,6 +190,7 @@ export class CommentsController {
     description: 'Blank or whitespace-only content.',
   })
   @Post('posts/:postId/comments')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   create(
     @Param('postId') postId: string,
@@ -246,6 +249,7 @@ export class CommentsController {
     description: 'Blank or whitespace-only content.',
   })
   @Post('comments/:commentId/replies')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   reply(
     @Param('commentId') commentId: string,

@@ -28,6 +28,7 @@ const config: Config = {
     ],
   },
   moduleNameMapper: {
+    '^@nestjs/throttler$': '<rootDir>/test/shims/throttler-esm.mjs',
     '^(\\.{1,2}/.*)\\.js$': '$1',
     ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
   },
