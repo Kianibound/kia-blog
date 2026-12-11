@@ -1,24 +1,42 @@
 "use client";
 
-import { useState, type ChangeEvent, type FocusEvent } from "react";
+import {
+  useState,
+  type ChangeEvent,
+  type FocusEvent,
+  type FormEvent,
+} from "react";
+import { sendContactMessageAction } from "@/app/(public)/contact-actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { messages } from "@/i18n/messages/fa";
 
 type ContactField = "name" | "email" | "message";
+type SubmitStatus = "idle" | "sending" | "success" | "error";
 
 export function ContactForm() {
   const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
+  const [status, setStatus] = useState<SubmitStatus>("idle");
+  const sending = status === "sending";
 
   function validate(field: ContactField, control: HTMLInputElement | HTMLTextAreaElement) {
-    const invalid = !control.value.trim() || (field === "email" && !control.validity.valid);
+    const value = control.value.trim();
+    const invalid =
+      field === "name"
+        ? value.length < 2 || value.length > 100
+        : field === "email"
+          ? !value || value.length > 254 || !control.validity.valid
+          : value.length < 10 || value.length > 5000;
     const error = {
-      name: messages.contact.nameRequired,
+      name: value ? messages.contact.nameInvalid : messages.contact.nameRequired,
       email: messages.contact.emailInvalid,
-      message: messages.contact.messageRequired,
+      message: value
+        ? messages.contact.messageInvalid
+        : messages.contact.messageRequired,
     }[field];
     setErrors((current) => ({ ...current, [field]: invalid ? error : undefined }));
+    return !invalid;
   }
 
   function fieldProps(field: ContactField) {
@@ -26,20 +44,53 @@ export function ContactForm() {
       id: `contact-${field}`,
       name: field,
       required: true,
+      disabled: sending,
       "aria-invalid": Boolean(errors[field]),
       "aria-describedby": `contact-${field}-error`,
       onBlur: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => validate(field, event.currentTarget),
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (status === "success" || status === "error") setStatus("idle");
         if (errors[field]) validate(field, event.currentTarget);
       },
     };
   }
 
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending) return;
+
+    const form = event.currentTarget;
+    const controls = {
+      name: form.elements.namedItem("name") as HTMLInputElement,
+      email: form.elements.namedItem("email") as HTMLInputElement,
+      message: form.elements.namedItem("message") as HTMLTextAreaElement,
+    };
+    const valid = (Object.keys(controls) as ContactField[]).map((field) =>
+      validate(field, controls[field]),
+    );
+    if (valid.includes(false)) {
+      setStatus("idle");
+      return;
+    }
+
+    setStatus("sending");
+    const result = await sendContactMessageAction({
+      name: controls.name.value.trim(),
+      email: controls.email.value.trim().toLowerCase(),
+      message: controls.message.value.trim(),
+    });
+
+    if (result.status === "success") {
+      form.reset();
+      setErrors({});
+      setStatus("success");
+    } else {
+      setStatus("error");
+    }
+  }
+
   return (
-    <form aria-label={messages.contact.title} aria-describedby="contact-unavailable" noValidate onSubmit={(event) => event.preventDefault()} className="space-y-6">
-      <p id="contact-unavailable" role="status" className="text-sm leading-8 text-muted-foreground">
-        {messages.contact.unavailable}
-      </p>
+    <form aria-label={messages.contact.title} noValidate onSubmit={onSubmit} className="space-y-6">
       <p className="text-sm">{messages.contact.requiredHint}</p>
       <Field label={messages.contact.name} htmlFor="contact-name">
         <Input {...fieldProps("name")} autoComplete="name" placeholder={messages.contact.namePlaceholder} className="motion-reduce:transition-none" />
@@ -53,9 +104,18 @@ export function ContactForm() {
         <Textarea {...fieldProps("message")} rows={6} placeholder={messages.contact.messagePlaceholder} className="motion-reduce:transition-none" />
         <p id="contact-message-error" aria-live="polite" className="text-sm text-destructive">{errors.message}</p>
       </Field>
-      {/* A disabled submit button also prevents implicit submission without JavaScript. */}
-      <Button type="submit" size="md" disabled aria-describedby="contact-unavailable" className="w-full motion-reduce:transition-none sm:w-auto">
-        {messages.contact.send}
+      {status === "success" ? (
+        <p role="status" className="text-sm leading-8 text-muted-foreground">
+          {messages.contact.success}
+        </p>
+      ) : null}
+      {status === "error" ? (
+        <p role="alert" className="text-sm leading-8 text-destructive">
+          {messages.contact.error}
+        </p>
+      ) : null}
+      <Button type="submit" size="md" disabled={sending} className="w-full motion-reduce:transition-none sm:w-auto">
+        {sending ? messages.contact.sending : messages.contact.send}
       </Button>
     </form>
   );

@@ -19,6 +19,7 @@ import { BookmarksModule } from './bookmarks/bookmarks.module';
 import { PostLikesModule } from './post-likes/post-likes.module';
 import { MediaModule } from './media/media.module';
 import { AdminModule } from './admin/admin.module';
+import { ContactModule } from './contact/contact.module';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
@@ -45,6 +46,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
     PostLikesModule,
     MediaModule,
     AdminModule,
+    ContactModule,
   ],
   controllers: [AppController],
   providers: [

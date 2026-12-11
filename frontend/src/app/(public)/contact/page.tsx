@@ -5,7 +5,7 @@ import { messages } from "@/i18n/messages/fa";
 
 export const metadata: Metadata = {
   title: messages.contact.title,
-  description: messages.contact.unavailable,
+  description: messages.contact.description,
 };
 
 export default function Contact() {
