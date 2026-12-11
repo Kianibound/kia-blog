@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PublishedFeed } from "@/components/posts/published-feed";
 import { ActiveFilters } from "@/components/posts/active-filters";
@@ -10,6 +11,7 @@ import { HeroPenTitle } from "@/components/public/hero-pen-title";
 import { normalizePostsQuery, postsHref, type PostsSearchParams } from "@/lib/posts-query";
 import { categoryHref, pagedHref, tagHref } from "@/lib/discovery";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
+import { fa } from "@/lib/utils";
 
 // Keep environment validation and public reads at request time, not during builds.
 export const dynamic = "force-dynamic";
@@ -46,12 +48,36 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
   return (
     <div className="space-y-6 sm:space-y-8">
       <section aria-labelledby="welcome-heading" className="pt-2 sm:pt-4">
-        <div className="max-w-xl space-y-2.5">
-          <HeroPenTitle
-            line1={messages.home.heroTitleLine1}
-            line2={messages.home.heroTitleLine2}
-          />
-          <p className="text-muted-foreground">{messages.home.description}</p>
+        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_15rem] md:gap-6">
+          <div className="max-w-xl space-y-2.5">
+            <HeroPenTitle
+              line1={messages.home.heroTitleLine1}
+              line2={messages.home.heroTitleLine2}
+            />
+            <p className="text-muted-foreground">{messages.home.description}</p>
+          </div>
+          {taxonomy && taxonomy.categories.length > 0 && (
+            <nav aria-label={messages.public.categories} className="md:pt-2">
+              <ul className="nb-hero-categories grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-1 md:gap-y-3.5">
+                {taxonomy.categories.map((category, index) => (
+                  <li key={category.id}>
+                    <Link
+                      href={categoryHref(category.slug)}
+                      className="nb-hero-category focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                      style={{ animationDelay: `${index * 60}ms` }}
+                    >
+                      <span className="text-sm font-bold">{fa(category.name)}</span>
+                      {category.postCount !== undefined && (
+                        <small className="shrink-0 text-xs opacity-75">
+                          {fa(String(category.postCount))} {messages.public.categoryArticles}
+                        </small>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </section>
       <section id="published-posts" aria-label={messages.home.feedLabel} tabIndex={-1} className="scroll-mt-6 space-y-6">
