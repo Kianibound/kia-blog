@@ -19,11 +19,11 @@ export function AuthorBox({
   return (
     <section
       aria-label={copy.articleDetail.authorLabel}
-      className="flex items-start gap-4 rounded-surface border border-border bg-card p-6"
+      className="nb-sticky nb-sticky-note flex items-start gap-4 rounded-[12px] p-6"
     >
       <span
         aria-hidden="true"
-        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-extrabold text-brand-foreground"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-lg font-extrabold text-brand-foreground"
       >
         {initial}
       </span>
@@ -31,7 +31,7 @@ export function AuthorBox({
         <p className="text-lg leading-snug font-extrabold wrap-anywhere">
           <Link
             href={`/authors/${encodeURIComponent(authorUsername)}`}
-            className="rounded-control underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="nb-title-link inline-flex min-h-11 items-center rounded-md underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
           >
             {fa(authorName)}
           </Link>

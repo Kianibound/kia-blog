@@ -101,7 +101,7 @@ export function ContactForm() {
         <p id="contact-email-error" aria-live="polite" className="text-sm text-destructive">{errors.email}</p>
       </Field>
       <Field label={messages.contact.message} htmlFor="contact-message">
-        <Textarea {...fieldProps("message")} rows={6} placeholder={messages.contact.messagePlaceholder} className="motion-reduce:transition-none" />
+        <Textarea {...fieldProps("message")} rows={6} placeholder={messages.contact.messagePlaceholder} className="nb-ruled motion-reduce:transition-none" />
         <p id="contact-message-error" aria-live="polite" className="text-sm text-destructive">{errors.message}</p>
       </Field>
       {status === "success" ? (

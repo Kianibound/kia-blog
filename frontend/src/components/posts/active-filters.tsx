@@ -29,7 +29,7 @@ export function ActiveFilters({
     taxonomy?.tags.find((item) => item.slug === query.tag)?.name ?? query.tag;
 
   const chipClass =
-    "inline-flex min-h-10 items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 text-sm font-extrabold text-accent-foreground hover:bg-accent/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+    "nb-sticky inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
   return (
     <div className="space-y-2">
@@ -43,7 +43,7 @@ export function ActiveFilters({
             onClick={() => toast("فیلتر دسته برداشته شد.")}
           >
             {fa(categoryName ?? "")}
-            <X aria-hidden="true" className="size-4" strokeWidth={2} />
+            <X aria-hidden="true" className="size-[18px]" strokeWidth={2} />
           </Link>
           <span className="text-sm text-muted-foreground">{messages.search.categoryNote}</span>
         </p>
@@ -57,7 +57,7 @@ export function ActiveFilters({
               className={chipClass}
             >
               {fa(tagName ?? "")}
-              <X aria-hidden="true" className="size-4" strokeWidth={2} />
+              <X aria-hidden="true" className="size-[18px]" strokeWidth={2} />
             </Link>
           </li>
         </ul>

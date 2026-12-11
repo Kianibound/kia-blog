@@ -188,3 +188,179 @@
     transition-timing-function: var(--motion-ease);
   }
 }
+
+/* --- Notebook (spiral) identity, public pages only --- */
+/* Scoped to .notebook-scope so dashboard/auth keep the graphite system. */
+.notebook-scope {
+  --background: #141b24;
+  --foreground: #edf2f6;
+  --card: #1d2836;
+  --card-foreground: #edf2f6;
+  --popover: #1d2836;
+  --popover-foreground: #edf2f6;
+  --secondary: #243242;
+  --secondary-foreground: #d7e2ec;
+  --muted: #243242;
+  --muted-foreground: #a9b8c6;
+  --accent: #17352a;
+  --accent-foreground: #7fd6ae;
+  --border: #31465c;
+  --input: #31465c;
+  --field: #1d2836;
+  --radius: 0.75rem;
+  --nb-page: #141b24;
+  --nb-sheet: #1d2836;
+  --nb-card: #223145;
+  --nb-ink: #edf2f6;
+  --nb-sticky: #3a3520;
+  --nb-sticky-ink: #f3e5b8;
+  --nb-tape: rgb(243 229 184 / 22%);
+  --nb-hole: #141b24;
+  --nb-ring: #5b7a99;
+  --nb-line: rgb(237 242 246 / 5%);
+  --nb-margin: rgb(255 122 89 / 35%);
+  --ribbon: #ff7a59;
+  background: var(--nb-page);
+  color: var(--nb-ink);
+}
+:root[data-theme="light"] .notebook-scope {
+  --background: #f4eddd;
+  --foreground: #22303c;
+  --card: #fffaf0;
+  --card-foreground: #22303c;
+  --popover: #fffaf0;
+  --popover-foreground: #22303c;
+  --secondary: #f1e7d0;
+  --secondary-foreground: #3c4c5a;
+  --muted: #f1e7d0;
+  --muted-foreground: #54687a;
+  --accent: #e0f0e6;
+  --accent-foreground: #14532d;
+  --border: #e0d2b2;
+  --input: #d8c69c;
+  --field: #fffaf0;
+  --nb-page: #f4eddd;
+  --nb-sheet: #fffaf0;
+  --nb-card: #fffdf7;
+  --nb-ink: #22303c;
+  --nb-sticky: #fdf0c0;
+  --nb-sticky-ink: #5a4a12;
+  --nb-tape: rgb(214 188 110 / 35%);
+  --nb-hole: #f4eddd;
+  --nb-ring: #b39b5e;
+  --nb-line: rgb(34 48 60 / 6%);
+  --nb-margin: rgb(228 87 46 / 30%);
+  --ribbon: #e4572e;
+}
+
+/* Perforated sheet: punched holes + spiral rings on the RTL start (right) edge,
+   faint ruled lines and a margin line. Content keeps clear of the binding. */
+.nb-sheet {
+  position: relative;
+  background-color: var(--nb-sheet);
+  background-image:
+    radial-gradient(circle 5px at 20px 18px, var(--nb-hole) 5px, transparent 6px),
+    linear-gradient(to left, transparent 43px, var(--nb-margin) 43px, var(--nb-margin) 44px, transparent 44px),
+    repeating-linear-gradient(to bottom, transparent 0 35px, var(--nb-line) 35px 36px);
+  background-size: 40px 36px, 100% 100%, 100% 36px;
+  background-repeat: repeat-y, no-repeat, repeat;
+  background-position: right top, right top, right top;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+}
+.nb-sheet::before {
+  content: "";
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 2px;
+  width: 36px;
+  pointer-events: none;
+  background-image: radial-gradient(ellipse 15px 7px at center, transparent 52%, var(--nb-ring) 54%, var(--nb-ring) 68%, transparent 70%);
+  background-size: 36px 36px;
+  background-repeat: repeat-y;
+  background-position: center 0;
+}
+.nb-sticky {
+  background: var(--nb-sticky);
+  color: var(--nb-sticky-ink);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+}
+.nb-sticky-note { position: relative; transform: rotate(-0.6deg); }
+.nb-sticky-note::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  inset-inline-start: 50%;
+  width: 72px;
+  height: 20px;
+  transform: translateX(50%) rotate(-2deg);
+  background: var(--nb-tape);
+  border-radius: 2px;
+  pointer-events: none;
+}
+[dir="rtl"] .nb-sticky-note::before { transform: translateX(50%) rotate(-2deg); }
+
+/* Hand-drawn underline accent */
+.nb-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% 96%;
+  background-size: 0% 3px;
+  transition: background-size 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-underline-done { background-size: 100% 3px; }
+
+/* Card motion: settle entrance, page-lift hover (hover-capable only) */
+@keyframes nb-card-in {
+  from { opacity: 0; transform: translateY(10px) rotate(0.4deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+.nb-card { animation: nb-card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms; }
+@media (hover: hover) and (pointer: fine) {
+  .nb-card:hover { transform: translateY(-3px) rotate(-0.3deg); box-shadow: -6px 10px 24px rgb(0 0 0 / 16%); }
+  .nb-card:hover .nb-title-link { background-size: 100% 3px; }
+  .nb-card:hover .nb-category { transform: rotate(-2deg) translateY(-1px); }
+}
+.nb-card:active { transform: translateY(-1px) scale(0.995); transition-duration: 90ms; }
+.nb-category { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.nb-title-link {
+  background-image: linear-gradient(var(--brand), var(--brand));
+  background-repeat: no-repeat;
+  background-position: 100% 96%;
+  background-size: 0% 3px;
+  transition: background-size 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dropdown paper menu */
+@keyframes nb-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.nb-menu { transform-origin: top right; animation: nb-menu-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes nb-menu-item-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nb-menu-item { animation: nb-menu-item-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Bookmark ribbon drop-and-settle */
+@keyframes nb-ribbon-in {
+  0% { transform: translateY(-6px) scale(0.9); }
+  60% { transform: translateY(2px) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+.nb-ribbon { animation: nb-ribbon-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.nb-bookmark-saved { color: var(--ribbon); border-color: var(--ribbon); }
+
+/* Ruled writing lines for form textareas */
+.nb-ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--nb-line) 27px 28px);
+  line-height: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-card, .nb-menu, .nb-menu-item, .nb-ribbon { animation: none; }
+  .nb-card, .nb-title-link, .nb-underline, .nb-category { transition: none; }
+  .nb-card:hover { transform: none; }
+}

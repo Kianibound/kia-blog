@@ -6,6 +6,7 @@ import { FeedLoading } from "@/components/posts/feed-loading";
 import { messages } from "@/i18n/messages/fa";
 import { redirect } from "next/navigation";
 import { SearchForm } from "@/components/posts/search-form";
+import { HeroPenTitle } from "@/components/public/hero-pen-title";
 import { normalizePostsQuery, postsHref, type PostsSearchParams } from "@/lib/posts-query";
 import { categoryHref, pagedHref, tagHref } from "@/lib/discovery";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
@@ -46,11 +47,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
     <div className="space-y-6 sm:space-y-8">
       <section aria-labelledby="welcome-heading" className="pt-2 sm:pt-4">
         <div className="max-w-xl space-y-2.5">
-          <h1 id="welcome-heading" className="text-3xl leading-snug font-black">
-            {messages.home.heroTitleLine1}
-            <br />
-            {messages.home.heroTitleLine2}
-          </h1>
+          <HeroPenTitle
+            line1={messages.home.heroTitleLine1}
+            line2={messages.home.heroTitleLine2}
+          />
           <p className="text-muted-foreground">{messages.home.description}</p>
         </div>
       </section>

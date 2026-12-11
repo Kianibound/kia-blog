@@ -21,23 +21,23 @@ export function SiteFooter() {
     { name: messages.public.socialTwitter, src: "/social/twitter.svg", href: socialUrl(process.env.SOCIAL_TWITTER_URL) },
   ];
   return (
-    <footer className="border-t border-border">
+    <footer className="border-t border-border bg-[var(--nb-sheet)]">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 sm:px-6">
         <p className="font-black">{messages.metadata.title}</p>
         <nav aria-label={messages.public.navigation} className="flex flex-wrap items-center gap-1">
-          <Link href="/" className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.home}</Link>
-          <Link href="/about" className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.about}</Link>
-          <Link href="/contact" className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.contact}</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-[12px] px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.home}</Link>
+          <Link href="/about" className="inline-flex min-h-11 items-center rounded-[12px] px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.about}</Link>
+          <Link href="/contact" className="inline-flex min-h-11 items-center rounded-[12px] px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{messages.public.contact}</Link>
         </nav>
         <p className="max-w-xl text-sm text-muted-foreground">{messages.public.footerDescription}</p>
         <p className="text-sm text-muted-foreground">{messages.public.footerCopyright}</p>
         <ul aria-label={messages.public.socialLinks} className="flex items-center gap-2 sm:ms-auto">
           {social.map(({ name, src, href }) => {
-            const icon = <Image src={src} alt="" width={24} height={24} className="social-brand-icon size-6 object-contain" />;
+            const icon = <Image src={src} alt="" width={24} height={24} className="social-brand-icon size-[18px] object-contain" />;
             return <li key={src}>{href ? (
-              <a href={href} aria-label={name} target="_blank" rel="noopener noreferrer" className="inline-flex size-12 items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{icon}</a>
+              <a href={href} aria-label={name} target="_blank" rel="noopener noreferrer" className="inline-flex size-11 items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{icon}</a>
             ) : (
-              <span aria-hidden="true" className="inline-flex size-12 items-center justify-center">{icon}</span>
+              <span aria-hidden="true" className="inline-flex size-11 items-center justify-center">{icon}</span>
             )}</li>;
           })}
         </ul>

@@ -62,7 +62,7 @@ export function ProductionCommentForm({
   }
 
   return (
-    <Card className="space-y-4 p-6">
+    <Card className="space-y-4 bg-[var(--nb-card)] p-6">
       <form noValidate onSubmit={submit} className="space-y-4" aria-busy={busy}>
         <Field label={copy.article.label} htmlFor="article-comment-text" hint={copy.article.hint}>
           <Textarea
@@ -70,6 +70,7 @@ export function ProductionCommentForm({
             value={text}
             disabled={blocked}
             placeholder={copy.article.placeholder}
+            className="nb-ruled"
             aria-invalid={Boolean(error)}
             aria-describedby="article-comment-error"
             onChange={(event) => {

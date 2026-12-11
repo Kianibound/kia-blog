@@ -1,25 +1,50 @@
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { BookOpen } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { messages } from "@/i18n/messages/fa";
 import type { PostSummary } from "@/lib/posts-contract";
 import { coverCardUrl } from "@/lib/cloudinary";
-import { fa } from "@/lib/utils";
+import { cn, fa } from "@/lib/utils";
 import { formatPublicationDate } from "@/lib/publication-date";
 import Link from "next/link";
 
-export function PostCard({ post, href = `/posts/${encodeURIComponent(post.slug)}`, bookmark, featured = false }: { post: PostSummary; href?: string; bookmark?: React.ReactNode; featured?: boolean }) {
+/**
+ * Horizontal notebook card: fixed image frame with the whole image contained
+ * on a soft blurred backdrop (never centre-cropped), one uniform height
+ * regardless of image, title or categories — including no-image cards.
+ */
+export function PostCard({
+  post,
+  href = `/posts/${encodeURIComponent(post.slug)}`,
+  bookmark,
+  featured = false,
+  index = 0,
+}: {
+  post: PostSummary;
+  href?: string;
+  bookmark?: React.ReactNode;
+  featured?: boolean;
+  index?: number;
+}) {
   const categories = post.categories.length > 0 && (
-    <ul aria-label={messages.home.categoriesLabel} className="flex flex-wrap gap-2">
+    <ul
+      aria-label={messages.home.categoriesLabel}
+      className="flex max-h-7 flex-wrap gap-1.5 overflow-hidden"
+    >
       {post.categories.map((category) => (
         <li key={category.id} className="max-w-full wrap-anywhere">
-          <Badge variant="category">{fa(category.name)}</Badge>
+          <Badge variant="category" className="nb-category nb-sticky -rotate-1 shadow-sm">
+            {fa(category.name)}
+          </Badge>
         </li>
       ))}
     </ul>
   );
   const meta = (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 pt-1.5 text-sm text-muted-foreground">
-      <p className="min-w-0 font-bold text-secondary-foreground wrap-anywhere">{fa(post.authorName)}</p>
+    <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm text-muted-foreground">
+      <p className="min-w-0 font-bold text-secondary-foreground wrap-anywhere">
+        {fa(post.authorName)}
+      </p>
       {post.publishedAt !== null && (
         <>
           <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" />
@@ -30,66 +55,95 @@ export function PostCard({ post, href = `/posts/${encodeURIComponent(post.slug)}
       )}
     </div>
   );
-  // Fixture image bytes use the existing same-origin proxy.
-  const cover = post.coverImage && (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={coverCardUrl(post.coverImage.src)}
-      alt={post.coverImage.alt}
-      width={800}
-      height={450}
-      loading="lazy"
-      className="aspect-video w-full object-cover sm:aspect-4/3"
-    />
-  );
 
-  if (featured) {
-    return (
-      <article aria-labelledby={`post-${post.id}`}>
-        <Card className="relative grid overflow-hidden transition-colors hover:border-muted sm:grid-cols-2">
-          {bookmark && <div className="absolute end-4 top-4 z-10">{bookmark}</div>}
-          {cover}
-          <div className="flex flex-col justify-center gap-3 p-7">
-            {categories}
-            <h2 id={`post-${post.id}`} className="text-2xl leading-snug font-extrabold wrap-anywhere">
-              <Link href={href} className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-                {fa(post.title)}
-              </Link>
-            </h2>
-            <div className="mt-auto">{meta}</div>
-          </div>
-        </Card>
-      </article>
-    );
-  }
-
-  return (
-    <article aria-labelledby={`post-${post.id}`} className="h-full">
-      <Card className="relative flex h-full flex-col transition-colors hover:border-muted">
-        {bookmark && <div className="absolute end-4 top-4 z-10">{bookmark}</div>}
-        {/* Fixture image bytes use the existing same-origin proxy. */}
-        {post.coverImage && (
-          // eslint-disable-next-line @next/next/no-img-element
+  const cover = (
+    <div
+      className={cn(
+        "relative shrink-0 overflow-hidden bg-secondary",
+        featured
+          ? "h-52 w-full sm:h-auto sm:min-h-64 sm:w-1/2"
+          : "h-full w-28 min-[420px]:w-36 sm:w-44",
+      )}
+    >
+      {post.coverImage ? (
+        <>
+          {/* Blurred backdrop derived from the image itself; the real image
+              sits contained on top, whole and uncropped. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={coverCardUrl(post.coverImage.src)}
+            alt=""
+            aria-hidden="true"
+            width={800}
+            height={450}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={coverCardUrl(post.coverImage.src)}
             alt={post.coverImage.alt}
             width={800}
             height={450}
             loading="lazy"
-            className="aspect-video w-full rounded-t-surface object-cover"
+            className="relative h-full w-full object-contain"
           />
+        </>
+      ) : (
+        <div
+          aria-hidden="true"
+          className="nb-sticky flex h-full w-full items-center justify-center"
+        >
+          <BookOpen className="size-8 opacity-70" strokeWidth={1.75} />
+        </div>
+      )}
+    </div>
+  );
+
+  const body = (
+    <div className={cn("flex min-w-0 flex-1 flex-col gap-2", featured ? "p-6 sm:p-7" : "p-4 sm:p-5")}>
+      {categories}
+      {featured ? (
+        <h2
+          id={`post-${post.id}`}
+          className="text-2xl leading-snug font-extrabold wrap-anywhere"
+        >
+          <Link
+            href={href}
+            className="nb-title-link inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {fa(post.title)}
+          </Link>
+        </h2>
+      ) : (
+        <h3
+          id={`post-${post.id}`}
+          className="line-clamp-2 text-base leading-snug font-extrabold wrap-anywhere sm:text-lg"
+        >
+          <Link
+            href={href}
+            className="nb-title-link inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {fa(post.title)}
+          </Link>
+        </h3>
+      )}
+      {meta}
+    </div>
+  );
+
+  return (
+    <article aria-labelledby={`post-${post.id}`} className="h-full">
+      <Card
+        style={{ animationDelay: `${Math.min(index, 9) * 50}ms` }}
+        className={cn(
+          "nb-card relative flex overflow-hidden bg-[var(--nb-card)]",
+          featured ? "flex-col sm:flex-row" : "h-40 flex-row sm:h-44",
         )}
-        <CardHeader className={bookmark ? "pe-20" : undefined}>
-          {categories}
-          <h3 id={`post-${post.id}`} className="text-lg leading-snug font-extrabold wrap-anywhere">
-            <Link href={href} className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              {fa(post.title)}
-            </Link>
-          </h3>
-        </CardHeader>
-        <CardContent className="mt-auto">
-          {meta}
-        </CardContent>
+      >
+        {bookmark && <div className="absolute end-3 top-3 z-10">{bookmark}</div>}
+        {cover}
+        {body}
       </Card>
     </article>
   );

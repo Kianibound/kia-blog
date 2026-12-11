@@ -50,7 +50,7 @@ export function ArticleCommentsList({ comments }: { comments: PublicComment[] })
         {copy.article.showing} {fa(String(shown.length))} {copy.article.of}{" "}
         {fa(String(comments.length))} {copy.article.commentsCount}
       </p>
-      <ul aria-label={copy.article.title} className="overflow-hidden rounded-surface border border-border bg-card divide-y divide-border">
+      <ul aria-label={copy.article.title} className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-[var(--nb-card)]">
         {shown.map((comment) => (
           <li key={comment.id} className="space-y-4 p-4 px-4.5">
             <div className="space-y-3">
@@ -58,7 +58,7 @@ export function ArticleCommentsList({ comments }: { comments: PublicComment[] })
               <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
             </div>
             {comment.replies.length > 0 && (
-              <ul aria-label={copy.article.replies} className="ms-6 space-y-4 border-s border-border ps-4">
+              <ul aria-label={copy.article.replies} className="ms-4 space-y-4 rounded-[12px] border-s-4 border-brand bg-secondary/50 p-4 sm:ms-6">
                 {comment.replies.map((reply) => (
                   <li key={reply.id} className="space-y-3">
                     <CommentMeta reply={reply} />

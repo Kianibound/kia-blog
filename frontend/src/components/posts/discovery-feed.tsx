@@ -9,7 +9,7 @@ import { fa } from "@/lib/utils";
 import type { PostsQuery } from "@/lib/posts-query";
 
 const pageLinkClass =
-  "inline-flex min-h-10.5 items-center justify-center gap-2 rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export async function DiscoveryFeed({
   query,
@@ -60,10 +60,10 @@ export async function DiscoveryFeed({
           </Link>
         </div>
       ) : (
-        <ul aria-label={messages.home.feedLabel} className="grid gap-4.5 md:grid-cols-2">
-          {posts.map((post) => (
+        <ul aria-label={messages.home.feedLabel} className="grid gap-4">
+          {posts.map((post, index) => (
             <li key={post.id} className="min-w-0">
-              <PostCard post={post} />
+              <PostCard post={post} index={index} />
             </li>
           ))}
         </ul>

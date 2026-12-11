@@ -25,7 +25,7 @@ export default async function PublicLayout({
       ? { canWrite: account.user.role === "AUTHOR" || account.user.role === "ADMIN" }
       : null;
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="notebook-scope flex min-h-svh flex-col">
       <SiteHeader
         categories={categories}
         mobileAccount={resolvedMobileAccount}
@@ -36,9 +36,9 @@ export default async function PublicLayout({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto min-h-96 w-full max-w-5xl flex-1 px-4 pt-6.5 pb-11 sm:px-6 sm:pt-13 sm:pb-14"
+        className="mx-auto w-full max-w-5xl flex-1 px-3 py-4 sm:px-6 sm:py-8"
       >
-        {children}
+        <div className="nb-sheet min-h-96 py-7 pe-5 ps-12 sm:py-10 sm:pe-8 sm:ps-16">{children}</div>
       </main>
       <SiteFooter />
     </div>

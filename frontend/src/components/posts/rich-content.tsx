@@ -14,7 +14,7 @@ function renderRuns(runs: InlineRun[]): ReactNode[] {
     let node: ReactNode = run.text;
     if (run.code)
       node = (
-        <code dir="ltr" className="rounded-sm bg-secondary px-1.5 py-0.5 text-sm">
+        <code dir="ltr" className="rounded-md bg-secondary px-1.5 py-0.5 text-sm text-foreground">
           {node}
         </code>
       );
@@ -36,7 +36,7 @@ function renderRuns(runs: InlineRun[]): ReactNode[] {
 }
 
 const headingClass = {
-  2: "pt-4 text-xl font-extrabold leading-tight text-foreground",
+  2: "nb-underline nb-underline-done w-fit pt-4 text-xl font-extrabold leading-tight text-foreground",
   3: "pt-2 text-lg font-extrabold leading-tight text-foreground",
   4: "text-base font-extrabold leading-tight text-foreground",
 } as const;
@@ -63,7 +63,7 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
       <blockquote
         key={index}
         dir={block.dir}
-        className="space-y-2 border-s-3 border-brand py-1 ps-4.5 font-medium text-foreground"
+        className="nb-sticky space-y-2 rounded-[12px] border-s-4 border-brand py-3 ps-4.5 pe-4 font-medium"
       >
         {block.blocks.map(renderBlock)}
       </blockquote>
@@ -94,7 +94,7 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
         dir={block.dir ?? "ltr"}
         tabIndex={0}
         aria-label={messages.article.codeBlock}
-        className="overflow-x-auto rounded-xl border border-border bg-muted p-4 px-4.5 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className="overflow-x-auto rounded-[12px] border border-border bg-[var(--nb-page)] p-4 px-4.5 text-sm leading-7 text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         <code>{block.text}</code>
       </pre>
@@ -105,7 +105,7 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
       return (
         <figure
           key={index}
-          className="space-y-1 rounded-surface border border-dashed border-border p-6 text-center text-sm"
+          className="space-y-1 rounded-[12px] border border-dashed border-border bg-secondary/50 p-6 text-center text-sm"
         >
           <p className="font-medium">{block.alt}</p>
           <p className="text-muted-foreground">{messages.article.imageUnavailable}</p>
@@ -113,20 +113,32 @@ function renderBlock(block: RichBlock, index: number): ReactNode {
       );
     return (
       <figure key={index} className="space-y-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={block.media.url}
-          alt={block.alt}
-          width={block.media.width ?? undefined}
-          height={block.media.height ?? undefined}
-          loading="lazy"
-          className="h-auto w-full rounded-surface border border-border object-cover"
+        <span
+          className="relative block overflow-hidden rounded-[12px] border border-border bg-secondary"
           style={
             block.media.width && block.media.height
               ? { aspectRatio: `${block.media.width} / ${block.media.height}` }
               : undefined
           }
-        />
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={block.media.url}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={block.media.url}
+            alt={block.alt}
+            width={block.media.width ?? undefined}
+            height={block.media.height ?? undefined}
+            loading="lazy"
+            className="relative h-full w-full object-contain"
+          />
+        </span>
         {block.title && (
           <figcaption className="text-sm text-muted-foreground">{block.title}</figcaption>
         )}

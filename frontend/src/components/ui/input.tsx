@@ -19,7 +19,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
  */
 export function Input({ className, type, startAddon, endAddon, error, id, dir, fieldSize = "md", ...props }: InputProps) {
   const grouped = Boolean(startAddon || endAddon);
-  const height = fieldSize === "lg" ? "h-12.5" : "h-11.5";
+  const height = fieldSize === "lg" ? "h-11" : "h-11";
   const input = (
     <input
       id={id}

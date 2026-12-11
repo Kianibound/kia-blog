@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function About() {
   return (
-    <div className="grid gap-8.5 lg:grid-cols-5">
-      <div className="space-y-6 lg:col-span-3">
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div className="space-y-6">
         <div className="space-y-4">
           <h1 className="text-3xl leading-tight font-black">{messages.about.title}</h1>
           <p className="text-muted-foreground">{messages.about.introduction}</p>
@@ -21,9 +21,9 @@ export default function About() {
           <p>{messages.about.third}</p>
         </div>
       </div>
-      <Card soft className="space-y-4 p-5.5 lg:col-span-2">
+      <Card soft className="nb-sticky nb-sticky-note space-y-4 border-0 p-6">
         <h2 id="about-purpose" className="text-lg leading-tight font-extrabold">{messages.about.purposeTitle}</h2>
-        <p className="text-sm leading-8 text-muted-foreground">{messages.about.invitation}</p>
+        <p className="text-sm leading-8">{messages.about.invitation}</p>
       </Card>
     </div>
   );

@@ -28,7 +28,7 @@ export function ProductionArticleComments({
   return (
     <section aria-labelledby="article-comments-title" className="mx-auto mt-11 max-w-3xl space-y-6 border-t border-border pt-6.5">
       <div className="space-y-2">
-        <h2 id="article-comments-title" className="text-xl leading-tight font-extrabold">
+        <h2 id="article-comments-title" className="nb-underline nb-underline-done w-fit text-xl leading-tight font-extrabold">
           {copy.article.title}
           {count !== null ? ` (${fa(String(count))})` : ""}
         </h2>
@@ -41,12 +41,12 @@ export function ProductionArticleComments({
         comments.comments.length ? (
           <ArticleCommentsList comments={comments.comments} />
         ) : (
-          <Card className="min-h-32 p-6">
+          <Card className="nb-sticky min-h-32 border-0 p-6">
             <p role="status">{copy.article.empty}</p>
           </Card>
         )
       ) : (
-        <Card role="alert" className="min-h-32 p-6">
+        <Card role="alert" className="nb-sticky min-h-32 border-0 p-6">
           <p>{copy.article.unavailable}</p>
         </Card>
       )}
@@ -54,12 +54,12 @@ export function ProductionArticleComments({
       {account.status === "authenticated" ? (
         <ProductionCommentForm postId={postId} csrfToken={account.account.csrfToken} />
       ) : account.status === "unauthenticated" ? (
-        <Card className="space-y-4 p-6">
+        <Card className="nb-sticky nb-sticky-note space-y-4 border-0 p-6">
           <p>{copy.article.signInPrompt}</p>
           <Link
             href={signIn}
             onClick={() => toast(copy.article.signInToast)}
-            className="inline-flex min-h-12 items-center justify-center rounded-control bg-brand px-6 font-semibold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center justify-center rounded-[12px] bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             {copy.article.signIn}
           </Link>

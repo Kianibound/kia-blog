@@ -23,7 +23,7 @@ export function ThemeToggle() {
       <Button
         variant="outline"
         size="md"
-        className="w-10.5 px-0 motion-reduce:transition-none"
+        className="w-11 px-0 motion-reduce:transition-none"
         disabled={!mounted}
         aria-label={label}
         onClick={() => {

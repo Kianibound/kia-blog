@@ -9,7 +9,7 @@ import {
 import { fa } from "@/lib/utils";
 
 const linkClass =
-  "flex min-h-10.5 items-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "nb-sticky flex min-h-11 items-center rounded-[12px] px-4 text-sm font-bold shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
 export function TaxonomyIndex({
   kind,

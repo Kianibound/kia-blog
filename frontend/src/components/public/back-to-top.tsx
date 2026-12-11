@@ -28,8 +28,8 @@ export function BackToTop() {
       size="icon"
       className={
         visible
-          ? "fixed bottom-4 end-4 z-40 min-h-11 min-w-11 motion-reduce:transition-none"
-          : "pointer-events-none fixed bottom-4 end-4 z-40 min-h-11 min-w-11 opacity-0 motion-reduce:transition-none"
+          ? "nb-sticky fixed bottom-4 end-4 z-40 min-h-11 min-w-11 border-0 shadow-lg motion-reduce:transition-none"
+          : "nb-sticky pointer-events-none fixed bottom-4 end-4 z-40 min-h-11 min-w-11 border-0 opacity-0 shadow-lg motion-reduce:transition-none"
       }
       aria-label={messages.public.backToTop}
       aria-hidden={!visible}

@@ -99,28 +99,43 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
   return (
     <>
     <article className="mx-auto max-w-3xl" aria-labelledby="article-title">
-      <Link href="/" className="inline-flex min-h-11 items-center rounded-md px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{messages.article.backToFeed}</Link>
+      <Link href="/" className="nb-title-link inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{messages.article.backToFeed}</Link>
       <div className="mt-6 space-y-6">
         {post.coverImage && (
           // Covers are normalized server-side; only image URLs from the API payload are used.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={coverHeroUrl(post.coverImage.src)}
-            alt={post.coverImage.alt}
-            width={post.coverImage.width ?? 640}
-            height={post.coverImage.height ?? 360}
-            className={`${post.coverImage.width && post.coverImage.height ? "" : "aspect-video"} w-full rounded-surface object-cover`}
-            style={
-              post.coverImage.width && post.coverImage.height
-                ? { aspectRatio: `${post.coverImage.width} / ${post.coverImage.height}` }
-                : undefined
-            }
-          />
+          // Whole image contained on a soft blurred backdrop, never centre-cropped.
+          <div
+            className="relative w-full overflow-hidden rounded-[12px] border border-border bg-secondary"
+            style={{
+              aspectRatio:
+                post.coverImage.width && post.coverImage.height
+                  ? `${post.coverImage.width} / ${post.coverImage.height}`
+                  : "16 / 9",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={coverHeroUrl(post.coverImage.src)}
+              alt=""
+              aria-hidden="true"
+              width={post.coverImage.width ?? 640}
+              height={post.coverImage.height ?? 360}
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={coverHeroUrl(post.coverImage.src)}
+              alt={post.coverImage.alt}
+              width={post.coverImage.width ?? 640}
+              height={post.coverImage.height ?? 360}
+              className="relative h-full w-full object-contain"
+            />
+          </div>
         )}
         <header className="space-y-4">
           {post.categories.length > 0 && (
             <ul aria-label={messages.home.categoriesLabel} className="flex flex-wrap gap-2">
-              {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category">{fa(category.name)}</Badge></li>)}
+              {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category" className="nb-category nb-sticky -rotate-1 shadow-sm">{fa(category.name)}</Badge></li>)}
             </ul>
           )}
           <div className="flex items-start justify-between gap-4">
@@ -135,7 +150,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
             {canEdit && (
               <Link
                 href={`/dashboard/posts/${encodeURIComponent(post.id)}/edit`}
-                className="ms-auto inline-flex min-h-11 items-center rounded-control border border-border bg-card px-4 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className="ms-auto inline-flex min-h-11 items-center rounded-[12px] border border-border bg-[var(--nb-card)] px-4 text-sm font-semibold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
                 ویرایش مقاله
               </Link>
@@ -143,7 +158,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
           </div>
           {post.tags.length > 0 && (
             <ul aria-label={messages.article.tags} className="flex flex-wrap gap-2">
-              {post.tags.map((tag) => <li key={tag.id} className="max-w-full wrap-anywhere"><span className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap">{fa(tag.name)}</span></li>)}
+              {post.tags.map((tag) => <li key={tag.id} className="max-w-full wrap-anywhere"><span className="nb-sticky inline-flex min-h-8 items-center rounded-full px-3 py-0.5 text-xs font-bold whitespace-nowrap shadow-sm">{fa(tag.name)}</span></li>)}
             </ul>
           )}
         </header>

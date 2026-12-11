@@ -10,9 +10,9 @@ export function RelatedArticles({ posts }: { posts: PostSummary[] }) {
       <h2 id="related-articles-title" className="text-xl leading-tight font-extrabold">
         {copy.articleDetail.relatedTitle}
       </h2>
-      <div className="grid gap-6 sm:grid-cols-2">
-        {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {posts.map((post, index) => (
+          <PostCard key={post.id} post={post} index={index} />
         ))}
       </div>
     </section>

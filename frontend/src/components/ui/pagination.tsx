@@ -27,19 +27,19 @@ export function Pagination({
   href: (page: number) => string;
 }) {
   const linkClass =
-    "inline-flex min-h-10.5 items-center justify-center gap-2 rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[12px] border border-border bg-[var(--nb-card)] px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
   return (
     <nav aria-label={messages.home.pagination} className="space-y-4">
       <div className="flex flex-wrap items-center justify-center gap-2">
         {page > 1 && (
           <Link href={href(page - 1)} className={linkClass}>
-            <ArrowRight aria-hidden="true" className="size-4" strokeWidth={2} />
+            <ArrowRight aria-hidden="true" className="size-[18px]" strokeWidth={2} />
             {messages.home.previousPage}
           </Link>
         )}
         {pageNumbers(page, totalPages).map((item, index) =>
           item === "…" ? (
-            <span key={`gap-${index}`} aria-hidden="true" className="inline-flex min-h-10.5 items-center px-2 text-sm text-muted-foreground">
+            <span key={`gap-${index}`} aria-hidden="true" className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground">
               …
             </span>
           ) : (
@@ -50,7 +50,7 @@ export function Pagination({
               aria-current={item === page ? "page" : undefined}
               className={
                 item === page
-                  ? "inline-flex min-h-10.5 min-w-10.5 items-center justify-center rounded-control bg-brand px-3 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                  ? "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[12px] bg-brand px-3 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                   : linkClass
               }
             >
@@ -61,7 +61,7 @@ export function Pagination({
         {page < totalPages && (
           <Link href={href(page + 1)} className={linkClass}>
             {messages.home.nextPage}
-            <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={2} />
+            <ArrowLeft aria-hidden="true" className="size-[18px]" strokeWidth={2} />
           </Link>
         )}
       </div>

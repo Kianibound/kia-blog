@@ -58,7 +58,7 @@ export default async function CategoryPage({
       <div className="space-y-3">
         <Link
           href="/categories"
-          className="inline-flex min-h-10.5 items-center rounded-control px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 items-center rounded-[12px] px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {messages.discovery.backToCategories}
         </Link>

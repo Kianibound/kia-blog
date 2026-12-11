@@ -30,7 +30,7 @@ export async function PublishedFeed({ query }: { query: PostsQuery }) {
   const { data: posts, meta } = feed;
   const outOfRange = posts.length === 0 && meta.page > meta.totalPages && meta.total > 0;
   const hasCriteria = Boolean(query.search || query.category || query.tag);
-  const pageLinkClass = "inline-flex min-h-10.5 items-center justify-center gap-2 rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  const pageLinkClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
   const [featured, ...rest] = hasCriteria || meta.page > 1 ? [] : posts;
   const gridPosts = featured ? rest : posts;
 
@@ -44,9 +44,9 @@ export async function PublishedFeed({ query }: { query: PostsQuery }) {
       {featured && (
         <PostCard post={featured} featured />
       )}
-      <ul aria-label={messages.home.feedLabel} className="grid gap-4.5 md:grid-cols-2">
-        {gridPosts.map((post) => (
-          <li key={post.id} className="min-w-0"><PostCard post={post} /></li>
+      <ul aria-label={messages.home.feedLabel} className="grid gap-4">
+        {gridPosts.map((post, index) => (
+          <li key={post.id} className="min-w-0"><PostCard post={post} index={index} /></li>
         ))}
       </ul>
       {meta.total === 0 && (

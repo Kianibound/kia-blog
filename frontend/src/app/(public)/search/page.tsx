@@ -9,6 +9,7 @@ import { Field, Input } from "@/components/ui/input";
 import { messages } from "@/i18n/messages/fa";
 import { normalizeSearchState, pagedHref } from "@/lib/discovery";
 import type { PostsSearchParams } from "@/lib/posts-query";
+import { SortDropdown } from "@/components/posts/sort-dropdown";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +39,6 @@ export default async function SearchPage({
 }) {
   const state = normalizeSearchState(await searchParams);
   const href = pagedHref("/search", state);
-  const selectClass =
-    "h-12.5 w-full rounded-field border border-input bg-field px-3 text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
 
   return (
     <div className="space-y-10">
@@ -67,20 +66,12 @@ export default async function SearchPage({
             name="q"
             defaultValue={state.q ?? ""}
             fieldSize="lg"
-            startAddon={<Search aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" strokeWidth={2} />}
+            startAddon={<Search aria-hidden="true" className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={2} />}
             className="motion-reduce:transition-none"
           />
         </Field>
         <Field label={messages.search.sort} htmlFor="discovery-sort">
-          <select
-            id="discovery-sort"
-            name="sort"
-            defaultValue={state.sort}
-            className={selectClass}
-          >
-            <option value="newest">{messages.search.newest}</option>
-            <option value="oldest">{messages.search.oldest}</option>
-          </select>
+          <SortDropdown id="discovery-sort" value={state.sort} />
         </Field>
         <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
           <Button type="submit" size="md" className="motion-reduce:transition-none">
@@ -89,7 +80,7 @@ export default async function SearchPage({
           {state.q && (
             <Link
               href="/search"
-              className="inline-flex min-h-10.5 items-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              className="inline-flex min-h-11 items-center rounded-[12px] border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
               {messages.search.clear}
             </Link>

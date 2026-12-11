@@ -82,13 +82,13 @@ export function ProductionBookmarkButton({
         <Button
           size="md"
           variant="outline"
-          className="motion-reduce:transition-none"
+          className={saved ? "nb-bookmark-saved motion-reduce:transition-none" : "text-muted-foreground hover:text-[var(--ribbon)] motion-reduce:transition-none"}
           aria-label={saved ? copy.unsave : copy.save}
           aria-pressed={saved}
           disabled={blocked}
           onClick={() => void toggle()}
         >
-          <Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} />
+          <span key={String(saved)} className="nb-ribbon inline-flex"><Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} /></span>
           {saved ? savedLabel : saveLabel}
         </Button>
         <p

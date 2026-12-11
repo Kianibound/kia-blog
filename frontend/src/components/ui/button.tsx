@@ -19,9 +19,9 @@ const variants: Record<Variant, string> = {
 
 const sizes: Record<Size, string> = {
   sm: "h-9 px-3.5 text-sm gap-1.5",
-  md: "h-10.5 px-4.5 text-sm gap-2",
+  md: "h-11 px-4.5 text-sm gap-2",
   lg: "h-12 px-6 text-base gap-2.5",
-  icon: "size-10.5",
+  icon: "size-11",
   tool: "h-9.5 min-w-10 px-2.5 text-sm gap-1.5",
 };
 
@@ -36,10 +36,10 @@ export function Button({ className, variant = "default", size = "md", type = "bu
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-control font-bold transition-all duration-(--motion) ease-motion",
+        "inline-flex items-center justify-center whitespace-nowrap rounded-[12px] font-bold transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-out active:duration-75 motion-reduce:transition-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-50 active:[transform:var(--press)]",
-        "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+        "[&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
         variants[variant],
         sizes[size],
         className,

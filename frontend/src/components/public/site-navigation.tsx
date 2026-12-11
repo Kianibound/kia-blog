@@ -28,13 +28,13 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
   const triggerId = useId();
 
   const desktopLinkClass = (href: string) => cn(
-    "inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+    "inline-flex min-h-11 items-center rounded-[12px] px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
     pathname === href
       ? "font-bold text-foreground"
       : "text-secondary-foreground hover:bg-secondary",
   );
   const mobileLinkClass = (href: string) => cn(
-    "flex min-h-11 items-center rounded-lg px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+    "flex min-h-11 items-center rounded-[12px] px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
     pathname === href
       ? "font-bold text-foreground"
       : "text-foreground hover:bg-secondary",
@@ -137,7 +137,7 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
                 <Link
                   key={category.id}
                   href={categoryHref(category.slug)}
-                  className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                  className="nb-sticky inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-bold shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
                   {fa(category.name)}
                 </Link>
