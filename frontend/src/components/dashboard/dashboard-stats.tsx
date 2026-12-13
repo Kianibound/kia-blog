@@ -3,6 +3,7 @@ import { PenLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
 import { cn, fa } from "@/lib/utils";
+import { displayName } from "@/lib/display-name";
 
 export type DashboardStat = { label: string; value: number };
 
@@ -33,8 +34,8 @@ export type ProfileCardUser = {
 };
 
 export function UserProfileCard({ user }: { user: ProfileCardUser }) {
-  const displayName = user.name?.trim() || user.username;
-  const initial = Array.from(displayName)[0] ?? "";
+  const shownName = displayName(user.name, user.email, user.username);
+  const initial = Array.from(shownName)[0] ?? "";
   return (
     <div className="db-stat db-stat-2 db-profile flex flex-wrap items-center gap-4">
       {user.avatarUrl ? (
@@ -57,7 +58,7 @@ export function UserProfileCard({ user }: { user: ProfileCardUser }) {
       )}
       <div className="min-w-0 flex-1 space-y-1">
         <h2 className="text-lg leading-tight font-extrabold wrap-anywhere">
-          {fa(displayName)}
+          {fa(shownName)}
         </h2>
         <p dir="ltr" className="text-start wrap-anywhere">
           <bdi>{user.email}</bdi>

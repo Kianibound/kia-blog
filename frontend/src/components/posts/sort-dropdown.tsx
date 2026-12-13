@@ -29,7 +29,8 @@ export function SortDropdown({
   ];
   const [open, setOpen] = useState(false);
   const [internal, setInternal] = useState<SortValue>(value);
-  useEffect(() => setInternal(value), [value]);
+  const [prevValue, setPrevValue] = useState<SortValue>(value);
+  if (value !== prevValue) { setPrevValue(value); setInternal(value); }
   const current = internal;
   const [active, setActive] = useState(() =>
     Math.max(0, options.findIndex((option) => option.value === current)),

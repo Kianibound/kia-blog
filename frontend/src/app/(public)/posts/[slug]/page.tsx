@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProductionArticleComments } from "@/components/comments/production-article-comments";
-import { ProductionBookmarkButton } from "@/components/posts/production-bookmark-button";
+import { ProductionBookmarkButton, ProductionBookmarkGuestLink } from "@/components/posts/production-bookmark-button";
 import { AuthorAvatar, AuthorBox } from "@/components/posts/author-box";
 import { BackToTop } from "@/components/public/back-to-top";
 import { RelatedArticles } from "@/components/posts/related-articles";
@@ -205,6 +205,9 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
                 exact behaviour/states/messages are the button's own. */}
             <div className="ms-auto flex flex-wrap items-center gap-2">
               {bookmark}
+              {!bookmark && account.status === "unauthenticated" && (
+                <ProductionBookmarkGuestLink href={`/login?next=${encodeURIComponent(`/posts/${encodeURIComponent(post.slug)}`)}`} />
+              )}
               {saved !== null && account.status === "authenticated" && (
                 <ProductionBookmarkButton
                   postId={post.id}
@@ -224,11 +227,6 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
               </Link>
             )}
           </div>
-          {post.tags.length > 0 && (
-            <ul aria-label={messages.article.tags} className="flex flex-wrap gap-2">
-              {post.tags.map((tag) => <li key={tag.id} className="max-w-full wrap-anywhere"><span className="nb-sticky inline-flex min-h-8 items-center rounded-full px-3 py-0.5 text-xs font-bold whitespace-nowrap shadow-sm">{fa(tag.name)}</span></li>)}
-            </ul>
-          )}
         </header>
         <section aria-label={messages.article.content} className="pt-2">
           {post.contentDocument ? (
@@ -247,6 +245,11 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
           </p>
         )}
         <AuthorBox authorName={post.authorName} authorUsername={post.authorUsername} authorAvatarUrl={post.authorAvatarUrl} />
+        {post.tags.length > 0 && (
+          <ul aria-label={messages.article.tags} className="flex flex-wrap gap-2">
+            {post.tags.map((tag) => <li key={tag.id} className="max-w-full wrap-anywhere"><span className="nb-sticky inline-flex min-h-8 items-center rounded-full px-3 py-0.5 text-xs font-bold whitespace-nowrap shadow-sm">{fa(tag.name)}</span></li>)}
+          </ul>
+        )}
       </div>
     </article>
     <ProductionArticleComments

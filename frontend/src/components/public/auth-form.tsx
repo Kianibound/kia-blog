@@ -274,13 +274,13 @@ export function AuthForm({
 
         <div className="flex flex-col gap-2.5">
           <Link
-            href="/auth/google"
+            href={next && next !== "/" ? `/auth/google?next=${encodeURIComponent(next)}` : "/auth/google"}
             className="inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             {oauthMessages.providers.google}
           </Link>
           <Link
-            href="/auth/github"
+            href={next && next !== "/" ? `/auth/github?next=${encodeURIComponent(next)}` : "/auth/github"}
             className="inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             {oauthMessages.providers.github}
@@ -299,7 +299,7 @@ export function AuthForm({
         <p className="text-center text-sm text-muted-foreground">
           {registration ? "قبلاً حساب ساختی؟ " : "هنوز حساب نداری؟ "}
           <Link
-            href={registration ? "/login" : "/register"}
+            href={next && next !== "/" ? `${registration ? "/login" : "/register"}?next=${encodeURIComponent(next)}` : registration ? "/login" : "/register"}
             className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
           >
             {registration ? "وارد شو" : "ثبت‌نام کن"}

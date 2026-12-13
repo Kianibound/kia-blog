@@ -1,5 +1,6 @@
 "use client";
 
+import { displayUsername } from "@/lib/display-name";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Trash2, UserRound } from "lucide-react";
@@ -239,7 +240,7 @@ export function ProductionAvatarEditor({
         <div className="min-w-0 space-y-2">
           <p className="text-lg leading-tight font-extrabold wrap-anywhere">{profile.name}</p>
           <p className="text-sm text-muted-foreground">
-            {copy.usernameLabel}: <bdi dir="ltr">{profile.username}</bdi>
+            {copy.usernameLabel}: <bdi dir="ltr">{displayUsername(profile.email, profile.username)}</bdi>
           </p>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {copy.roleLabel}:

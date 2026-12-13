@@ -3,9 +3,12 @@ import { redirect } from "next/navigation";
 import { loginErrorPath } from "@/lib/oauth/flow";
 import {
   clearedOAuthFlowCookie,
+  clearedOAuthNextCookie,
   completeOAuth,
   oauthFlowCookieName,
+  oauthNextCookieName,
 } from "@/lib/oauth/server";
+import { safeRedirectPath } from "@/lib/session/csrf";
 import { createBrowserSession, clearBrowserSession } from "@/lib/session/server";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +18,9 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const jar = await cookies();
   const flowId = jar.get(oauthFlowCookieName())?.value;
+  const next = safeRedirectPath(jar.get(oauthNextCookieName())?.value, "/dashboard");
   jar.set(clearedOAuthFlowCookie());
+  jar.set(clearedOAuthNextCookie());
 
   const result = await completeOAuth("google", {
     flowId,
@@ -29,6 +34,7 @@ export async function GET(request: Request) {
     redirect(loginErrorPath(result.reason));
   }
   await createBrowserSession(result.tokens);
-  // No caller-supplied target: the landing page is fixed, so no open redirect.
-  redirect("/dashboard");
+  // Return target came from our own httpOnly cookie and was validated
+  // with safeRedirectPath, so no open redirect.
+  redirect(next);
 }

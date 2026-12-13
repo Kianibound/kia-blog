@@ -8,8 +8,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { publicationMessages as copy } from "@/i18n/messages/publication.fa";
 import { dashboardMessages as dashboardCopy } from "@/i18n/messages/dashboard.fa";
-import { authorPostsMessages } from "@/i18n/messages/author-posts.fa";
-import { formatPublicationDate } from "@/lib/publication-date";
 import { publicationFailureMessage } from "@/lib/article-write";
 import type { ArticleRecord, ArticleSaveResult } from "@/lib/article-form-contract";
 
@@ -79,13 +77,10 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
       {saveControl}
       <Button size="md" className="min-h-11 w-full sm:w-auto" disabled={Boolean(disabled)} aria-haspopup="dialog" aria-expanded={confirming} onClick={event => { trigger.current = event.currentTarget; setFeedback("idle"); setConfirming(true); }}>{publishing ? copy.publish : copy.unpublish}</Button>
     </div>
-    <section aria-label={messages.title} className="min-h-48 space-y-4 rounded-field border border-border bg-muted p-5 sm:p-6" aria-busy={feedback === "pending"}>
-    <h2 className="text-lg font-extrabold leading-tight">{messages.title}</h2>
-    {article && <p>{authorPostsMessages.states[article.status]}{article.publishedAt && <> · <time dateTime={article.publishedAt}>{formatPublicationDate(article.publishedAt)}</time></>}</p>}
-    <p>{action ? (production ? copy.productionHelp : copy.preview) : copy.unavailable}</p>
-    {!article ? <p>{messages.saveFirst}</p> : <>
-      {dirty && <p>{copy.dirty}</p>}
-      {categoryMissing && <p>{messages.category}</p>}
+    {article?.status === "PUBLISHED" && readingHref && <p><Link prefetch={false} href={readingHref(article.slug)} className="inline-flex min-h-11 items-center gap-2 rounded-control px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"><Eye aria-hidden="true" className="size-[18px]" strokeWidth={2} />{messages.read}</Link></p>}
+    {!article ? <p className="text-sm text-muted-foreground">{messages.saveFirst}</p> : <>
+      {dirty && <p className="text-sm text-muted-foreground">{copy.dirty}</p>}
+      {categoryMissing && <p className="text-sm text-muted-foreground">{messages.category}</p>}
     </>}
     <Dialog open={confirming} onOpenChange={open => { if (!open && feedback !== "pending") cancel(); }} title={messages.confirmTitle} description={publishing ? messages.publishHelp : messages.unpublishHelp} dismissible={feedback !== "pending"}
       footer={<><Button data-autofocus="" size="md" variant={publishing ? "default" : "destructive"} style={publishing ? undefined : { backgroundColor: "var(--ribbon)" }} loading={feedback === "pending"} disabled={Boolean(disabled)} onClick={confirm}>{publishing ? messages.confirmPublish : messages.confirmUnpublish}</Button><Button size="md" variant="outline" disabled={feedback === "pending"} onClick={cancel}>{copy.cancel}</Button></>}>
@@ -94,6 +89,5 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
     </Dialog>
     {!confirming && (feedback === "failed" || feedback === "uncertain") && <p role="alert">{feedback === "failed" ? failureMessage || messages.failed : messages.uncertain}</p>}
     {!confirming && (feedback === "published" || feedback === "drafted") && <p role="status">{messages[feedback]}</p>}
-    {article?.status === "PUBLISHED" && readingHref && <Link prefetch={false} href={readingHref(article.slug)} className="inline-flex min-h-11 items-center gap-2 rounded-control px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"><Eye aria-hidden="true" className="size-[18px]" strokeWidth={2} />{messages.read}</Link>}
-  </section></>;
+  </>;
 }

@@ -35,7 +35,7 @@ export async function PreviewReading({ slug }: { slug?: string }) {
     <p>{copy.readingHelp}</p>
     <Link prefetch={false} href="/preview/posts" className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring">{copy.back}</Link>
     {posts.length === 0 && <p>{copy.readingEmpty}</p>}
-    {posts.map(post => slug === undefined ? <PostCard key={post.id} post={{ ...post, authorName: "", categories: [] }} href={`/preview/posts/${encodeURIComponent(post.slug)}`} /> : <article key={post.id} className="space-y-4"><Card className="space-y-4 p-6">
+    {posts.map(post => slug === undefined ? <PostCard key={post.id} post={{ ...post, authorName: "", authorAvatarUrl: null, categories: [] }} href={`/preview/posts/${encodeURIComponent(post.slug)}`} /> : <article key={post.id} className="space-y-4"><Card className="space-y-4 p-6">
       <h2 className="text-2xl font-semibold leading-tight wrap-anywhere">{slug === undefined ? <Link prefetch={false} href={`/preview/posts/${encodeURIComponent(post.slug)}`} className="inline-flex min-h-12 items-center underline">{fa(post.title)}</Link> : fa(post.title)}</h2>
       {post.publishedAt && <time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time>}
       {slug !== undefined && (post.previewDocument ? <RichDocument id={`reading-${post.id}`} label={articleFormMessages.content} document={post.previewDocument.document} /> : <div className="whitespace-pre-wrap wrap-anywhere" style={{ unicodeBidi: "plaintext" }}>{post.content}</div>)}

@@ -40,6 +40,7 @@ export async function generateMetadata({
  * is React-cached, so both readers share one read.
  */
 async function HeroCategories() {
+  const taxonomy = await getEditorTaxonomy();
   if (!taxonomy || taxonomy.categories.length === 0) return null;
   return (
     <nav aria-label={messages.public.categories} className="md:pt-2">
@@ -66,9 +67,9 @@ async function HeroCategories() {
 }
 
 async function HomeActiveFilters({ query }: { query: PostsQuery }) {
-  return <Suspense fallback={null}>
-          <HomeActiveFilters query={query} />
-        </Suspense>;
+  if (!query.category && !query.tag) return null;
+  const taxonomy = await getEditorTaxonomy();
+  return <ActiveFilters query={query} taxonomy={taxonomy} />;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<PostsSearchParams> }) {

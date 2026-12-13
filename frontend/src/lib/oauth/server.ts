@@ -89,3 +89,27 @@ export function clearedOAuthFlowCookie(): OAuthCookie {
 export function oauthFlowCookieName(): string {
   return flowCookieName(loadCookiePolicy().secureCookies);
 }
+
+/** Post-login return target for OAuth, kept server-side in an httpOnly
+ * cookie (never trusted from the callback query). Validated by callers
+ * with safeRedirectPath before setting and before redirecting. */
+export function oauthNextCookie(next: string): OAuthCookie {
+  const { secureCookies } = loadCookiePolicy();
+  return {
+    name: secureCookies ? "__Host-kia_oauth_next" : "kia_oauth_next",
+    value: next,
+    httpOnly: true,
+    secure: secureCookies,
+    sameSite: "lax",
+    path: "/",
+    maxAge: FLOW_TTL_SECONDS,
+  };
+}
+
+export function clearedOAuthNextCookie(): OAuthCookie {
+  return { ...oauthNextCookie(""), maxAge: 0 };
+}
+
+export function oauthNextCookieName(): string {
+  return loadCookiePolicy().secureCookies ? "__Host-kia_oauth_next" : "kia_oauth_next";
+}

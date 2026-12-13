@@ -3,6 +3,7 @@ import type {
   DashboardIdentity,
   DashboardRole,
 } from "@/components/dashboard/types";
+import { displayUsername } from "../display-name.ts";
 import type { AuthenticatedUser } from "@/lib/auth/nest-auth";
 import { dashboardMessages as copy } from "../../i18n/messages/dashboard.fa.ts";
 import { authorsMessages } from "../../i18n/messages/authors.fa.ts";
@@ -165,5 +166,5 @@ export function dashboardLoginHref(section: readonly string[]): string {
 }
 
 export function toDashboardIdentity(user: AuthenticatedUser): DashboardIdentity {
-  return { name: user.name, username: user.username, avatarUrl: user.avatarUrl, role: user.role };
+  return { name: user.name, username: displayUsername(user.email, user.username), avatarUrl: user.avatarUrl, role: user.role };
 }

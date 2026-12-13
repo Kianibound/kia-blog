@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { Bookmark } from "lucide-react";
 import { setBookmarkAction } from "@/app/bookmark-actions";
 import { Button } from "@/components/ui/button";
@@ -117,11 +118,10 @@ export function ProductionBookmarkButton({
             onClick={handleClick}
           >
             <span
-              key={String(saved)}
               aria-hidden="true"
-              className={`nb-ribbon nb-bookmark-tab${saved ? " nb-bookmark-tab-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
+              className={`nb-bookmark-ribbon${saved ? " nb-bookmark-ribbon-saved" : ""}`}
             />
-            <span aria-hidden="true" className="nb-bookmark-tape" />
+            <span aria-hidden="true" className={`nb-bookmark-tab${saved ? " nb-bookmark-tab-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`} />
             <Bookmark
               aria-hidden="true"
               className={`nb-bookmark-glyph${saved ? " nb-bookmark-glyph-saved" : ""}`}
@@ -208,5 +208,22 @@ export function ProductionBookmarkButton({
         )}
       </Dialog>
     </div>
+  );
+}
+
+/** Guest variant: same icon-only ribbon button, but a link to login that
+ * returns to this article afterwards (next param preserved end to end). */
+export function ProductionBookmarkGuestLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="nb-bookmark-btn focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      aria-label={saveTip}
+      onClick={() => toast("برای ذخیره‌ی مقاله اول وارد شو.")}
+    >
+      <span aria-hidden="true" className="nb-bookmark-tab" />
+      <Bookmark aria-hidden="true" className="nb-bookmark-glyph" fill="none" strokeWidth={2} />
+      <span aria-hidden="true" className="nb-bookmark-tip">{saveTip}</span>
+    </Link>
   );
 }

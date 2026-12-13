@@ -10,6 +10,7 @@ import {
 import { loginWithNest, registerWithNest } from "@/lib/auth/nest-auth";
 import { loadAuthCsrfSecret } from "@/lib/auth/csrf-token";
 import { executeLogin, executeRegister } from "@/lib/auth/action-flow";
+import { safeRedirectPath } from "@/lib/session/csrf";
 import {
   authFailureMessage,
   type AuthFormState,
@@ -87,7 +88,8 @@ export async function registerAction(
   }
 
   if (result.status === "error") return result;
-  redirect("/login?registered=1");
+  const next = safeRedirectPath(formData.get("next"), "/");
+  redirect(next === "/" ? "/login?registered=1" : `/login?registered=1&next=${encodeURIComponent(next)}`);
 }
 
 export async function logoutAction(formData: FormData): Promise<void> {

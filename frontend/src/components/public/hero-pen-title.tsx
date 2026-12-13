@@ -38,8 +38,9 @@ export function HeroPenTitle({ line1, line2 }: { line1: string; line2: string })
   }, []);
 
   useEffect(() => {
-    play();
+    const start = requestAnimationFrame(() => play());
     return () => {
+      cancelAnimationFrame(start);
       if (frame.current !== null) cancelAnimationFrame(frame.current);
     };
   }, [play]);

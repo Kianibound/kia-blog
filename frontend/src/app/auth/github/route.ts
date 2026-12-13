@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { loginErrorPath } from "@/lib/oauth/flow";
-import { beginOAuth, oauthFlowCookie } from "@/lib/oauth/server";
+import { beginOAuth, oauthFlowCookie, oauthNextCookie } from "@/lib/oauth/server";
+import { safeRedirectPath } from "@/lib/session/csrf";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,9 @@ export async function GET(request: Request) {
     return NextResponse.redirect(
       new URL(loginErrorPath(result.reason), request.url),
     );
-  (await cookies()).set(oauthFlowCookie(result.flowId));
+  const jar = await cookies();
+  jar.set(oauthFlowCookie(result.flowId));
+  const next = safeRedirectPath(new URL(request.url).searchParams.get("next"), "/");
+  if (next !== "/") jar.set(oauthNextCookie(next));
   return NextResponse.redirect(result.authorizationUrl);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -92,14 +92,9 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
   const [pendingImport, setPendingImport] = useState<MarkdownImportResult | null>(null);
   const [removeImageOpen, setRemoveImageOpen] = useState(false);
   const [importFileKey, setImportFileKey] = useState(0);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>();
+  const imagePreviewUrl = useMemo(() => (imageFile ? URL.createObjectURL(imageFile) : undefined), [imageFile]);
   useEffect(() => () => { imageRequest.current?.abort(); }, []);
-  useEffect(() => {
-    if (!imageFile) { setImagePreviewUrl(undefined); return; }
-    const url = URL.createObjectURL(imageFile);
-    setImagePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
+  useEffect(() => () => { if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl); }, [imagePreviewUrl]);
   const editor = useEditor({
     extensions, content: initialDocument, immediatelyRender: false, shouldRerenderOnTransaction: false, textDirection: "rtl", editable: canEdit,
     editorProps: { attributes: { id, role: readOnly ? "document" : "textbox", "aria-label": label, ...(readOnly ? { tabindex: "0" } : { "aria-multiline": "true" }) } },

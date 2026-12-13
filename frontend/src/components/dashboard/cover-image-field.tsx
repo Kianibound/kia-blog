@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -29,14 +29,9 @@ export function CoverImageField({ value, disabled, uploadImage, onChange, onPend
   const [uploading, setUploading] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [inputKey, setInputKey] = useState(0);
-  const [previewUrl, setPreviewUrl] = useState<string>();
+  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : undefined), [file]);
   useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => {
-    if (!file) { setPreviewUrl(undefined); return; }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   function cancel() {
     request.current?.abort(); request.current = null;
