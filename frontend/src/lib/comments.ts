@@ -15,7 +15,10 @@ export async function loadArticleComments(
       new URL(`/posts/${encodeURIComponent(postId)}/comments`, loadApiBaseUrl()),
       {
         headers: { Accept: "application/json" },
-        cache: "no-store",
+        // Approved comments are public data: cache briefly so the
+        // article never waits on the ~1s backend hop for them. A newly
+        // approved comment appears within this window.
+        next: { revalidate: 60 },
         signal: AbortSignal.timeout(10_000),
       },
     );

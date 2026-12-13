@@ -5,7 +5,11 @@ import { TaxonomyIndex } from "@/components/posts/taxonomy-index";
 import { messages } from "@/i18n/messages/fa";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
 
-export const dynamic = "force-dynamic";
+// ISR: public data is cached (lib fetches revalidate 300s) and article/
+// taxonomy actions revalidatePath("/", "layout") on publish/edit, so
+// changes still appear immediately. Search/filter params render
+// dynamically on top of the cached data.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: messages.discovery.tagsTitle,

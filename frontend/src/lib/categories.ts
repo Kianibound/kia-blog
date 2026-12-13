@@ -31,7 +31,7 @@ async function fetchCategoryPostCount(origin: URL, slug: string): Promise<number
     url.searchParams.set("sort", "newest");
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
+      next: { revalidate: 300 },
       signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) return undefined;
@@ -57,7 +57,7 @@ export const getPublicCategories = cache(
     if (!origin) throw new Error("Missing API origin");
     const response = await fetch(new URL("/categories", origin), {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
+      next: { revalidate: 300 },
       signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) throw new Error("Categories unavailable");

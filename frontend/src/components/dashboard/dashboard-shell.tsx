@@ -7,6 +7,7 @@ import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
 import { dashboardDestinations } from "@/lib/dashboard/access";
 import { fa } from "@/lib/utils";
 import { DashboardNavigation } from "./dashboard-navigation";
+import { DashboardPrefetch } from "./dashboard-prefetch";
 import type { DashboardIdentity } from "./types";
 
 export function DashboardPageHeading({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
@@ -18,7 +19,17 @@ export function DashboardPageHeading({ title, description, actions }: { title: s
         </h1>
         {description && <p className="text-muted-foreground wrap-anywhere">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-4">{actions}</div>}
+      <div className="flex flex-wrap items-center gap-3">
+        {actions}
+        <Link
+          href="/"
+          prefetch={true}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <ArrowUpRight aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2} />
+          {copy.returnToSite}
+        </Link>
+      </div>
     </header>
   );
 }
@@ -74,8 +85,8 @@ function SidebarIdentity({ identity, pending }: { identity?: DashboardIdentity; 
 
 /**
  * Notebook dashboard shell: dotted page, one sheet frame with an
- * index-tab sidebar (identity, role navigation, theme / return /
- * sign-out footer) and a ruled main column. On narrow screens the
+ * index-tab sidebar (identity, role navigation, theme /
+ * sign-out footer; return-to-site sits in the top bar) and a ruled main column. On narrow screens the
  * sidebar collapses to wrapping tab chips above the main column
  * (see .db-* rules in globals.css). Presentation only: the caller
  * resolves identity, role and access before rendering.
@@ -90,23 +101,37 @@ export function DashboardShell({ title, description, actions, utilityActions, id
   children: ReactNode;
   pending?: boolean;
 }) {
+  const destinations = identity ? dashboardDestinations(identity.role) : [];
+  const destinationHrefs = destinations.map(({ href }) => href);
+  // Warm every tab plus home (instant «بازگشت به سایت»), the posts
+  // filter variants and the tags screen behind the taxonomy tab.
+  const prefetchHrefs = [
+    ...new Set([
+      "/",
+      "/dashboard",
+      ...destinationHrefs,
+      ...(destinationHrefs.includes("/dashboard/posts")
+        ? ["/dashboard/posts?status=PUBLISHED", "/dashboard/posts?status=DRAFT"]
+        : []),
+      ...(destinationHrefs.includes("/dashboard/categories")
+        ? ["/dashboard/tags"]
+        : []),
+    ]),
+  ];
   return (
     <div className="notebook-scope dashboard-scope">
+      <DashboardPrefetch hrefs={prefetchHrefs} />
       <a href="#dashboard-content" className="sr-only rounded-lg bg-background p-4 font-semibold focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:outline-2 focus:outline-ring">{copy.skipToContent}</a>
       <div className="db-frame">
         <aside className="db-sidebar">
           <div className="db-sidebar-inner">
             <SidebarIdentity identity={identity} pending={pending} />
             <DashboardNavigation
-              destinations={identity ? dashboardDestinations(identity.role) : []}
+              destinations={destinations}
               currentPath={currentPath}
               pending={pending}
             />
             <div className="db-sidebar-footer">
-              <Link href="/" className="flex min-h-11 items-center gap-2 rounded-lg px-3 font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                <ArrowUpRight aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2} />
-                {copy.returnToSite}
-              </Link>
               <div className="flex items-center gap-2">
                 <ThemeToggle />
                 {pending ? (

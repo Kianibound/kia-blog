@@ -7,6 +7,7 @@ import { coverCardUrl } from "@/lib/cloudinary";
 import { cn, fa } from "@/lib/utils";
 import { formatPublicationDate } from "@/lib/publication-date";
 import Link from "next/link";
+import { CardBookmarkButton } from "./production-bookmark-button";
 
 /**
  * Horizontal notebook card: fixed image frame with the whole image contained
@@ -19,17 +20,24 @@ export function PostCard({
   bookmark,
   featured = false,
   index = 0,
+  initialBookmarked,
+  hideBookmark = false,
 }: {
   post: PostSummary;
   href?: string;
+  /** Custom ribbon for the reserved slot (saved-articles confirm-remove).
+   *  Defaults to the shared-state card ribbon; never nested in the title link. */
   bookmark?: React.ReactNode;
   featured?: boolean;
   index?: number;
+  /** Paint the ribbon saved/unsaved before the shared bookmark state loads. */
+  initialBookmarked?: boolean;
+  hideBookmark?: boolean;
 }) {
   const categories = post.categories.length > 0 && (
     <ul
       aria-label={messages.home.categoriesLabel}
-      className="flex max-h-7 flex-wrap gap-1.5 overflow-hidden"
+      className="flex max-h-7 min-w-0 flex-1 flex-wrap gap-1.5 overflow-hidden"
     >
       {post.categories.map((category) => (
         <li key={category.id} className="max-w-full wrap-anywhere">
@@ -77,6 +85,7 @@ export function PostCard({
             width={800}
             height={450}
             loading="lazy"
+            decoding="async"
             className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -85,7 +94,9 @@ export function PostCard({
             alt={post.coverImage.alt}
             width={800}
             height={450}
-            loading="lazy"
+            loading={featured ? "eager" : "lazy"}
+            fetchPriority={featured ? "high" : "auto"}
+            decoding="async"
             className="relative h-full w-full object-contain"
           />
         </>
@@ -100,9 +111,24 @@ export function PostCard({
     </div>
   );
 
+  const ribbon = bookmark ?? (!hideBookmark && (
+    <CardBookmarkButton
+      postId={post.id}
+      slug={post.slug}
+      size={featured ? "featured" : "card"}
+      initialBookmarked={initialBookmarked}
+    />
+  ));
   const body = (
-    <div className={cn("flex min-w-0 flex-1 flex-col gap-2", featured ? "p-6 sm:p-7" : "p-4 sm:p-5")}>
-      {categories}
+    <div className={cn("flex min-w-0 flex-1 flex-col gap-2", featured ? "px-6 pb-6 pt-3 sm:px-7 sm:pb-7 sm:pt-4" : "px-4 pb-4 pt-2 sm:px-5 sm:pb-5 sm:pt-2.5")}>
+      <div className="flex min-h-11 items-center gap-3">
+        {categories || <div className="min-w-0 flex-1" />}
+        {ribbon && (
+          <div className={cn("shrink-0", featured ? "-ml-6 sm:-ml-7" : "-ml-4 sm:-ml-5")}>
+            {ribbon}
+          </div>
+        )}
+      </div>
       {featured ? (
         <h2
           id={`post-${post.id}`}
@@ -141,7 +167,6 @@ export function PostCard({
           featured ? "flex-col sm:flex-row" : "h-40 flex-row sm:h-44",
         )}
       >
-        {bookmark && <div className="absolute end-3 top-3 z-10">{bookmark}</div>}
         {cover}
         {body}
       </Card>

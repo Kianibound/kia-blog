@@ -11,7 +11,11 @@ import { normalizeSearchState, pagedHref } from "@/lib/discovery";
 import type { PostsSearchParams } from "@/lib/posts-query";
 import { SortDropdown } from "@/components/posts/sort-dropdown";
 
-export const dynamic = "force-dynamic";
+// ISR: public data is cached (lib fetches revalidate 300s) and article/
+// taxonomy actions revalidatePath("/", "layout") on publish/edit, so
+// changes still appear immediately. Search/filter params render
+// dynamically on top of the cached data.
+export const revalidate = 300;
 
 export async function generateMetadata({
   searchParams,

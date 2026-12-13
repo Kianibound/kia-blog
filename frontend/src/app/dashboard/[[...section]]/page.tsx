@@ -48,7 +48,8 @@ import {
 } from "@/i18n/messages/author-posts.fa";
 import { articleFormMessages } from "@/i18n/messages/article-form.fa";
 import { taxonomyMessages } from "@/i18n/messages/taxonomy.fa";
-import { lookupPublicAccount } from "@/lib/auth/current-user";
+import { lookupPublicAccount, type PublicAccount } from "@/lib/auth/current-user";
+import { Skeleton } from "@/components/ui/skeleton";
 import { loadSavedBookmarks } from "@/lib/dashboard/bookmarks";
 import { loadAdminComments } from "@/lib/dashboard/comments";
 import { loadInventory } from "@/lib/dashboard/inventory";
@@ -63,9 +64,69 @@ import { inventoryPage, inventoryStatus } from "@/lib/own-posts-contract";
 export const metadata = { title: copy.title };
 // Identity and role are request-scoped; never cache protected dashboard HTML.
 export const dynamic = "force-dynamic";
+// Dashboard-only router-cache lifetime: prefetched tabs stay reusable for
+// 60s while DashboardPrefetch revalidates them in the background, so tab
+// switches render from cache instead of paying the ~1s backend hop.
+// Server actions still revalidate their paths after mutations.
+export const unstable_dynamicStaleTime = 60;
 
 const newArticleClassName =
   "inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/**
+ * Overview stats stream in their own Suspense boundary so the shell and
+ * the sections below start fetching in the same parallel batch instead
+ * of waiting for the stats backend hop first.
+ */
+async function DashboardStatsBlock({ account }: { account: PublicAccount }) {
+  // Overview stats (AUTHOR/ADMIN only; the USER dashboard has no stats
+  // in the mockup). Counts are inventory meta.total values; unfiltered
+  // totals also include DEPRECATED posts. A pending-comments count is
+  // not available (GET /admin/comments has no status filter), so the
+  // admin third card is the total comment count and admin keeps three
+  // stats rather than faking a fourth.
+  const role = account.user.role;
+  let stats: DashboardStat[] | null = null;
+  if (role === "AUTHOR") {
+    const [all, published, draft, bookmarks] = await Promise.all([
+      loadInventory({ role: "AUTHOR", page: 1, authorId: account.user.id }),
+      loadInventory({ role: "AUTHOR", page: 1, status: "PUBLISHED", authorId: account.user.id }),
+      loadInventory({ role: "AUTHOR", page: 1, status: "DRAFT", authorId: account.user.id }),
+      loadSavedBookmarks(),
+    ]);
+    const list: DashboardStat[] = [];
+    if (all.status === "success")
+      list.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
+    if (published.status === "success")
+      list.push({ label: copy.stats.authorPublished, value: published.posts.meta.total });
+    if (draft.status === "success")
+      list.push({ label: copy.stats.authorDraft, value: draft.posts.meta.total });
+    if (bookmarks.status === "success")
+      list.push({ label: copy.stats.authorBookmarks, value: bookmarks.bookmarks.length });
+    stats = list.length > 0 ? list : null;
+  } else if (role === "ADMIN") {
+    const [all, published, comments] = await Promise.all([
+      loadInventory({ role: "ADMIN", page: 1, authorId: account.user.id }),
+      loadInventory({ role: "ADMIN", page: 1, status: "PUBLISHED", authorId: account.user.id }),
+      loadAdminComments(1),
+    ]);
+    const list: DashboardStat[] = [];
+    if (all.status === "success")
+      list.push({ label: copy.stats.adminAll, value: all.posts.meta.total });
+    if (published.status === "success")
+      list.push({ label: copy.stats.adminPublished, value: published.posts.meta.total });
+    if (comments.status === "success")
+      list.push({ label: copy.stats.adminComments, value: comments.page.meta.total });
+    stats = list.length > 0 ? list : null;
+}
+return stats ? (
+  <DashboardStats stats={stats} />
+) : (
+  <div className="db-card min-h-64 space-y-4">
+    <p>{copy.stats.unavailable}</p>
+  </div>
+);
+}
 
 /**
  * Per-section dashboard screens inside the notebook shell: the home /
@@ -166,7 +227,7 @@ export default async function DashboardPage({
     </DashboardShell>
   );
   const newArticleAction = (
-    <Link href="/dashboard/posts/new" className={newArticleClassName}>
+    <Link href="/dashboard/posts/new" prefetch={true} className={newArticleClassName}>
       <Plus aria-hidden="true" className="size-4.5" strokeWidth={2} />
       {articleFormMessages.productionCreate}
     </Link>
@@ -289,51 +350,18 @@ export default async function DashboardPage({
     });
   }
 
-  // Overview stats (AUTHOR/ADMIN only; the USER dashboard has no stats
-  // in the mockup). Counts are inventory meta.total values; unfiltered
-  // totals also include DEPRECATED posts. A pending-comments count is
-  // not available (GET /admin/comments has no status filter), so the
-  // admin third card is the total comment count and admin keeps three
-  // stats rather than faking a fourth.
-  let stats: DashboardStat[] | null = null;
-  if (isHome && role === "AUTHOR") {
-    const [all, published, draft, bookmarks] = await Promise.all([
-      loadInventory({ role: "AUTHOR", page: 1, authorId: account.user.id }),
-      loadInventory({ role: "AUTHOR", page: 1, status: "PUBLISHED", authorId: account.user.id }),
-      loadInventory({ role: "AUTHOR", page: 1, status: "DRAFT", authorId: account.user.id }),
-      loadSavedBookmarks(),
-    ]);
-    const list: DashboardStat[] = [];
-    if (all.status === "success")
-      list.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
-    if (published.status === "success")
-      list.push({ label: copy.stats.authorPublished, value: published.posts.meta.total });
-    if (draft.status === "success")
-      list.push({ label: copy.stats.authorDraft, value: draft.posts.meta.total });
-    if (bookmarks.status === "success")
-      list.push({ label: copy.stats.authorBookmarks, value: bookmarks.bookmarks.length });
-    stats = list.length > 0 ? list : null;
-  } else if (isHome && role === "ADMIN") {
-    const [all, published, comments] = await Promise.all([
-      loadInventory({ role: "ADMIN", page: 1, authorId: account.user.id }),
-      loadInventory({ role: "ADMIN", page: 1, status: "PUBLISHED", authorId: account.user.id }),
-      loadAdminComments(1),
-    ]);
-    const list: DashboardStat[] = [];
-    if (all.status === "success")
-      list.push({ label: copy.stats.adminAll, value: all.posts.meta.total });
-    if (published.status === "success")
-      list.push({ label: copy.stats.adminPublished, value: published.posts.meta.total });
-    if (comments.status === "success")
-      list.push({ label: copy.stats.adminComments, value: comments.page.meta.total });
-    stats = list.length > 0 ? list : null;
-  }
-  const statsBlock = stats ? (
-    <DashboardStats stats={stats} />
-  ) : (
-    <div className="db-card min-h-64 space-y-4">
-      <p>{copy.stats.unavailable}</p>
-    </div>
+  const statsBlock = (
+    <Suspense
+      fallback={
+        <div className="db-stats grid grid-cols-2 gap-4 lg:grid-cols-3" aria-hidden="true">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-28 rounded-lg motion-reduce:animate-none" />
+          ))}
+        </div>
+      }
+    >
+      <DashboardStatsBlock account={account} />
+    </Suspense>
   );
 
   if (role === "ADMIN") {
@@ -350,13 +378,13 @@ export default async function DashboardPage({
             </h2>
             <p className="text-sm text-muted-foreground">{taxonomyMessages.description}</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Link href="/dashboard/categories" className="db-row font-bold">
+              <Link href="/dashboard/categories" prefetch={true} className="db-row font-bold">
                 <span className="flex min-h-6 items-center justify-between gap-3">
                   {articleFormMessages.manageCategories}
                   <ArrowLeft aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2} />
                 </span>
               </Link>
-              <Link href="/dashboard/tags" className="db-row font-bold">
+              <Link href="/dashboard/tags" prefetch={true} className="db-row font-bold">
                 <span className="flex min-h-6 items-center justify-between gap-3">
                   {articleFormMessages.manageTags}
                   <ArrowLeft aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2} />

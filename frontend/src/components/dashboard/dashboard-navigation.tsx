@@ -50,8 +50,9 @@ function isActiveTab(href: string, path: string): boolean {
 /**
  * Instant feedback while the next dashboard section streams in: a small
  * spinner replaces nothing (fixed 18px slot, always reserved) so the tab
- * never changes size. Prefetch stays at the Next default (loading shell
- * only) — full prefetch would pull private section data for every tab.
+ * never changes size. Tabs full-prefetch (prefetch={true}) into the
+ * in-memory router cache so switches never wait on the backend hop;
+ * DashboardPrefetch keeps those entries revalidated in the background.
  */
 function TabPending() {
   const { pending } = useLinkStatus();
@@ -107,6 +108,7 @@ export function DashboardNavigation({
             <li key={href}>
               <Link
                 href={href}
+                prefetch={true}
                 aria-current={
                   path === href ? "page" : active ? "true" : undefined
                 }

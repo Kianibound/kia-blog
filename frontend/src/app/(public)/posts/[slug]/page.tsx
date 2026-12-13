@@ -183,11 +183,34 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
           </div>
         )}
         <header className="space-y-4">
-          {post.categories.length > 0 && (
-            <ul aria-label={messages.home.categoriesLabel} className="flex flex-wrap gap-2">
-              {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category" className="nb-category nb-sticky -rotate-1 shadow-sm">{fa(category.name)}</Badge></li>)}
-            </ul>
-          )}
+          {/* Category badges (right) and the bookmark ribbon (physical left)
+              share one reserved row above the title: the ribbon wraps the
+              paper edge and covers nothing — not the badges, title, cover,
+              or the edit button down in the meta row. */}
+          <div className="flex min-h-11 items-center gap-3">
+            {post.categories.length > 0 ? (
+              <ul aria-label={messages.home.categoriesLabel} className="flex min-w-0 flex-1 flex-wrap gap-2">
+                {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category" className="nb-category nb-sticky -rotate-1 shadow-sm">{fa(category.name)}</Badge></li>)}
+              </ul>
+            ) : (
+              <div className="min-w-0 flex-1" />
+            )}
+            <div className="shrink-0">
+              {bookmark}
+              {!bookmark && account.status === "unauthenticated" && (
+                <ProductionBookmarkGuestLink href={`/login?next=${encodeURIComponent(`/posts/${encodeURIComponent(post.slug)}`)}`} />
+              )}
+              {!bookmark && saved !== null && account.status === "authenticated" && (
+                <ProductionBookmarkButton
+                  postId={post.id}
+                  initialSaved={saved}
+                  csrfToken={account.account.csrfToken}
+                  hideNote
+                  ribbon
+                />
+              )}
+            </div>
+          </div>
           <h1 id="article-title" className="text-3xl leading-[1.7] font-black wrap-anywhere">{fa(post.title)}</h1>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border pb-5.5 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-2">
@@ -201,27 +224,10 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
             {post.publishedAt !== null && <><span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" /><time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time></>}
             <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" />
             <p>{fa(String(readingMinutes))} دقیقه مطالعه</p>
-            {/* Bookmark lives at the top, beside the meta row (owner request);
-                exact behaviour/states/messages are the button's own. */}
-            <div className="ms-auto flex flex-wrap items-center gap-2">
-              {bookmark}
-              {!bookmark && account.status === "unauthenticated" && (
-                <ProductionBookmarkGuestLink href={`/login?next=${encodeURIComponent(`/posts/${encodeURIComponent(post.slug)}`)}`} />
-              )}
-              {saved !== null && account.status === "authenticated" && (
-                <ProductionBookmarkButton
-                  postId={post.id}
-                  initialSaved={saved}
-                  csrfToken={account.account.csrfToken}
-                  hideNote
-                  ribbon
-                />
-              )}
-            </div>
             {canEdit && (
               <Link
                 href={`/dashboard/posts/${encodeURIComponent(post.id)}/edit`}
-                className="inline-flex min-h-11 items-center rounded-[12px] border border-border bg-[var(--nb-card)] px-4 text-sm font-semibold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className="ms-auto inline-flex min-h-11 items-center rounded-[12px] border border-border bg-[var(--nb-card)] px-4 text-sm font-semibold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
                 ویرایش مقاله
               </Link>

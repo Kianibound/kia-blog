@@ -30,7 +30,7 @@ export function AuthorPostFilters({ status, href, counts }: { status?: OwnPostSt
   return <div className="flex flex-wrap items-center gap-2">
     <span className="text-sm font-bold">{copy.filterLabel}</span>
     <nav aria-label={copy.statusFilters} className="flex flex-wrap gap-2">
-      {tabs.map(({ value, label, count }) => <Link key={value ?? "all"} href={href(value)} aria-current={status === value ? "page" : undefined} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${status === value ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-secondary"}`}>{label}{count !== undefined && <span className="nb-sticky inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold">{fa(count)}</span>}</Link>)}
+      {tabs.map(({ value, label, count }) => <Link key={value ?? "all"} href={href(value)} prefetch={true} aria-current={status === value ? "page" : undefined} className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${status === value ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-secondary"}`}>{label}{count !== undefined && <span className="text-sm font-extrabold">{fa(count)}</span>}</Link>)}
     </nav>
   </div>;
 }

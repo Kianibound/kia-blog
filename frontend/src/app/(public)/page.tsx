@@ -13,8 +13,11 @@ import { categoryHref, pagedHref, tagHref } from "@/lib/discovery";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
 import { fa } from "@/lib/utils";
 
-// Keep environment validation and public reads at request time, not during builds.
-export const dynamic = "force-dynamic";
+// ISR shell: public reads are data-cached for 300s (lib/posts.ts) and
+// article/taxonomy actions revalidatePath("/", "layout") on publish/edit,
+// so changes still appear immediately. searchParams variants (search,
+// filters, pagination) render dynamically on top of the cached data.
+export const revalidate = 300;
 
 /** Filtered home URLs point at the canonical discovery routes. */
 export async function generateMetadata({

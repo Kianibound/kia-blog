@@ -227,6 +227,9 @@
   --nb-line: rgb(237 242 246 / 5%);
   --nb-margin: rgb(255 122 89 / 35%);
   --ribbon: #ff7a59;
+  --bookmark: #159a68;
+  --bookmark-deep: #0b6b47;
+  --bookmark-ink: #ffffff;
   background: var(--nb-page);
   color: var(--nb-ink);
 }
@@ -261,6 +264,9 @@
   --nb-line: rgb(34 48 60 / 6%);
   --nb-margin: rgb(228 87 46 / 30%);
   --ribbon: #e4572e;
+  --bookmark: #0d7a4e;
+  --bookmark-deep: #085c39;
+  --bookmark-ink: #ffffff;
 }
 
 /* Perforated sheet: punched holes + spiral rings on the RTL start (right) edge,
@@ -403,25 +409,30 @@
 /* Every clickable button shows a pointer on hover (disabled excluded). */
 button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
 
-/* Bookmark ribbon drop-and-settle */
+/* Bookmark ribbon drop-and-settle (text-button variant icon) */
 @keyframes nb-ribbon-in {
   0% { transform: translateY(-6px) scale(0.9); }
   60% { transform: translateY(2px) scale(1.04); }
   100% { transform: translateY(0) scale(1); }
 }
-.nb-ribbon { animation: nb-ribbon-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.nb-bookmark-saved { color: var(--ribbon); border-color: var(--ribbon); }
+.nb-ribbon { animation: nb-ribbon-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.nb-bookmark-saved { color: var(--bookmark, #0d7a4e); border-color: var(--bookmark, #0d7a4e); }
 
-/* Icon-only bookmark: a taped ribbon tab hanging from the page edge.
-   44px target, 18px glyph; quiet tinted outline when unsaved, solid
-   ribbon (--ribbon: #e4572e light / #ff7a59 dark) when saved. */
+/* Horizontal bookmark ribbon: an emerald strip that wraps around the
+   physical-left paper/card edge. It always sits in layout space reserved
+   for it (header/card category row, opposite the category badges), so it
+   never covers the title, cover, badges or the edit button. The darker
+   fold at its left end is the underside coming around the edge; dashed
+   stitching runs along both long edges; the free (right) end carries the
+   bookmark icon as its head and a swallowtail notch. Unsaved it rests
+   tucked toward the edge as a quiet tinted outline; saving slides it in
+   from the left and fills it emerald. 44px-tall target at every size. */
 .nb-bookmark-btn {
+  --nb-bm-x: -14px;
   position: relative;
   display: inline-flex;
-  width: 44px;
   height: 44px;
   align-items: center;
-  justify-content: center;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -429,75 +440,85 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   color: var(--muted-foreground);
   cursor: pointer;
 }
-.nb-bookmark-tab {
+.nb-bookmark-btn-article { width: 132px; }
+.nb-bookmark-btn-featured { width: 116px; }
+.nb-bookmark-btn-card { width: 96px; }
+@media (max-width: 639px) {
+  .nb-bookmark-btn-article { width: 116px; }
+  .nb-bookmark-btn-featured { width: 104px; }
+}
+.nb-bookmark-strip {
   position: absolute;
+  left: 0;
+  right: 0;
   top: 50%;
-  translate: 0 -50%;
-  width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--ribbon) 12%, var(--nb-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ribbon) 45%, transparent);
-  transition: background-color 200ms ease-out;
+  transform: translate(var(--nb-bm-x), -50%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+  background:
+    linear-gradient(color-mix(in srgb, var(--bookmark, #0d7a4e) 12%, var(--nb-card, var(--card))), color-mix(in srgb, var(--bookmark, #0d7a4e) 12%, var(--nb-card, var(--card))));
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 18%));
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease-out;
 }
-.nb-bookmark-tab-saved {
-  background: var(--ribbon);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ribbon) 70%, transparent);
-}
-.nb-bookmark-btn:hover .nb-bookmark-tab {
-  background: color-mix(in srgb, var(--ribbon) 22%, var(--nb-card));
-}
-.nb-bookmark-btn:hover .nb-bookmark-tab-saved {
-  background: var(--ribbon);
-  filter: brightness(1.06);
-}
-/* Saved: a real book ribbon slides in from the physical left, tilted,
-   and stays. It lives in the sheet gutter beside the meta row, below the
-   title, so it never covers text. Physical left on purpose (RTL page). */
-.nb-bookmark-ribbon {
+/* Stitched edges: dashed lines inset from both long edges. */
+.nb-bookmark-strip::before,
+.nb-bookmark-strip::after {
+  content: "";
   position: absolute;
-  right: 20px;
-  top: 50%;
-  z-index: 0;
-  width: 48px;
-  height: 24px;
-  background: var(--ribbon);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
-  opacity: 0;
-  transform: translate(-26px, -50%) rotate(-9deg);
-  transform-origin: right center;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
-  pointer-events: none;
+  left: 14px;
+  right: 16px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--bookmark, #0d7a4e) 55%, transparent);
 }
-.nb-bookmark-ribbon-saved {
-  opacity: 1;
-  transform: translate(0, -50%) rotate(-4deg);
-}
-@media (min-width: 640px) { .nb-bookmark-ribbon { width: 72px; } }
-@media (min-width: 1024px) { .nb-bookmark-ribbon { width: 88px; } }
-.nb-bookmark-tape {
+.nb-bookmark-strip::before { top: 4px; }
+.nb-bookmark-strip::after { bottom: 4px; }
+/* Fold: darker underside where the ribbon wraps around the paper edge. */
+.nb-bookmark-fold {
   position: absolute;
-  top: -2px;
-  z-index: 2;
-  width: 18px;
-  height: 8px;
-  border-radius: 1px;
-  background: var(--nb-tape);
-  transform: rotate(-3deg);
-  pointer-events: none;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 11px;
+  background: color-mix(in srgb, var(--bookmark, #0d7a4e) 30%, var(--nb-card, var(--card)));
+  box-shadow: inset -3px 0 4px rgb(0 0 0 / 22%);
+}
+.nb-bookmark-strip-saved {
+  --nb-bm-x: 0px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 88%, white), var(--bookmark, #0d7a4e) 55%, color-mix(in srgb, var(--bookmark, #0d7a4e) 82%, black));
+}
+.nb-bookmark-strip-saved::before,
+.nb-bookmark-strip-saved::after {
+  border-top-color: rgb(255 255 255 / 55%);
+}
+.nb-bookmark-strip-saved .nb-bookmark-fold {
+  background: var(--bookmark-deep, #085c39);
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Unsaved ribbon peeks out a little on hover; saved one stays put. */
+  .nb-bookmark-btn:hover .nb-bookmark-strip:not(.nb-bookmark-strip-saved) {
+    transform: translate(-7px, -50%);
+  }
+  .nb-bookmark-btn:hover .nb-bookmark-strip-saved {
+    filter: drop-shadow(0 3px 5px rgb(0 0 0 / 22%)) brightness(1.05);
+  }
+}
+.nb-bookmark-btn:active .nb-bookmark-strip {
+  transform: translate(var(--nb-bm-x), -50%) scale(0.98);
+  transition-duration: 120ms;
 }
 .nb-bookmark-glyph {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  translate: 0 -50%;
   width: 18px;
   height: 18px;
-  color: color-mix(in srgb, var(--ribbon) 75%, var(--muted-foreground));
+  color: var(--bookmark, #0d7a4e);
 }
-.nb-bookmark-glyph-saved { color: #fff; }
+.nb-bookmark-strip-saved .nb-bookmark-glyph { color: var(--bookmark-ink, #fff); }
 .nb-bookmark-tip {
   position: absolute;
   bottom: calc(100% + 8px);
-  inset-inline-end: 0;
+  left: 0;
   z-index: 30;
   padding: 6px 10px;
   border: 1px solid var(--border);
@@ -514,6 +535,12 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   pointer-events: none;
   transition: opacity 160ms ease-out, transform 160ms ease-out;
 }
+/* Cards clip overflow, so their tooltip opens below the ribbon instead. */
+.nb-bookmark-tip-below {
+  bottom: auto;
+  top: calc(100% + 6px);
+  transform: translateY(-2px);
+}
 .nb-bookmark-btn:hover .nb-bookmark-tip,
 .nb-bookmark-btn:focus-visible .nb-bookmark-tip {
   opacity: 1;
@@ -528,7 +555,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 
 @media (prefers-reduced-motion: reduce) {
   .nb-card, .nb-menu, .nb-menu-item, .nb-ribbon, .nb-hero-category { animation: none; }
-  .nb-bookmark-tab, .nb-bookmark-tip, .nb-bookmark-ribbon { transition: none; }
+  .nb-bookmark-strip, .nb-bookmark-tip { transition: none; }
   .nb-card, .nb-title-link, .nb-underline, .nb-category, .nb-hero-category { transition: none; }
   .nb-card:hover { transform: none; }
   .nb-hero-categories li .nb-hero-category:hover { transform: rotate(-0.8deg); }

@@ -2,7 +2,9 @@ import type { MetadataRoute } from "next";
 import { getPublishedPosts } from "@/lib/posts";
 import { siteOrigin } from "@/lib/site-origin";
 
-export const dynamic = "force-dynamic";
+// Crawlers do not need a live read: regenerate at most hourly on top
+// of the cached posts feed.
+export const revalidate = 3600;
 
 /** Home page plus every published article (paged at the API's max limit). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

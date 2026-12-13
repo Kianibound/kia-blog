@@ -27,32 +27,18 @@ async function loadInventoryTotal(
 }
 
 /**
- * Filter-tab counts reuse the same inventory meta.total values as the
- * dashboard stats: the current filter's total is already loaded, the other
- * two are fetched in parallel (at most three calls, never a duplicate).
+ * Filter-tab counts are the inventory meta.total values. All three start
+ * in parallel with the list itself (one backend batch, not two sequential
+ * hops); React cache() dedupes the total that overlaps the list request.
  */
 async function loadFilterCounts(
   role: "AUTHOR" | "ADMIN",
   authorId: string,
-  status: OwnPostStatusFilter | undefined,
-  currentTotal: number,
 ): Promise<PostFilterCounts> {
-  const counts: PostFilterCounts =
-    status === undefined
-      ? { all: currentTotal }
-      : status === "PUBLISHED"
-        ? { published: currentTotal }
-        : { draft: currentTotal };
   const [all, published, draft] = await Promise.all([
-    counts.all === undefined
-      ? loadInventoryTotal(role, authorId, undefined)
-      : Promise.resolve(counts.all),
-    counts.published === undefined
-      ? loadInventoryTotal(role, authorId, "PUBLISHED")
-      : Promise.resolve(counts.published),
-    counts.draft === undefined
-      ? loadInventoryTotal(role, authorId, "DRAFT")
-      : Promise.resolve(counts.draft),
+    loadInventoryTotal(role, authorId, undefined),
+    loadInventoryTotal(role, authorId, "PUBLISHED"),
+    loadInventoryTotal(role, authorId, "DRAFT"),
   ]);
   return {
     all: all ?? undefined,
@@ -77,12 +63,10 @@ export async function ProductionPosts({
   if (invalidStatus)
     return <AuthorPostsInvalidFilter href={inventoryHref(role, 1)} />;
 
-  const result = await loadInventory({
-    role,
-    page,
-    status,
-    authorId: account.user.id,
-  });
+  const [result, counts] = await Promise.all([
+    loadInventory({ role, page, status, authorId: account.user.id }),
+    loadFilterCounts(role, account.user.id),
+  ]);
 
   if (result.status === "unauthenticated")
     redirect(`/session/clear?next=${encodeURIComponent(inventoryHref(role, page, status))}`);
@@ -107,7 +91,6 @@ export async function ProductionPosts({
         post.author.name?.trim() || post.author.username,
       ]),
     );
-    const counts = await loadFilterCounts(role, account.user.id, status, result.posts.meta.total);
     return (
       <div className="space-y-6">
         <AuthorPostFilters
@@ -125,7 +108,6 @@ export async function ProductionPosts({
     );
   }
 
-  const counts = await loadFilterCounts(role, account.user.id, status, result.posts.meta.total);
   return (
     <div className="space-y-6">
       <AuthorPostFilters

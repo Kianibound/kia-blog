@@ -14,7 +14,11 @@ import {
 import type { PostsSearchParams } from "@/lib/posts-query";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
 
-export const dynamic = "force-dynamic";
+// ISR: public data is cached (lib fetches revalidate 300s) and article/
+// taxonomy actions revalidatePath("/", "layout") on publish/edit, so
+// changes still appear immediately. Search/filter params render
+// dynamically on top of the cached data.
+export const revalidate = 300;
 
 async function resolveName(slug: string): Promise<string | null> {
   const taxonomy = await getEditorTaxonomy();

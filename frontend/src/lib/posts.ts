@@ -25,7 +25,7 @@ async function requestPosts(path: string, query?: URLSearchParams) {
   // paths immediately). Private/dashboard/session reads never come here.
   return fetch(url, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 60 },
+    next: { revalidate: 300 },
     signal: AbortSignal.timeout(10_000),
   });
 }

@@ -33,6 +33,8 @@ export function ProductionSavedArticles({
                     csrfToken={csrfToken}
                     confirmRemove
                     hideNote
+                    ribbon
+                    size="card"
                     onChange={(saved) => {
                       if (saved) return;
                       setBookmarks((current) =>
