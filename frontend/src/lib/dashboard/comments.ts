@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { readAuthenticated } from "../session/server";
 import { UnauthenticatedError } from "../session/errors";
 import {
@@ -46,17 +47,17 @@ async function loadCommentPage<T>(
 }
 
 /** The signed-in user's own comments in every status, newest first. */
-export function loadMyComments(page: number) {
+export const loadMyComments = cache((page: number) => {
   return loadCommentPage<OwnComment>(
     `/comments/mine?${new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })}`,
     (payload) => parseOwnCommentPage(payload, page, PAGE_SIZE),
   );
-}
+});
 
 /** ADMIN moderation inventory across all posts; the server enforces ADMIN. */
-export function loadAdminComments(page: number) {
+export const loadAdminComments = cache((page: number) => {
   return loadCommentPage<AdminComment>(
     `/admin/comments?${new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) })}`,
     (payload) => parseAdminCommentPage(payload, page, PAGE_SIZE),
   );
-}
+});

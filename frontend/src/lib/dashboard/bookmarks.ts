@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { parseBookmarks, type SavedBookmark } from "../bookmarks-contract";
 import { UnauthenticatedError } from "../session/errors";
 import { readAuthenticated } from "../session/server";
@@ -12,7 +13,7 @@ export type SavedBookmarksResult =
  * GET /bookmarks is already scoped to the authenticated user by Nest, is
  * PUBLISHED-only and unpaginated. The browser never sends a userId.
  */
-export async function loadSavedBookmarks(): Promise<SavedBookmarksResult> {
+export const loadSavedBookmarks = cache(async (): Promise<SavedBookmarksResult> => {
   try {
     const result = await readAuthenticated(async ({ read }) => {
       const response = await read("/bookmarks");
@@ -34,7 +35,7 @@ export async function loadSavedBookmarks(): Promise<SavedBookmarksResult> {
       ? { status: "unauthenticated" }
       : { status: "unavailable" };
   }
-}
+});
 
 /** null means the saved state could not be verified; the toggle is then hidden. */
 export async function loadBookmarkState(postId: string): Promise<boolean | null> {

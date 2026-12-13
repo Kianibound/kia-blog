@@ -10,7 +10,8 @@ export type DiscoverySearchState = {
 };
 
 const TAXONOMY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const USERNAME = /^[A-Za-z0-9_]{1,64}$/;
+// Generated usernames are user_ + 64 hex chars (69) or google_/github_ + 64 (71);
+const USERNAME = /^[A-Za-z0-9_]{1,80}$/;
 
 /** Backend slugs are strict ASCII; empty generated slugs are not routable. */
 export function isSafeTaxonomySlug(value: unknown): value is string {

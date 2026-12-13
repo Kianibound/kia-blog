@@ -30,7 +30,17 @@ export type PostSummary = {
 /** Only a validated Cloudinary avatar URL is exposed; anything else
  *  degrades to the initial-letter fallback instead of breaking the page. */
 function parseAuthorAvatarUrl(value: unknown): string | null {
-  return typeof value === "string" && isSafeCloudinaryUrl(value) ? value : null;
+  if (typeof value !== "string") return null;
+  if (isSafeCloudinaryUrl(value)) return value;
+  // Cloudinary secure_url may carry a query (e.g. ?_a=...); the photo is
+  // real, so normalize to origin+path instead of dropping to the initial.
+  try {
+    const url = new URL(value);
+    const clean = url.origin + url.pathname;
+    return isSafeCloudinaryUrl(clean) ? clean : null;
+  } catch {
+    return null;
+  }
 }
 
 // Test-preview bookmark projections only; not a production bookmark API contract.

@@ -23,7 +23,8 @@ test("only routable ASCII slugs and usernames become public paths", () => {
   assert.equal(isSafeAuthorUsername("user_ab12"), true);
   assert.equal(isSafeAuthorUsername("a b"), false);
   assert.equal(isSafeAuthorUsername("../x"), false);
-  assert.equal(isSafeAuthorUsername("a".repeat(65)), false);
+  assert.equal(isSafeAuthorUsername("user_" + "a".repeat(64)), true);
+  assert.equal(isSafeAuthorUsername("a".repeat(81)), false);
 });
 
 test("canonical hrefs are encoded and never accept a caller host", () => {

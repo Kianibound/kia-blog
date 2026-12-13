@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { readAuthenticated } from "../session/server.ts";
 import { UnauthenticatedError } from "../session/errors.ts";
 import {
@@ -17,7 +18,27 @@ export type InventoryResult =
   | { status: "forbidden" }
   | { status: "unavailable" };
 
-export async function loadInventory(input: {
+// React cache(): dashboard home stats and the posts section share one
+// backend read per request instead of fetching the same inventory twice.
+const loadInventoryCached = cache(
+  async (
+    role: "AUTHOR" | "ADMIN",
+    page: number,
+    status: OwnPostStatusFilter | undefined,
+    authorId: string,
+  ): Promise<InventoryResult> => loadInventoryUncached({ role, page, status, authorId }),
+);
+
+export function loadInventory(input: {
+  role: "AUTHOR" | "ADMIN";
+  page: number;
+  status?: OwnPostStatusFilter;
+  authorId: string;
+}): Promise<InventoryResult> {
+  return loadInventoryCached(input.role, input.page, input.status, input.authorId);
+}
+
+async function loadInventoryUncached(input: {
   role: "AUTHOR" | "ADMIN";
   page: number;
   status?: OwnPostStatusFilter;
