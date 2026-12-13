@@ -90,12 +90,15 @@ describe('Posts behavior', () => {
     expect(
       await service.findAll(2, 2, 'nest', 'oldest', 'alice', 'tech', 'node'),
     ).toEqual({
-      data: [{ ...post, contentMedia: [], coverImage: null }],
+      // List items are summaries: cover only, never the article body.
+      data: [{ ...post, coverImage: null }],
       meta: { page: 2, limit: 2, total: 5, totalPages: 3 },
     });
     const query = repository.findMany.mock.calls[0][0] as {
       where: unknown;
-      include: { author: { select: unknown } };
+      select: Record<string, unknown> & {
+        author: { select: unknown };
+      };
     };
     expect(query).toEqual(
       expect.objectContaining({
@@ -114,7 +117,10 @@ describe('Posts behavior', () => {
         take: 2,
       }),
     );
-    expect(query.include.author.select).toEqual({
+    // The feed projection must not select any body field.
+    expect(query.select).not.toHaveProperty('content');
+    expect(query.select).not.toHaveProperty('contentDocument');
+    expect(query.select.author.select).toEqual({
       id: true,
       username: true,
       name: true,
@@ -138,11 +144,17 @@ describe('Posts behavior', () => {
   });
   it('lists only current author posts including drafts', async () => {
     expect((await service.findMine('owner', 2, 2)).data).toEqual([
-      { ...post, contentMedia: [], coverImage: null },
+      { ...post, coverImage: null },
     ]);
     expect(repository.findMany).toHaveBeenCalledWith({
       where: { authorId: 'owner' },
       orderBy: { createdAt: 'desc' },
+      select: expect.objectContaining({
+        id: true,
+        title: true,
+        slug: true,
+        status: true,
+      }),
       skip: 2,
       take: 2,
     });

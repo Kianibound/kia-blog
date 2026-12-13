@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 export type Category = { id: string; name: string; slug: string; postCount?: number };
 
@@ -47,7 +48,10 @@ async function fetchCategoryPostCount(origin: URL, slug: string): Promise<number
 }
 
 /** Read only the public taxonomy fields needed for navigation. */
-export async function getPublicCategories(): Promise<Category[] | null> {
+// React cache(): the public layout and the page taxonomy share one read
+// (including the per-category count lookups) per request.
+export const getPublicCategories = cache(
+  async (): Promise<Category[] | null> => {
   try {
     const origin = apiOrigin();
     if (!origin) throw new Error("Missing API origin");
@@ -83,4 +87,5 @@ export async function getPublicCategories(): Promise<Category[] | null> {
     // The public shell and feed remain usable even when taxonomy cannot be loaded.
     return null;
   }
-}
+  },
+);

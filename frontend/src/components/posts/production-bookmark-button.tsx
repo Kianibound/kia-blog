@@ -18,6 +18,9 @@ const saveLabel = "ذخیره (بوکمارک)";
 const savedLabel = "ذخیره‌شده در بوکمارک‌ها ✓";
 const dashboardNote = "بوکمارک‌ها توی داشبورد کاربر عادی دیده می‌شن.";
 const savedToast = "به بوکمارک‌هات اضافه شد؛ توی داشبوردت می‌بینیش.";
+// Icon-only ribbon (article top): state-aware tooltip + accessible name.
+const saveTip = "ذخیره در بوکمارک‌ها";
+const unsaveTip = "حذف از بوکمارک‌ها";
 const removedToast = "از بوکمارک‌ها برداشته شد.";
 
 const ribbonClass = "bg-[var(--ribbon)] text-white hover:bg-[var(--ribbon)]/90";
@@ -31,6 +34,7 @@ export function ProductionBookmarkButton({
   onChange,
   confirmRemove = false,
   hideNote = false,
+  ribbon = false,
 }: {
   postId: string;
   initialSaved: boolean;
@@ -40,6 +44,8 @@ export function ProductionBookmarkButton({
   confirmRemove?: boolean;
   /** Hide the dashboard note beside the button (meta row / saved cards). */
   hideNote?: boolean;
+  /** Icon-only notebook ribbon tab with tooltip (article top). */
+  ribbon?: boolean;
 }) {
   const [saved, setSaved] = useState(initialSaved);
   const [state, setState] = useState<State>("idle");
@@ -100,19 +106,47 @@ export function ProductionBookmarkButton({
   return (
     <div className="flex flex-wrap items-center gap-3" aria-busy={busy}>
       <div className="relative">
-        <Button
-          size="md"
-          variant="outline"
-          className={saved ? "nb-bookmark-saved motion-reduce:transition-none" : "text-muted-foreground hover:text-[var(--ribbon)] motion-reduce:transition-none"}
-          aria-label={saved ? copy.unsave : copy.save}
-          aria-pressed={saved}
-          aria-haspopup={confirmRemove && saved ? "dialog" : undefined}
-          disabled={blocked}
-          onClick={handleClick}
-        >
-          <span key={String(saved)} className="nb-ribbon inline-flex"><Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} /></span>
-          {saved ? savedLabel : saveLabel}
-        </Button>
+        {ribbon ? (
+          <button
+            type="button"
+            className="nb-bookmark-btn focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+            aria-label={saved ? unsaveTip : saveTip}
+            aria-pressed={saved}
+            aria-haspopup={confirmRemove && saved ? "dialog" : undefined}
+            disabled={blocked}
+            onClick={handleClick}
+          >
+            <span
+              key={String(saved)}
+              aria-hidden="true"
+              className={`nb-ribbon nb-bookmark-tab${saved ? " nb-bookmark-tab-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
+            />
+            <span aria-hidden="true" className="nb-bookmark-tape" />
+            <Bookmark
+              aria-hidden="true"
+              className={`nb-bookmark-glyph${saved ? " nb-bookmark-glyph-saved" : ""}`}
+              fill={saved ? "currentColor" : "none"}
+              strokeWidth={2}
+            />
+            <span aria-hidden="true" className="nb-bookmark-tip">
+              {saved ? unsaveTip : saveTip}
+            </span>
+          </button>
+        ) : (
+          <Button
+            size="md"
+            variant="outline"
+            className={saved ? "nb-bookmark-saved motion-reduce:transition-none" : "text-muted-foreground hover:text-[var(--ribbon)] motion-reduce:transition-none"}
+            aria-label={saved ? copy.unsave : copy.save}
+            aria-pressed={saved}
+            aria-haspopup={confirmRemove && saved ? "dialog" : undefined}
+            disabled={blocked}
+            onClick={handleClick}
+          >
+            <span key={String(saved)} className="nb-ribbon inline-flex"><Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} /></span>
+            {saved ? savedLabel : saveLabel}
+          </Button>
+        )}
         <p
           role={
             state === "failed" || state === "uncertain"
@@ -156,6 +190,7 @@ export function ProductionBookmarkButton({
               size="md"
               variant="destructive"
               className={ribbonClass}
+              loading={busy}
               disabled={blocked}
               onClick={() => void toggle()}
             >

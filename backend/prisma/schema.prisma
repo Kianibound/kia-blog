@@ -148,6 +148,8 @@ model Post {
   @@index([authorId])
   @@index([status])
   @@index([coverMediaId])
+  // Public feed filters PUBLISHED and orders by publishedAt.
+  @@index([status, publishedAt])
 }
 
 model Category {
@@ -191,6 +193,8 @@ model Comment {
   @@index([authorId])
   @@index([parentId])
   @@index([status])
+  // Public comments filter post + APPROVED and order by createdAt.
+  @@index([postId, status, createdAt])
 }
 
 model Bookmark {

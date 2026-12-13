@@ -8,7 +8,7 @@ import { messages } from "@/i18n/messages/fa";
 import { redirect } from "next/navigation";
 import { SearchForm } from "@/components/posts/search-form";
 import { HeroPenTitle } from "@/components/public/hero-pen-title";
-import { normalizePostsQuery, postsHref, type PostsSearchParams } from "@/lib/posts-query";
+import { normalizePostsQuery, postsHref, type PostsQuery, type PostsSearchParams } from "@/lib/posts-query";
 import { categoryHref, pagedHref, tagHref } from "@/lib/discovery";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
 import { fa } from "@/lib/utils";
@@ -33,6 +33,44 @@ export async function generateMetadata({
   return { alternates: { canonical } };
 }
 
+/**
+ * Taxonomy streams in behind Suspense so it never blocks the feed: the
+ * hero categories and filter names resolve in parallel with the posts
+ * instead of serialising a backend hop in front of them. getEditorTaxonomy
+ * is React-cached, so both readers share one read.
+ */
+async function HeroCategories() {
+  if (!taxonomy || taxonomy.categories.length === 0) return null;
+  return (
+    <nav aria-label={messages.public.categories} className="md:pt-2">
+      <ul className="nb-hero-categories grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-1 md:gap-y-3.5">
+        {taxonomy.categories.map((category, index) => (
+          <li key={category.id}>
+            <Link
+              href={categoryHref(category.slug)}
+              className="nb-hero-category focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              style={{ animationDelay: `${index * 60}ms` }}
+            >
+              <span className="text-sm font-bold">{fa(category.name)}</span>
+              {category.postCount !== undefined && (
+                <small className="shrink-0 text-xs opacity-75">
+                  {fa(String(category.postCount))} {messages.public.categoryArticles}
+                </small>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+async function HomeActiveFilters({ query }: { query: PostsQuery }) {
+  return <Suspense fallback={null}>
+          <HomeActiveFilters query={query} />
+        </Suspense>;
+}
+
 export default async function Home({ searchParams }: { searchParams: Promise<PostsSearchParams> }) {
   const params = await searchParams;
   const query = normalizePostsQuery(params);
@@ -43,7 +81,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
     else if (value !== undefined) original.set(key, value);
   }
   if ((original.size ? `/?${original}` : "/") !== href) redirect(href);
-  const taxonomy = await getEditorTaxonomy();
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -56,33 +93,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
             />
             <p className="text-muted-foreground">{messages.home.description}</p>
           </div>
-          {taxonomy && taxonomy.categories.length > 0 && (
-            <nav aria-label={messages.public.categories} className="md:pt-2">
-              <ul className="nb-hero-categories grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-1 md:gap-y-3.5">
-                {taxonomy.categories.map((category, index) => (
-                  <li key={category.id}>
-                    <Link
-                      href={categoryHref(category.slug)}
-                      className="nb-hero-category focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                      style={{ animationDelay: `${index * 60}ms` }}
-                    >
-                      <span className="text-sm font-bold">{fa(category.name)}</span>
-                      {category.postCount !== undefined && (
-                        <small className="shrink-0 text-xs opacity-75">
-                          {fa(String(category.postCount))} {messages.public.categoryArticles}
-                        </small>
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+          <Suspense fallback={<div aria-hidden="true" className="min-h-24 md:min-h-40" />}>
+            <HeroCategories />
+          </Suspense>
         </div>
       </section>
       <section id="published-posts" aria-label={messages.home.feedLabel} tabIndex={-1} className="scroll-mt-6 space-y-6">
         <SearchForm query={query} />
-        <ActiveFilters query={query} taxonomy={taxonomy} />
+        <Suspense fallback={null}>
+          <HomeActiveFilters query={query} />
+        </Suspense>
         <Suspense key={href} fallback={<FeedLoading />}>
           <PublishedFeed query={query} />
         </Suspense>

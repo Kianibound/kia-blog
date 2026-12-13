@@ -203,9 +203,9 @@ export function ProductionAuthorCreateForm({
           <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>
         )}
       </div>
-      <Button type="submit" size="md" disabled={blocked} className="w-full motion-reduce:transition-none sm:w-auto">
+      <Button type="submit" size="md" loading={busy} disabled={blocked} className="w-full motion-reduce:transition-none sm:w-auto">
         <UserPlus aria-hidden="true" strokeWidth={2} />
-        {busy ? copy.creating : copy.create}
+        {copy.create}
       </Button>
     </form>
   );

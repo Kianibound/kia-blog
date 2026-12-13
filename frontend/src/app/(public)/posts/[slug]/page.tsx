@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProductionArticleComments } from "@/components/comments/production-article-comments";
 import { ProductionBookmarkButton } from "@/components/posts/production-bookmark-button";
-import { AuthorBox } from "@/components/posts/author-box";
+import { AuthorAvatar, AuthorBox } from "@/components/posts/author-box";
 import { BackToTop } from "@/components/public/back-to-top";
 import { RelatedArticles } from "@/components/posts/related-articles";
 import { RichContent } from "@/components/posts/rich-content";
@@ -117,14 +117,16 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
   }
   // Resolve availability before rendering: no streamed success shell before a 404.
   if (!post) notFound();
-  const [comments, account, related] = await Promise.all([
+  // Bookmark state resolves in parallel too (it is session-scoped and
+  // returns null without a session); it is only shown to signed-in readers,
+  // and an unverifiable state hides the toggle.
+  const [comments, account, related, bookmarkState] = await Promise.all([
     loadArticleComments(post.id),
     lookupPublicAccount(),
     loadRelated(post),
+    loadBookmarkState(post.id),
   ]);
-  // Only signed-in readers get a toggle; an unverifiable state hides it.
-  const saved =
-    account.status === "authenticated" ? await loadBookmarkState(post.id) : null;
+  const saved = account.status === "authenticated" ? bookmarkState : null;
 
   // Reading time from the loaded article text only; list cards have no
   // content, so they cannot show it.
@@ -188,7 +190,14 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
           )}
           <h1 id="article-title" className="text-3xl leading-[1.7] font-black wrap-anywhere">{fa(post.title)}</h1>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border pb-5.5 text-sm text-muted-foreground">
-            <p className="font-bold text-secondary-foreground wrap-anywhere">{fa(post.authorName)}</p>
+            <span className="inline-flex items-center gap-2">
+              <AuthorAvatar
+                authorName={post.authorName}
+                authorAvatarUrl={post.authorAvatarUrl}
+                className="size-8 text-sm"
+              />
+              <span className="font-bold text-secondary-foreground wrap-anywhere">{fa(post.authorName)}</span>
+            </span>
             {post.publishedAt !== null && <><span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" /><time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time></>}
             <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" />
             <p>{fa(String(readingMinutes))} دقیقه مطالعه</p>
@@ -202,6 +211,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
                   initialSaved={saved}
                   csrfToken={account.account.csrfToken}
                   hideNote
+                  ribbon
                 />
               )}
             </div>
@@ -231,7 +241,12 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
             </div>
           )}
         </section>
-        <AuthorBox authorName={post.authorName} authorUsername={post.authorUsername} />
+        {saved !== null && (
+          <p className="text-sm text-muted-foreground">
+            بوکمارک‌ها توی داشبورد کاربر عادی دیده می‌شن.
+          </p>
+        )}
+        <AuthorBox authorName={post.authorName} authorUsername={post.authorUsername} authorAvatarUrl={post.authorAvatarUrl} />
       </div>
     </article>
     <ProductionArticleComments

@@ -1,5 +1,6 @@
 // Official VibeFarsi button registry: https://vibefarsi.ir/r/components/button.json
 import * as React from "react";
+import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Variant = "default" | "secondary" | "outline" | "ghost" | "brand" | "destructive" | "destructive-outline" | "warning" | "warning-outline";
@@ -28,14 +29,22 @@ const sizes: Record<Size, string> = {
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
+  /**
+   * Pending state with zero layout shift: the label keeps its exact space
+   * (invisible) and a spinner overlays it, so the button never changes
+   * width/height and neighbours never move.
+   */
+  loading?: boolean;
 }
 
-export function Button({ className, variant = "default", size = "md", type = "button", ...props }: ButtonProps) {
+export function Button({ className, variant = "default", size = "md", type = "button", loading = false, disabled, children, ...props }: ButtonProps) {
   return (
     <button
       type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-[12px] font-bold transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-out active:duration-75 motion-reduce:transition-none",
+        "relative inline-flex items-center justify-center whitespace-nowrap rounded-[12px] font-bold transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-out active:duration-75 motion-reduce:transition-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         "disabled:pointer-events-none disabled:opacity-50 active:[transform:var(--press)]",
         "[&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
@@ -44,6 +53,11 @@ export function Button({ className, variant = "default", size = "md", type = "bu
         className,
       )}
       {...props}
-    />
+    >
+      <span className={cn("inline-flex items-center justify-center", size === "sm" ? "gap-1.5" : size === "lg" ? "gap-2.5" : "gap-2", loading && "invisible")}>{children}</span>
+      {loading && (
+        <LoaderCircle aria-hidden="true" className="absolute size-[18px] animate-spin motion-reduce:animate-none" strokeWidth={2} />
+      )}
+    </button>
   );
 }

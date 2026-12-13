@@ -9,7 +9,7 @@ type PostFeedResponse = {
     status: "PUBLISHED";
     coverImage?: CoverImage | null;
     publishedAt: string | null;
-    author: { username: string; name: string | null };
+    author: { username: string; name: string | null; avatarUrl?: string | null };
     categories: { id: string; name: string }[];
   }[];
   meta: { page: number; limit: number; total: number; totalPages: number };
@@ -22,8 +22,16 @@ export type PostSummary = {
   slug: string;
   publishedAt: string | null;
   authorName: string;
+  /** Public profile photo (validated Cloudinary URL) or null. */
+  authorAvatarUrl: string | null;
   categories: { id: string; name: string }[];
 };
+
+/** Only a validated Cloudinary avatar URL is exposed; anything else
+ *  degrades to the initial-letter fallback instead of breaking the page. */
+function parseAuthorAvatarUrl(value: unknown): string | null {
+  return typeof value === "string" && isSafeCloudinaryUrl(value) ? value : null;
+}
 
 // Test-preview bookmark projections only; not a production bookmark API contract.
 export type BookmarkWriteResult = "saved" | "error" | "uncertain";
@@ -146,6 +154,7 @@ export function parsePublishedPosts(payload: unknown): { data: PostSummary[]; me
       slug: post.slug,
       publishedAt: post.publishedAt,
       authorName: post.author.name?.trim() || post.author.username,
+      authorAvatarUrl: parseAuthorAvatarUrl(post.author.avatarUrl),
       categories: post.categories.map(({ id, name }) => ({ id, name })),
     })),
     meta: { ...payload.meta },
@@ -174,6 +183,7 @@ export function parsePublishedPost(payload: unknown): PostDetail {
     contentMedia: parseContentMedia(contentMedia),
     publishedAt: payload.publishedAt,
     authorName: payload.author.name?.trim() || payload.author.username,
+    authorAvatarUrl: parseAuthorAvatarUrl(payload.author.avatarUrl),
     authorUsername: payload.author.username,
     categories: payload.categories.map(({ id, name, slug }) => ({ id, name, slug })),
     tags: tags.map(({ id, name, slug }) => ({ id, name, slug })),

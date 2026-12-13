@@ -23,8 +23,12 @@ export function ProductionSavedArticlesLoading() {
 
 export async function ProductionSavedArticlesPage({
   account,
+  heading = true,
 }: {
   account: PublicAccount;
+  /** False on the bookmarks tab, where the shell heading already shows
+   *  the same title/description; true when embedded on the user home. */
+  heading?: boolean;
 }) {
   // All roles: bookmarks are user-scoped on the backend.
   const result = await loadSavedBookmarks();
@@ -46,10 +50,12 @@ export async function ProductionSavedArticlesPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
-        <p className="text-muted-foreground">{copy.description}</p>
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
+          <p className="text-muted-foreground">{copy.description}</p>
+        </div>
+      )}
       <ProductionSavedArticles
         key={result.bookmarks.map((bookmark) => bookmark.id).join("|")}
         initialBookmarks={result.bookmarks}

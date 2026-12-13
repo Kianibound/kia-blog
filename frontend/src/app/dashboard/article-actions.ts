@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { parseArticleWrite, type ArticleDeleteResult, type ArticleSaveResult } from "@/lib/article-form-contract";
 import { articleFormMessages as copy, deleteArticleMessages as deleteCopy } from "@/i18n/messages/article-form.fa";
 import {
@@ -99,7 +100,11 @@ async function readWriteResponse(response: Response): Promise<ArticleSaveResult>
   }
   if (!response.ok) return { state: "error" };
   try {
-    return { state: "saved", post: parseArticleWrite(await response.json()) };
+    const post = parseArticleWrite(await response.json());
+    // Public reads are fetch-cached (60s); drop the public cache now so a
+    // publish/edit/unpublish shows immediately instead of within a minute.
+    revalidatePath("/", "layout");
+    return { state: "saved", post };
   } catch {
     return {
       state: "uncertain",
@@ -203,5 +208,6 @@ function readDeleteResponse(response: Response): ArticleDeleteResult {
   if (response.status === 404)
     return { state: "error", message: copy.notFound };
   if (!response.ok) return { state: "error" };
+  revalidatePath("/", "layout");
   return { state: "deleted" };
 }

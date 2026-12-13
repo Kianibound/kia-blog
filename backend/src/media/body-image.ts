@@ -162,18 +162,18 @@ export async function resolvePostCover(
   return presentCoverImage(row, coverAlt);
 }
 
-export async function presentPostsWithMedia<
+/**
+ * List/card presenter: resolves only the cover image (one batched media
+ * query for the whole page) and strips the internal cover references.
+ * It never touches the article body, so list
+ * payloads carry no content, contentDocument or contentMedia.
+ */
+export async function presentPostSummaries<
   T extends {
-    contentDocument?: unknown;
     coverMediaId?: string | null;
     coverAlt?: string | null;
   },
 >(prisma: PrismaService, posts: T[]) {
-  // Resolve the whole page once; retain each post's unique document order.
-  const media = await resolveDocumentMedia(prisma, {
-    content: posts.map((post) => post.contentDocument),
-  });
-  const byId = new Map(media.map((item) => [item.id, item]));
   const coverIds = [
     ...new Set(
       posts
@@ -203,12 +203,6 @@ export async function presentPostsWithMedia<
         throw new BadRequestException(COVER_IMAGE_UNAVAILABLE);
       coverImage = presentCoverImage(item, coverAlt);
     }
-    return {
-      ...responsePost,
-      contentMedia: documentMediaIds(responsePost.contentDocument).map((id) =>
-        byId.get(id)!,
-      ),
-      coverImage,
-    };
+    return { ...responsePost, coverImage };
   });
 }

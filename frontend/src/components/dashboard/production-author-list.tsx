@@ -152,7 +152,7 @@ export function ProductionAuthorList({
               size="md"
               variant="destructive"
               className={ribbonClass}
-              disabled={state === "pending" || state === "uncertain"}
+              loading={state === "pending"} disabled={state === "pending" || state === "uncertain"}
               onClick={confirm}
             >
               {copy.deactivateConfirm}

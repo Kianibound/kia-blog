@@ -34,9 +34,13 @@ export function ProductionMyCommentsLoading() {
 export async function ProductionMyComments({
   account,
   page,
+  heading = true,
 }: {
   account: PublicAccount;
   page: number;
+  /** False on its own tab (shell heading already shows title/description);
+   *  true when embedded on the user home. */
+  heading?: boolean;
 }) {
   const result = await loadMyComments(page);
   if (result.status === "unauthenticated")
@@ -68,10 +72,12 @@ export async function ProductionMyComments({
 
   return (
     <section className="space-y-6" aria-label={copy.own.title}>
-      <div className="space-y-2">
-        <h2 className="text-lg leading-tight font-extrabold">{copy.own.title}</h2>
-        <p className="text-muted-foreground">{copy.own.description}</p>
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <h2 className="text-lg leading-tight font-extrabold">{copy.own.title}</h2>
+          <p className="text-muted-foreground">{copy.own.description}</p>
+        </div>
+      )}
       <ProductionOwnCommentList
         key={`${page}:${data.map((item) => `${item.id}:${item.version}:${item.status}`).join("|")}`}
         comments={data}

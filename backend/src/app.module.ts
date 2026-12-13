@@ -67,6 +67,20 @@ export class AppModule implements NestModule {
         ) {
           response.setHeader('Cache-Control', 'private, no-store');
           response.setHeader('Pragma', 'no-cache');
+        } else if (
+          request.method === 'GET' &&
+          // Public, unauthenticated reads only: feed, article by slug and
+          // taxonomy. Private sub-routes (mine/admin/by-id/comments) and
+          // anything carrying credentials never match this allowlist.
+          /^\/(posts|categories|tags)(\/[^/?#]+)?(\?|$)/.test(
+            request.originalUrl,
+          ) &&
+          !/^\/(posts\/(mine|admin|by-id))(\/|\?|$)/.test(request.originalUrl)
+        ) {
+          response.setHeader(
+            'Cache-Control',
+            'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+          );
         }
         next();
       })

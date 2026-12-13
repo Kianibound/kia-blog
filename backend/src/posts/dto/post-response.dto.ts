@@ -104,16 +104,47 @@ export class PaginationMetaResponseDto {
   totalPages: number;
 }
 
+// List/card shape: no content, contentDocument or contentMedia. The full
+// body is only returned by the detail and write endpoints.
+export class PostSummaryResponseDto extends PickType(PostDetailResponseDto, [
+  'id',
+  'title',
+  'slug',
+  'description',
+  'status',
+  'publishedAt',
+  'authorId',
+  'createdAt',
+  'updatedAt',
+  'coverImage',
+  'author',
+  'categories',
+  'tags',
+] as const) {}
+
+export class MyPostSummaryResponseDto extends PickType(PostResponseDto, [
+  'id',
+  'title',
+  'slug',
+  'description',
+  'status',
+  'publishedAt',
+  'authorId',
+  'createdAt',
+  'updatedAt',
+  'coverImage',
+] as const) {}
+
 export class MyPostsResponseDto {
-  @ApiProperty({ type: [PostResponseDto] })
-  data: PostResponseDto[];
+  @ApiProperty({ type: [MyPostSummaryResponseDto] })
+  data: MyPostSummaryResponseDto[];
   @ApiProperty({ type: PaginationMetaResponseDto })
   meta: PaginationMetaResponseDto;
 }
 
 export class PostFeedResponseDto {
-  @ApiProperty({ type: [PostDetailResponseDto] })
-  data: PostDetailResponseDto[];
+  @ApiProperty({ type: [PostSummaryResponseDto] })
+  data: PostSummaryResponseDto[];
   @ApiProperty({ type: PaginationMetaResponseDto })
   meta: PaginationMetaResponseDto;
 }

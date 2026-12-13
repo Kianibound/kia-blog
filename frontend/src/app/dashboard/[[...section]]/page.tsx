@@ -211,7 +211,7 @@ export default async function DashboardPage({
       description: meta.description,
       children: (
         <Suspense key={taxonomyKind} fallback={<ProductionTaxonomyLoading />}>
-          <ProductionTaxonomy kind={taxonomyKind} account={account} />
+          <ProductionTaxonomy kind={taxonomyKind} account={account} heading={false} />
         </Suspense>
       ),
     });
@@ -223,7 +223,7 @@ export default async function DashboardPage({
       description: meta.description,
       children: (
         <Suspense fallback={<ProductionAvatarLoading />}>
-          <ProductionAvatar account={account} />
+          <ProductionAvatar account={account} heading={false} />
         </Suspense>
       ),
     });
@@ -247,7 +247,7 @@ export default async function DashboardPage({
       description: meta.description,
       children: (
         <Suspense key={commentsPage} fallback={<ProductionAdminCommentsLoading />}>
-          <ProductionAdminComments account={account} page={commentsPage} />
+          <ProductionAdminComments account={account} page={commentsPage} heading={false} />
         </Suspense>
       ),
     });
@@ -259,7 +259,7 @@ export default async function DashboardPage({
       description: meta.description,
       children: (
         <Suspense fallback={<ProductionAuthorsLoading />}>
-          <ProductionAuthors account={account} />
+          <ProductionAuthors account={account} heading={false} />
         </Suspense>
       ),
     });
@@ -271,7 +271,7 @@ export default async function DashboardPage({
       description: meta.description,
       children: (
         <Suspense fallback={<ProductionSavedArticlesLoading />}>
-          <ProductionSavedArticlesPage account={account} />
+          <ProductionSavedArticlesPage account={account} heading={false} />
         </Suspense>
       ),
     });
@@ -283,7 +283,7 @@ export default async function DashboardPage({
       description: meta.description,
       children: (
         <Suspense key={myCommentsPage} fallback={<ProductionMyCommentsLoading />}>
-          <ProductionMyComments account={account} page={myCommentsPage} />
+          <ProductionMyComments account={account} page={myCommentsPage} heading={false} />
         </Suspense>
       ),
     });

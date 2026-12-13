@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bookmark,
   FileText,
+  LoaderCircle,
   LayoutDashboard,
   MessageCircle,
   MessageSquare,
@@ -44,6 +45,21 @@ function isActiveTab(href: string, path: string): boolean {
   if (href === "/dashboard/categories")
     return path === href || path === "/dashboard/tags";
   return path === href || path.startsWith(`${href}/`);
+}
+
+/**
+ * Instant feedback while the next dashboard section streams in: a small
+ * spinner replaces nothing (fixed 18px slot, always reserved) so the tab
+ * never changes size. Prefetch stays at the Next default (loading shell
+ * only) — full prefetch would pull private section data for every tab.
+ */
+function TabPending() {
+  const { pending } = useLinkStatus();
+  return (
+    <span aria-hidden="true" className="ms-auto inline-flex size-[18px] shrink-0 items-center justify-center">
+      {pending && <LoaderCircle className="size-[18px] animate-spin motion-reduce:animate-none" strokeWidth={2} />}
+    </span>
+  );
 }
 
 export function DashboardNavigation({
@@ -102,6 +118,7 @@ export function DashboardNavigation({
                   strokeWidth={2}
                 />
                 <span className="wrap-anywhere">{label}</span>
+                <TabPending />
               </Link>
             </li>
           );

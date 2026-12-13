@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { parsePublishedPost, parsePublishedPosts } from "./posts-contract";
 import { postsQueryParams, type PostsQuery } from "./posts-query";
 
@@ -17,9 +18,14 @@ async function requestPosts(path: string, query?: URLSearchParams) {
 
   const url = new URL(path, origin);
   if (query) url.search = query.toString();
+  // Public, unauthenticated reads only (feed + published article). The
+  // backend hop costs ~1s even for tiny payloads, so serve from the Next
+  // data cache and revalidate in the background: a publish/edit/delete is
+  // visible within this window (article actions also revalidate the public
+  // paths immediately). Private/dashboard/session reads never come here.
   return fetch(url, {
     headers: { Accept: "application/json" },
-    cache: "no-store",
+    next: { revalidate: 60 },
     signal: AbortSignal.timeout(10_000),
   });
 }
@@ -36,10 +42,12 @@ export async function getPublishedPosts(query: PostsQuery) {
   return parsePublishedPosts(payload);
 }
 
-export async function getPublishedPost(slug: string) {
+// React cache(): generateMetadata and the article page share one read per
+// request instead of paying the backend hop twice.
+export const getPublishedPost = cache(async (slug: string) => {
   const response = await requestPosts(`/posts/${encodeURIComponent(slug)}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error("Unable to load public post");
   const payload: unknown = await response.json();
   return parsePublishedPost(payload);
-}
+});

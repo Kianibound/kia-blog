@@ -22,8 +22,11 @@ export function ProductionAvatarLoading() {
 
 export async function ProductionAvatar({
   account,
+  heading = true,
 }: {
   account: PublicAccount;
+  /** False on its own tab (shell heading already shows title/description). */
+  heading?: boolean;
 }) {
   // All roles: the profile/avatar endpoints are scoped to the signed-in user.
   const result = await loadProfile();
@@ -52,10 +55,12 @@ export async function ProductionAvatar({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
-        <p className="text-muted-foreground">{copy.description}</p>
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
+          <p className="text-muted-foreground">{copy.description}</p>
+        </div>
+      )}
       <ProductionAvatarEditor
         key={result.profile.avatarUrl ?? "none"}
         initialAvatarUrl={result.profile.avatarUrl}

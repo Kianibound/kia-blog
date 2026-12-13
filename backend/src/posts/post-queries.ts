@@ -17,6 +17,41 @@ const detailProjection = {
   tags: taxonomyProjection,
 } satisfies Prisma.PostInclude;
 
+// Card/list projection: never select content, contentDocument or body media.
+// Lists only render title/cover/author/taxonomy/date; the full body is
+// detail-only (findBySlug/findById/findMineById). coverMediaId/coverAlt are
+// consumed by the cover presenter and stripped before the response.
+export const feedProjection = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  status: true,
+  publishedAt: true,
+  authorId: true,
+  coverMediaId: true,
+  coverAlt: true,
+  createdAt: true,
+  updatedAt: true,
+  author: authorProjection,
+  categories: taxonomyProjection,
+  tags: taxonomyProjection,
+} satisfies Prisma.PostSelect;
+
+const mineProjection = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  status: true,
+  publishedAt: true,
+  authorId: true,
+  coverMediaId: true,
+  coverAlt: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.PostSelect;
+
 const inventoryProjection = {
   id: true,
   title: true,
@@ -147,7 +182,7 @@ export class PostQueries {
         orderBy,
         skip,
         take: limit,
-        include: detailProjection,
+        select: feedProjection,
       }),
 
       this.prisma.post.count({
@@ -200,6 +235,7 @@ export class PostQueries {
         },
         skip,
         take: limit,
+        select: mineProjection,
       }),
 
       this.prisma.post.count({

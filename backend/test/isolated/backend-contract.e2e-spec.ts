@@ -1788,9 +1788,21 @@ describe('Backend contracts with isolated I/O', () => {
             ))
         );
       };
-      persistence.post.findMany.mockImplementation(async (args) =>
-        matches(args) ? [detail()] : [],
-      );
+      persistence.post.findMany.mockImplementation(async (args) => {
+        if (!matches(args)) return [];
+        const row = detail() as Record<string, unknown>;
+        // Respect a Prisma select projection like the real client does, so
+        // list endpoints cannot leak body fields the query did not select.
+        const select = (args as { select?: Record<string, unknown> }).select;
+        if (!select) return [row];
+        return [
+          Object.fromEntries(
+            Object.keys(select)
+              .filter((key) => key in row)
+              .map((key) => [key, row[key]]),
+          ),
+        ];
+      });
       persistence.post.count.mockImplementation(async (args) =>
         matches(args) ? 1 : 0,
       );
@@ -1820,18 +1832,30 @@ describe('Backend contracts with isolated I/O', () => {
         .expect(200);
       expect(read.body.contentDocument).toEqual(imageDocument);
       expect(read.body.contentMedia).toEqual(created.body.contentMedia);
+      const {
+        content: _content,
+        contentDocument: _document,
+        contentMedia: _media,
+        ...summaryPost
+      } = read.body;
       persistence.bookmark.findMany.mockResolvedValue([
-        { id: 'bookmark', post: read.body },
+        { id: 'bookmark', post: summaryPost },
       ]);
       const bookmarks = await request(app.getHttpServer())
         .get('/bookmarks')
         .auth(auth('USER'), { type: 'bearer' })
         .expect(200);
-      expect(bookmarks.body[0].post.contentMedia).toEqual(
-        created.body.contentMedia,
-      );
+      // Lists are summaries: no body fields, cover projection only. The
+      // full document/media stay on the detail response asserted above.
+      expect(bookmarks.body[0].post).not.toHaveProperty('content');
+      expect(bookmarks.body[0].post).not.toHaveProperty('contentDocument');
+      expect(bookmarks.body[0].post).not.toHaveProperty('contentMedia');
+      expect(bookmarks.body[0].post).toHaveProperty('coverImage');
       const feed = await request(app.getHttpServer()).get('/posts').expect(200);
-      expect(feed.body.data[0].contentMedia).toEqual(created.body.contentMedia);
+      expect(feed.body.data[0]).not.toHaveProperty('content');
+      expect(feed.body.data[0]).not.toHaveProperty('contentDocument');
+      expect(feed.body.data[0]).not.toHaveProperty('contentMedia');
+      expect(feed.body.data[0]).toHaveProperty('coverImage');
     });
 
     it('rejects deletion before remote I/O when a body image reference restricts it', async () => {
@@ -3007,9 +3031,21 @@ describe('Backend contracts with isolated I/O', () => {
         const { where } = (args ?? {}) as { where?: { status?: string } };
         return !!saved && (!where?.status || saved.status === where.status);
       };
-      persistence.post.findMany.mockImplementation(async (args) =>
-        matches(args) ? [detail()] : [],
-      );
+      persistence.post.findMany.mockImplementation(async (args) => {
+        if (!matches(args)) return [];
+        const row = detail() as Record<string, unknown>;
+        // Respect a Prisma select projection like the real client does, so
+        // list endpoints cannot leak body fields the query did not select.
+        const select = (args as { select?: Record<string, unknown> }).select;
+        if (!select) return [row];
+        return [
+          Object.fromEntries(
+            Object.keys(select)
+              .filter((key) => key in row)
+              .map((key) => [key, row[key]]),
+          ),
+        ];
+      });
       persistence.post.count.mockImplementation(async (args) =>
         matches(args) ? 1 : 0,
       );
@@ -3325,9 +3361,21 @@ describe('Backend contracts with isolated I/O', () => {
         const { where } = (args ?? {}) as { where?: { status?: string } };
         return !!saved && (!where?.status || saved.status === where.status);
       };
-      persistence.post.findMany.mockImplementation(async (args) =>
-        matches(args) ? [detail()] : [],
-      );
+      persistence.post.findMany.mockImplementation(async (args) => {
+        if (!matches(args)) return [];
+        const row = detail() as Record<string, unknown>;
+        // Respect a Prisma select projection like the real client does, so
+        // list endpoints cannot leak body fields the query did not select.
+        const select = (args as { select?: Record<string, unknown> }).select;
+        if (!select) return [row];
+        return [
+          Object.fromEntries(
+            Object.keys(select)
+              .filter((key) => key in row)
+              .map((key) => [key, row[key]]),
+          ),
+        ];
+      });
       persistence.post.count.mockImplementation(async (args) =>
         matches(args) ? 1 : 0,
       );

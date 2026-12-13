@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import {
   createTaxonomyFailure,
   deleteTaxonomyFailure,
@@ -60,6 +61,7 @@ export async function createTaxonomyAction(
       return { state: "uncertain" };
     }
     const item = parseTaxonomyRecord(payload);
+    if (item) revalidatePath("/", "layout");
     return item ? { state: "success", item } : { state: "uncertain" };
   } catch (error) {
     return errorOutcome(error);
@@ -89,6 +91,7 @@ export async function deleteTaxonomyAction(
         reason: deleteTaxonomyFailure(response.status),
       };
     // Nest answers 200 with a message body; success is the status, not the body.
+    revalidatePath("/", "layout");
     return { state: "success" };
   } catch (error) {
     return errorOutcome(error);
@@ -127,6 +130,7 @@ export async function updateTaxonomyAction(
       return { state: "uncertain" };
     }
     const item = parseTaxonomyRecord(payload);
+    if (item) revalidatePath("/", "layout");
     return item ? { state: "success", item } : { state: "uncertain" };
   } catch (error) {
     return errorOutcome(error);

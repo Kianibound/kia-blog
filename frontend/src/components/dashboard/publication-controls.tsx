@@ -88,7 +88,7 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
       {categoryMissing && <p>{messages.category}</p>}
     </>}
     <Dialog open={confirming} onOpenChange={open => { if (!open && feedback !== "pending") cancel(); }} title={messages.confirmTitle} description={publishing ? messages.publishHelp : messages.unpublishHelp} dismissible={feedback !== "pending"}
-      footer={<><Button data-autofocus="" size="md" variant={publishing ? "default" : "destructive"} style={publishing ? undefined : { backgroundColor: "var(--ribbon)" }} disabled={Boolean(disabled)} onClick={confirm}>{publishing ? messages.confirmPublish : messages.confirmUnpublish}</Button><Button size="md" variant="outline" disabled={feedback === "pending"} onClick={cancel}>{copy.cancel}</Button></>}>
+      footer={<><Button data-autofocus="" size="md" variant={publishing ? "default" : "destructive"} style={publishing ? undefined : { backgroundColor: "var(--ribbon)" }} loading={feedback === "pending"} disabled={Boolean(disabled)} onClick={confirm}>{publishing ? messages.confirmPublish : messages.confirmUnpublish}</Button><Button size="md" variant="outline" disabled={feedback === "pending"} onClick={cancel}>{copy.cancel}</Button></>}>
       {feedback === "failed" && <p role="alert">{failureMessage || messages.failed}</p>}
       {feedback === "pending" && <p role="status">{copy.pending}</p>}
     </Dialog>

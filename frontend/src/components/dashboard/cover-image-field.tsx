@@ -85,7 +85,7 @@ export function CoverImageField({ value, disabled, uploadImage, onChange, onPend
       </div>
     </fieldset>
     <Dialog open={open} onOpenChange={next => { if (!next && !uploading) cancel(); }} title={value ? copy.coverChoose : copy.coverChooseEmpty} description={`${copy.coverHelp} ${editorMessages.imageHelp}`} dismissible={!uploading}
-      footer={<><Button size="md" disabled={uploading} onClick={() => void choose()} className="motion-reduce:transition-none">{value ? copy.coverChoose : copy.coverChooseEmpty}</Button><Button size="md" variant="outline" onClick={cancel} className="motion-reduce:transition-none">{copy.coverCancel}</Button></>}>
+      footer={<><Button size="md" loading={uploading} disabled={uploading} onClick={() => void choose()} className="motion-reduce:transition-none">{value ? copy.coverChoose : copy.coverChooseEmpty}</Button><Button size="md" variant="outline" onClick={cancel} className="motion-reduce:transition-none">{copy.coverCancel}</Button></>}>
       <div className="space-y-4">
         <Field label={copy.coverFile} htmlFor="cover-file"><Input key={inputKey} data-autofocus="" id="cover-file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" disabled={uploading} aria-describedby="cover-help cover-error" aria-invalid={Boolean(error)} onChange={event => { setFile(event.target.files?.[0]); setError(""); onPending(Boolean(event.target.files?.length) || Boolean(alt)); }} className="min-w-0 max-w-full" /></Field>
         {previewUrl && <figure className="space-y-2">

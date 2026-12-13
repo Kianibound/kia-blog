@@ -34,9 +34,13 @@ export function ProductionAdminCommentsLoading() {
 export async function ProductionAdminComments({
   account,
   page,
+  heading = true,
 }: {
   account: PublicAccount;
   page: number;
+  /** False on its own tab (shell heading already shows title/description);
+   *  true when embedded on the admin home. */
+  heading?: boolean;
 }) {
   if (account.user.role !== "ADMIN")
     return (
@@ -75,10 +79,12 @@ export async function ProductionAdminComments({
 
   return (
     <section className="space-y-6" aria-label={copy.admin.title}>
-      <div className="space-y-2">
-        <h2 className="text-lg leading-tight font-extrabold">{copy.admin.title}</h2>
-        <p className="text-muted-foreground">{copy.admin.description}</p>
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <h2 className="text-lg leading-tight font-extrabold">{copy.admin.title}</h2>
+          <p className="text-muted-foreground">{copy.admin.description}</p>
+        </div>
+      )}
       <ProductionAdminCommentList
         key={`${page}:${data.map((item) => `${item.id}:${item.version}:${item.status}`).join("|")}`}
         comments={data}

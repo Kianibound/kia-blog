@@ -340,11 +340,11 @@ export function ProductionAvatarEditor({
             </Button>
             <Button
               size="md"
-              disabled={!file || Boolean(invalid) || blocked}
+              loading={state === "saving"} disabled={!file || Boolean(invalid) || blocked}
               className="motion-reduce:transition-none"
               onClick={() => void save()}
             >
-              {state === "saving" ? copy.saving : copy.save}
+              {copy.save}
             </Button>
           </div>
         </div>
@@ -373,10 +373,10 @@ export function ProductionAvatarEditor({
               size="md"
               variant="destructive"
               className={ribbonClass}
-              disabled={!saved || blocked}
+              loading={state === "removing"} disabled={!saved || blocked}
               onClick={() => void remove()}
             >
-              {state === "removing" ? copy.removing : copy.confirmRemove}
+              {copy.confirmRemove}
             </Button>
           </>
         }

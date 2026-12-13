@@ -12,7 +12,10 @@ async function getPublicTags(): Promise<Category[] | null> {
   try {
     const response = await fetch(new URL("/tags", loadApiBaseUrl()), {
       headers: { Accept: "application/json" },
-      cache: "no-store",
+      // Public taxonomy changes rarely; never block a page on this hop.
+      // (The dashboard editor uses its own no-store read in
+      // lib/dashboard/taxonomy.ts, so editing always sees fresh tags.)
+      next: { revalidate: 300 },
       signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) return null;

@@ -75,9 +75,12 @@ function TaxonomyColumn({
 export async function ProductionTaxonomy({
   kind,
   account,
+  heading = true,
 }: {
   kind: TaxonomyKind;
   account: PublicAccount;
+  /** False on its own tab (shell heading already shows title/description). */
+  heading?: boolean;
 }) {
   if (account.user.role !== "ADMIN")
     return (
@@ -101,10 +104,12 @@ export async function ProductionTaxonomy({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
-        <p className="text-muted-foreground">{copy.description}</p>
-      </div>
+      {heading && (
+        <div className="space-y-2">
+          <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
+          <p className="text-muted-foreground">{copy.description}</p>
+        </div>
+      )}
       <nav aria-label={copy.navigation} className="flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <Link

@@ -9,7 +9,7 @@ import { PrismaService } from '../database/prisma.service';
 import {
   resolveDocumentMedia,
   resolvePostCover,
-  presentPostsWithMedia,
+  presentPostSummaries,
 } from '../media/body-image';
 import { ROLE } from '../roles/constants/role.constants';
 
@@ -50,7 +50,7 @@ export class PostsService {
     });
     return {
       ...result,
-      data: await presentPostsWithMedia(this.prisma, result.data),
+      data: await presentPostSummaries(this.prisma, result.data),
     };
   }
 
@@ -71,7 +71,7 @@ export class PostsService {
     const result = await this.queries.findMine(authorId, page, limit, status);
     return {
       ...result,
-      data: await presentPostsWithMedia(this.prisma, result.data),
+      data: await presentPostSummaries(this.prisma, result.data),
     };
   }
 

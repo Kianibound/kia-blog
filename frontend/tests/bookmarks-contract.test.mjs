@@ -35,6 +35,7 @@ test("bookmarks project to card posts and ignore the owning userId", () => {
         slug: "saved-post",
         publishedAt: "2026-03-01T10:00:00.000Z",
         authorName: "نیما",
+        authorAvatarUrl: null,
         categories: [{ id: "c-1", name: "وب" }],
         coverImage: null,
       },

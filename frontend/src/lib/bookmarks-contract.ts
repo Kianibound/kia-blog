@@ -1,4 +1,4 @@
-import { parseCoverImage, type PostSummary } from "./posts-contract.ts";
+import { isSafeCloudinaryUrl, parseCoverImage, type PostSummary } from "./posts-contract.ts";
 
 /** Consumed projection of the live Nest bookmark endpoints (#53). */
 
@@ -58,6 +58,11 @@ function parseBookmarkedPost(value: unknown): PostSummary | null {
     slug: value.slug,
     publishedAt: value.publishedAt,
     authorName: authorName?.trim() || value.author.username,
+    authorAvatarUrl:
+      typeof value.author.avatarUrl === "string" &&
+      isSafeCloudinaryUrl(value.author.avatarUrl)
+        ? value.author.avatarUrl
+        : null,
     categories,
     coverImage,
   };

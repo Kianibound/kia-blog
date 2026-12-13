@@ -359,9 +359,9 @@ export function ProductionTaxonomyManager({
             >
               {copy.cancel}
             </Button>
-            <Button type="submit" size="md" disabled={createState === "pending"} className="motion-reduce:transition-none">
+            <Button type="submit" size="md" loading={createState === "pending"} disabled={createState === "pending"} className="motion-reduce:transition-none">
               <Plus aria-hidden="true" strokeWidth={2} />
-              {createState === "pending" ? copy.adding : copy.add}
+              {copy.add}
             </Button>
           </div>
         </form>
@@ -413,8 +413,8 @@ export function ProductionTaxonomyManager({
             >
               {copy.cancelEdit}
             </Button>
-            <Button type="submit" size="md" disabled={renameState === "pending"} className="motion-reduce:transition-none">
-              {renameState === "pending" ? copy.savingEdit : copy.saveEdit}
+            <Button type="submit" size="md" loading={renameState === "pending"} disabled={renameState === "pending"} className="motion-reduce:transition-none">
+              {copy.saveEdit}
             </Button>
           </div>
         </form>
@@ -447,7 +447,7 @@ export function ProductionTaxonomyManager({
               size="md"
               variant="destructive"
               className={ribbonClass}
-              disabled={deleteState === "pending" || deleteState === "uncertain"}
+              loading={deleteState === "pending"} disabled={deleteState === "pending" || deleteState === "uncertain"}
               onClick={remove}
             >
               {copy.deleteConfirm}

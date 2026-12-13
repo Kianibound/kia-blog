@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AuthorResponseDto } from '../../common/dto/response.dto';
-import { PostWriteResponseDto } from '../../posts/dto/post-response.dto';
+import { PostSummaryResponseDto } from '../../posts/dto/post-response.dto';
 
 export class BookmarkResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -13,10 +12,9 @@ export class BookmarkResponseDto {
   createdAt: Date;
 }
 
-export class BookmarkedPostResponseDto extends PostWriteResponseDto {
-  @ApiProperty({ type: AuthorResponseDto })
-  author: AuthorResponseDto;
-}
+// Saved-article cards use the slim summary projection (no article body);
+// author/categories/tags already come with PostSummaryResponseDto.
+export class BookmarkedPostResponseDto extends PostSummaryResponseDto {}
 
 export class BookmarkDetailResponseDto extends BookmarkResponseDto {
   @ApiProperty({ type: BookmarkedPostResponseDto })

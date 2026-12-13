@@ -234,7 +234,7 @@ export function ProductionOwnCommentList({
             <Button data-autofocus="" size="md" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
               {copy.own.cancel}
             </Button>
-            <Button size="md" variant="destructive" className={ribbonClass} disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
+            <Button size="md" variant="destructive" className={ribbonClass} loading={removeState === "pending"} disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
               {copy.own.confirmRemove}
             </Button>
           </>

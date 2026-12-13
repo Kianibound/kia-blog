@@ -84,8 +84,8 @@ export function ProductionCommentForm({
           />
         </Field>
         <p id="article-comment-error" className="min-h-6 text-sm text-destructive">{error}</p>
-        <Button size="md" type="submit" disabled={blocked} className="motion-reduce:transition-none">
-          {busy ? copy.article.submitting : copy.article.submit}
+        <Button size="md" type="submit" loading={busy} disabled={blocked} className="motion-reduce:transition-none">
+          {copy.article.submit}
         </Button>
         <div className="min-h-12">
           <p role="status" aria-live="polite">

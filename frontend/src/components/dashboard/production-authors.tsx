@@ -39,8 +39,12 @@ export function ProductionAuthorsLoading() {
 
 export async function ProductionAuthors({
   account,
+  heading = true,
 }: {
   account: PublicAccount;
+  /** False on its own tab (shell heading already shows title/description);
+   *  true when embedded on the admin home. */
+  heading?: boolean;
 }) {
   if (account.user.role !== "ADMIN")
     return (
@@ -83,12 +87,16 @@ export async function ProductionAuthors({
     <div className="space-y-8">
       <section id="authors" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-2">
-            <h2 className="text-lg leading-tight font-extrabold">
-              {copy.listTitle}
-            </h2>
-            <p className="text-muted-foreground">{copy.listDescription}</p>
-          </div>
+          {heading ? (
+            <div className="space-y-2">
+              <h2 className="text-lg leading-tight font-extrabold">
+                {copy.listTitle}
+              </h2>
+              <p className="text-muted-foreground">{copy.listDescription}</p>
+            </div>
+          ) : (
+            <span />
+          )}
           <ProductionAuthorCreateDialog csrfToken={account.csrfToken} />
         </div>
         <ProductionAuthorList

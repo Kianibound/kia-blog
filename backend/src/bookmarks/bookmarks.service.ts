@@ -3,7 +3,8 @@ import { PublishedPosts } from '../published-posts/published-posts';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { isUniqueConstraintError } from '../common/taxonomy-name';
-import { presentPostsWithMedia } from '../media/body-image';
+import { presentPostSummaries } from '../media/body-image';
+import { feedProjection } from '../posts/post-queries';
 
 const BOOKMARK_REMOVED = { message: 'Bookmark removed successfully.' };
 
@@ -100,24 +101,14 @@ export class BookmarksService {
       orderBy: {
         createdAt: 'desc',
       },
+      // Card projection only: saved-article lists never need the body.
       include: {
         post: {
-          include: {
-            author: {
-              select: {
-                id: true,
-                username: true,
-                name: true,
-                avatarUrl: true,
-              },
-            },
-            categories: true,
-            tags: true,
-          },
+          select: feedProjection,
         },
       },
     });
-    const posts = await presentPostsWithMedia(
+    const posts = await presentPostSummaries(
       this.prisma,
       bookmarks.map((bookmark) => bookmark.post),
     );
