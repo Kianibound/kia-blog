@@ -241,3 +241,5 @@ reviewed local-font alternative.
 
 Read `../docs/BACKEND_INTEGRATION_READINESS.md` and
 `../docs/FRONTEND_FOUNDATION.md` before implementing features.
+
+Redeploy note: 2026-12-13 — trivial change to retrigger the Vercel production build.
