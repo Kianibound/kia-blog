@@ -15,7 +15,8 @@ import { editorMessages as copy } from "@/i18n/messages/editor.fa";
 import type { EditorDocument, RichEditorProps } from "./types";
 import { hasArticleContent } from "@/lib/article-write";
 import { convertMarkdownToDocument, type MarkdownImportResult, type SkippedMarkdownItem } from "@/lib/markdown-import";
-import { MediaUploadError, mediaUploadMessage } from "@/lib/media-upload";
+import { MediaUploadError, mediaUploadMessage, validateImageFile } from "@/lib/media-upload";
+import { isInternalPostLink, normalizeLinkHref } from "@/lib/link-policy";
 import "./rich-editor.css";
 
 function skippedMarkdownLabel(item: SkippedMarkdownItem): string {
@@ -37,11 +38,9 @@ function skippedMarkdownLabel(item: SkippedMarkdownItem): string {
   }
 }
 
+/** http(s) or internal /posts/<slug>; legacy /blog/<slug> normalizes. */
 function safeLink(value: string) {
-  try {
-    const url = new URL(value);
-    return /^https?:\/\//i.test(value) && ["https:", "http:"].includes(url.protocol) && !url.username && !url.password;
-  } catch { return false; }
+  return normalizeLinkHref(value) !== null;
 }
 
 function safeImage(value: unknown): value is string {
@@ -66,7 +65,7 @@ const ArticleImage = Image.extend({
 
 const extensions = [ArticleImage.configure({ allowBase64: false }), StarterKit.configure({
   heading: { levels: [2, 3, 4] }, horizontalRule: false, strike: false, underline: false, trailingNode: false,
-  link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: (url, context) => context.defaultValidate(url) && safeLink(url) },
+  link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: (url) => safeLink(url) },
 })];
 
 /** Tiptap stays internal; initialDocument is consumed once per mounted document. */
@@ -134,9 +133,15 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
 
   function applyLink(remove = false) {
     if (!editor || !editable || !linkSelection) return;
-    if (!remove && !safeLink(href.trim())) { setLinkError(copy.invalidLink); return; }
+    const normalized = remove ? null : normalizeLinkHref(href);
+    if (!remove && !normalized) { setLinkError(copy.invalidLink); return; }
     const chain = editor.chain().focus().setTextSelection(linkSelection).extendMarkRange("link");
-    if (remove) chain.unsetLink().run(); else chain.setLink({ href: href.trim() }).run();
+    if (remove) chain.unsetLink().run();
+    else if (normalized)
+      chain.setLink({
+        href: normalized,
+        target: isInternalPostLink(normalized) ? "_self" : "_blank",
+      }).run();
     setLinkOpen(false);
     setLinkError("");
   }
@@ -164,7 +169,8 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
   async function insertImage() {
     if (!editor || !canEdit || !uploadImage || imageRequest.current) return;
     if (!imageFile || !imageAlt.trim()) { setImageError(copy.imageRequired); return; }
-    if (!["image/png", "image/jpeg", "image/webp"].includes(imageFile.type) || !imageFile.size || imageFile.size > 5 * 1024 * 1024) { setImageError(copy.imageInvalid); return; }
+    const invalidImage = validateImageFile(imageFile);
+    if (invalidImage) { setImageError(mediaUploadMessage(invalidImage)); return; }
     const controller = new AbortController();
     imageRequest.current = controller;
     setUploading(true);
@@ -301,7 +307,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
       if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); void insertImage(); }
     }}>
       <p id={`${id}-image-help`} className="text-sm text-muted-foreground"><b>{copy.imagePanelTitle}</b> — {copy.imagePanelHelp}</p>
-      <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input autoFocus id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-w-0 max-w-full" /></Field>
+      <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input autoFocus id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-w-0 max-w-full" /></Field>
       <Field label={copy.imageAlt} htmlFor={`${id}-image-alt`}><Input id={`${id}-image-alt`} value={imageAlt} disabled={uploading} aria-describedby={`${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageAlt(event.target.value); setImageError(""); }} /></Field>
       <div className="min-h-12" aria-live="polite">{uploading && <div role="status"><p>{copy.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id={`${id}-image-error`} role={imageError ? "alert" : undefined}>{imageError}</p></div>
       <div className="flex flex-wrap gap-2"><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="ghost" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
@@ -318,6 +324,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
           : <Button size="md" onClick={closeImport}>{copy.importClose}</Button>}
     >
       {importStep === "input" && <div className="space-y-2">
+        <p className="rounded-xl border border-border bg-muted p-3 text-sm">{copy.importWarning}</p>
         <Field label={copy.importSourceLabel} htmlFor={`${id}-markdown`}>
           <Textarea data-autofocus="" id={`${id}-markdown`} dir="ltr" rows={10} value={importText} placeholder={copy.importPlaceholder}
             aria-invalid={Boolean(importError)} aria-describedby={importError ? `${id}-markdown-error` : undefined}

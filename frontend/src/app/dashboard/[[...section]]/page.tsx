@@ -48,6 +48,7 @@ import {
   authorPostsMessages,
 } from "@/i18n/messages/author-posts.fa";
 import { articleFormMessages } from "@/i18n/messages/article-form.fa";
+import { taxonomyMessages } from "@/i18n/messages/taxonomy.fa";
 import { lookupPublicAccount } from "@/lib/auth/current-user";
 import { loadAdminComments } from "@/lib/dashboard/comments";
 import { loadInventory } from "@/lib/dashboard/inventory";
@@ -256,6 +257,20 @@ export default async function DashboardPage({
             <p>{copy.stats.unavailable}</p>
           </Card>
         )}
+        <section aria-labelledby="dashboard-taxonomy-title" className="space-y-4">
+          <h2 id="dashboard-taxonomy-title" className="text-lg leading-tight font-extrabold">
+            {taxonomyMessages.title}
+          </h2>
+          <p className="text-sm text-muted-foreground">{taxonomyMessages.description}</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/dashboard/categories" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+              {articleFormMessages.manageCategories}
+            </Link>
+            <Link href="/dashboard/tags" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+              {articleFormMessages.manageTags}
+            </Link>
+          </div>
+        </section>
         <section aria-labelledby="dashboard-posts-title" className="space-y-6">
           <h2
             id="dashboard-posts-title"

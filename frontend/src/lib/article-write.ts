@@ -5,6 +5,8 @@ import { CsrfError } from "./session/errors.ts";
 
 export type ArticleWritePayload = {
   title: string;
+  slug?: string;
+  description?: string | null;
   content?: string;
   contentDocument?: EditorDocument;
   categoryIds: string[];
@@ -22,6 +24,32 @@ export class UnsupportedArticleImageError extends Error {
 
 const MEDIA_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Must match backend RICH_DOCUMENT_LIMITS in rich-document.ts. */
+export const DOCUMENT_LIMITS = { bytes: 262_144, nodes: 8_000 } as const;
+
+/**
+ * Exact document size the way the backend measures it: serialized UTF-8
+ * bytes, and nodes plus marks. Used for the pre-send check so an over-cap
+ * article fails in the form with real numbers, not after a server round-trip.
+ */
+export function measureDocument(document: unknown): { bytes: number; nodes: number } {
+  const bytes = new TextEncoder().encode(JSON.stringify(document) ?? "").length;
+  let nodes = 0;
+  const stack: unknown[] = [document];
+  while (stack.length) {
+    const current = stack.pop();
+    if (Array.isArray(current)) stack.push(...current);
+    else if (isRecord(current)) {
+      if (typeof current.type === "string") nodes++;
+      if (Array.isArray(current.marks)) nodes += current.marks.length;
+      stack.push(...Object.values(current));
+    }
+  }
+  return { bytes, nodes };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -32,8 +60,34 @@ function canonicalDocument(value: unknown): EditorDocument {
   return walk(value) as EditorDocument;
 }
 
+function canonicalMarks(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  return value.map((mark) => {
+    if (!isRecord(mark) || mark.type !== "link" || !isRecord(mark.attrs))
+      return mark;
+    // TipTap adds target/rel/class defaults to every link (~80 bytes each);
+    // the stored document keeps only href and a string title. Rendering
+    // decides target/rel from the href itself.
+    return {
+      type: "link",
+      attrs: {
+        href: mark.attrs.href,
+        ...(typeof mark.attrs.title === "string" && mark.attrs.title
+          ? { title: mark.attrs.title }
+          : {}),
+      },
+    };
+  });
+}
+
 function walk(value: unknown): unknown {
   if (!isRecord(value)) return value;
+  if (value.type === "text" || value.type === "hardBreak") {
+    return {
+      ...value,
+      ...(value.marks !== undefined ? { marks: canonicalMarks(value.marks) } : {}),
+    };
+  }
   if (value.type === "image") {
     const attrs = value.attrs;
     if (
@@ -89,6 +143,8 @@ function doc(value: unknown): value is EditorDocument {
 /** Create/update requests are canonical and never mix legacy content. */
 export function buildArticleWritePayload(input: {
   title: string;
+  slug?: string;
+  description?: string | null;
   document?: unknown;
   content?: string;
   categoryIds: string[];
@@ -106,11 +162,32 @@ export function buildArticleWritePayload(input: {
   if (new Set(input.categoryIds).size !== input.categoryIds.length) throw new Error("Duplicate category");
   if (new Set(input.tagIds).size !== input.tagIds.length) throw new Error("Duplicate tag");
   if (input.coverMediaId !== undefined && input.coverMediaId !== null) {
-    if (!MEDIA_ID.test(input.coverMediaId) || !input.coverAlt?.trim())
+    if (
+      !MEDIA_ID.test(input.coverMediaId) ||
+      !input.coverAlt?.trim() ||
+      input.coverAlt.length > 500
+    )
       throw new Error("Invalid cover image");
   }
+  const slug = input.slug?.trim();
+  if (slug !== undefined && slug !== "" && !SLUG_PATTERN.test(slug))
+    throw new Error("Invalid slug");
+  if (
+    input.description !== undefined &&
+    input.description !== null &&
+    input.description.length > 320
+  )
+    throw new Error("Invalid description");
   return {
     title: input.title.trim(),
+    ...(slug ? { slug } : {}),
+    ...(input.description !== undefined
+      ? {
+          description: input.description?.trim()
+            ? input.description.trim()
+            : null,
+        }
+      : {}),
     ...(hasDocument
       ? { contentDocument: canonicalDocument(input.document) }
       : { content: input.content }),

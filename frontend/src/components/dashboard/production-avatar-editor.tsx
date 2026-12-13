@@ -36,7 +36,7 @@ export function ProductionAvatarEditor({
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
-  const [invalid, setInvalid] = useState<"invalid" | "too-large" | null>(null);
+  const [invalid, setInvalid] = useState<"invalid" | "too-large" | "empty" | null>(null);
   const [state, setState] = useState<State>("idle");
   const [failure, setFailure] = useState("");
   const objectUrl = useRef<string | null>(null);
@@ -67,7 +67,7 @@ export function ProductionAvatarEditor({
     setFailure("");
     if (!next) return;
     const problem = validateImageFile(next);
-    if (problem === "invalid" || problem === "too-large") {
+    if (problem === "invalid" || problem === "too-large" || problem === "empty") {
       setInvalid(problem);
       return;
     }
@@ -172,7 +172,7 @@ export function ProductionAvatarEditor({
           key={inputKey}
           id="avatar-file"
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
           disabled={blocked}
           className="min-w-0 max-w-full"
           aria-invalid={Boolean(invalid)}
@@ -181,7 +181,7 @@ export function ProductionAvatarEditor({
         />
         {invalid && (
           <p id="avatar-file-error" role="alert" className="text-sm text-destructive">
-            {invalid === "too-large" ? copy.errors["too-large"] : copy.errors.invalid}
+            {invalid === "too-large" ? copy.errors["too-large"] : invalid === "empty" ? "فایل تصویر خالی است؛ یک فایل دیگر انتخاب کنید." : copy.errors.invalid}
           </p>
         )}
       </Field>

@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   Validate,
   ValidateIf,
@@ -36,6 +37,32 @@ export class UpdatePostDto {
   @ValidateIf((_object, value) => value !== undefined)
   @Validate(RichDocumentConstraint)
   contentDocument?: unknown;
+
+  @ApiPropertyOptional({
+    maxLength: 200,
+    pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
+    description:
+      'Optional public URL slug. Omit to auto-generate from the title. A supplied slug is never silently renumbered: a conflict is a 409. Locked while the article is PUBLISHED.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message:
+      'slug must contain only lowercase letters, digits and single hyphens',
+  })
+  slug?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 320,
+    nullable: true,
+    description:
+      'Optional meta description for search engines (about 150-160 characters recommended). Null clears it.',
+  })
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsString()
+  @MaxLength(320)
+  description?: string | null;
 
   @ApiPropertyOptional({ enum: PostStatus })
   @IsOptional()

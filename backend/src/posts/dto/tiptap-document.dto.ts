@@ -59,7 +59,7 @@ class LinkAttributesDto {
   @ApiProperty({
     maxLength: 2048,
     description:
-      'Absolute HTTP(S) URL; no credentials, whitespace or control characters.',
+      'Absolute HTTP(S) URL without credentials, whitespace or control characters, or a safe internal /posts/<slug> link (same tab only).',
   })
   href: string;
   @ApiPropertyOptional({
@@ -148,7 +148,7 @@ export class TiptapDocumentDto {
     type: [TiptapNodeDto],
     minItems: 1,
     description:
-      'Block nodes only, including image leaves. Entire serialized document <=65536 UTF-8 bytes, depth <=16 including root/text, and <=2000 nodes plus marks. No covers, HTML or preview envelope.',
+      'Block nodes only, including image leaves. Entire serialized document <=262144 UTF-8 bytes, depth <=16 including root/text, and <=8000 nodes plus marks. No covers, HTML or preview envelope.',
   })
   content: TiptapNodeDto[];
 }

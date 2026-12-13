@@ -38,6 +38,7 @@ export async function ProductionArticleEditor({
         categories={taxonomy.categories}
         tags={taxonomy.tags}
         csrfToken={account.csrfToken}
+        isAdmin={account.user.role === "ADMIN"}
       />
     );
   }
@@ -57,6 +58,7 @@ export async function ProductionArticleEditor({
       tags={result.taxonomy.tags}
       csrfToken={account.csrfToken}
       canDelete={account.user.role === "ADMIN"}
+      isAdmin={account.user.role === "ADMIN"}
     />
   );
 }

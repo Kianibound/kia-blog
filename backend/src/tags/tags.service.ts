@@ -4,9 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import slugify from 'slugify';
 
 import { PrismaService } from '../database/prisma.service';
+import { slugBase } from '../common/slug';
 import { Prisma } from '../generated/prisma/client';
 import type { CreateTagDto } from './dto/create-tag.dto';
 import type { UpdateTagDto } from './dto/update-tag.dto';
@@ -23,7 +23,7 @@ export class TagsService {
   constructor(private readonly prisma: PrismaService) {}
 
   private slugFor(name: string) {
-    return slugify(name, { lower: true, strict: true, trim: true });
+    return slugBase(name, 'tag');
   }
 
   async create(dto: CreateTagDto) {

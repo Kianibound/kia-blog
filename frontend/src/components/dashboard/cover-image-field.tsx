@@ -35,6 +35,7 @@ export function CoverImageField({ value, disabled, uploadImage, onChange, onPend
   async function choose() {
     if (disabled || request.current) return;
     if (!file || !alt.trim()) { setError(editorMessages.imageRequired); return; }
+    if (alt.length > 500) { setError(copy.coverAltTooLong); return; }
     const invalid = validateImageFile(file);
     if (invalid) { setError(mediaUploadMessage(invalid)); return; }
     const controller = new AbortController(); request.current = controller;
@@ -61,8 +62,8 @@ export function CoverImageField({ value, disabled, uploadImage, onChange, onPend
       {value && <img src={value.src} alt={value.alt} width={640} height={360} className="aspect-video w-full rounded-lg object-cover sm:w-42" />}
       <p id="cover-help" className="min-w-0 flex-1 text-sm text-muted-foreground">{copy.coverHelp} {editorMessages.imageHelp}</p>
     </div>
-    <Field label={copy.coverFile} htmlFor="cover-file"><Input key={inputKey} id="cover-file" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} aria-describedby="cover-help cover-error" aria-invalid={Boolean(error)} onChange={event => { setFile(event.target.files?.[0]); setError(""); onPending(Boolean(event.target.files?.length) || Boolean(alt)); }} className="min-w-0 max-w-full" /></Field>
-    <Field label={copy.coverAlt} htmlFor="cover-alt"><Input id="cover-alt" value={alt} disabled={uploading} aria-describedby="cover-error" aria-invalid={Boolean(error)} onChange={event => { setAlt(event.target.value); setError(""); onPending(Boolean(file) || Boolean(event.target.value)); }} /></Field>
+    <Field label={copy.coverFile} htmlFor="cover-file"><Input key={inputKey} id="cover-file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" disabled={uploading} aria-describedby="cover-help cover-error" aria-invalid={Boolean(error)} onChange={event => { setFile(event.target.files?.[0]); setError(""); onPending(Boolean(event.target.files?.length) || Boolean(alt)); }} className="min-w-0 max-w-full" /></Field>
+    <Field label={copy.coverAlt} htmlFor="cover-alt"><Input id="cover-alt" value={alt} disabled={uploading} aria-describedby="cover-alt-count cover-error" aria-invalid={Boolean(error)} onChange={event => { setAlt(event.target.value); setError(event.target.value.length > 500 ? copy.coverAltTooLong : ""); onPending(Boolean(file) || Boolean(event.target.value)); }} /><p id="cover-alt-count" className="text-sm text-muted-foreground">{alt.length.toLocaleString("fa-IR")} {copy.characters}</p></Field>
     <div className="min-h-24" aria-live="polite">{uploading && <div role="status"><p>{editorMessages.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id="cover-error" role={error ? "alert" : undefined}>{error}</p></div>
     <div className="flex flex-wrap gap-2">
       <Button size="md" disabled={uploading} onClick={() => void choose()} className="motion-reduce:transition-none">{value ? copy.coverChoose : copy.coverChooseEmpty}</Button>

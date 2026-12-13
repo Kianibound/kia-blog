@@ -134,3 +134,55 @@ test("empty markdown produces a valid empty paragraph document", () => {
     buildArticleWritePayload({ title: "خالی", document, categoryIds: [], tagIds: [] }),
   );
 });
+
+test("keeps internal /posts links and maps legacy /blog links", () => {
+  const { document, skipped } = convertMarkdownToDocument(
+    "[داخلی](/posts/my-article) و [قدیمی](/blog/old-article) و [بد](//evil.example/x) و [بدتر](/posts/Bad_Slug)",
+  );
+  const links = document.content[0].content.flatMap((node) =>
+    (node.marks ?? []).filter((mark) => mark.type === "link").map((mark) => mark.attrs.href),
+  );
+  assert.deepEqual(links, ["/posts/my-article", "/posts/old-article"]);
+  assert.equal(skipped.filter((item) => item.kind === "link").length, 2);
+  assert.equal(safeMarkdownLink("/posts/a-b"), true);
+  assert.equal(safeMarkdownLink("//evil.example"), false);
+  assert.equal(safeMarkdownLink("/posts\\a"), false);
+});
+
+test("converts tables to a list without losing cell content", () => {
+  const { document, skipped } = convertMarkdownToDocument(
+    "| نام | مقدار |\n| --- | --- |\n| الف | ۱ |\n| ب | ۲ |",
+  );
+  assert.equal(document.content[0].type, "bulletList");
+  const text = document.content[0].content.map(textOf).join(" ");
+  assert.match(text, /نام: الف/);
+  assert.match(text, /مقدار: ۲/);
+  assert.deepEqual(skipped.map((item) => item.kind), ["table"]);
+});
+
+test("keeps a placeholder paragraph for skipped images with alt text", () => {
+  const { document } = convertMarkdownToDocument(
+    "قبل\n\n![نمودار معماری](https://example.com/a.png)\n\nبعد",
+  );
+  const texts = document.content.map(textOf);
+  assert.deepEqual(texts, ["قبل", "[جای تصویر: نمودار معماری]", "بعد"]);
+});
+
+test("accepts the four real source links that used to break saving", () => {
+  const markdown = [
+    "[System Design Roadmap for Beginners — Masai School](https://www.masaischool.com/blog/system-design-roadmap-for-beginners/)",
+    "[System Design: A Practical Field Guide](https://www.builtbymatias.dev/system-design/)",
+    "[Building a Reliable AWS Architecture: Practical Principles for Developers — AWS Builder Center](https://builder.aws.com/content/3IbGJpPndcmYgSdwVrFqegHNw7H/building-a-reliable-aws-architecture-practical-principles-for-developers)",
+    "[Redis Cache-Aside with ioredis — مستندات رسمی Redis](https://redis.io/docs/latest/develop/use-cases/cache-aside/ioredis/)",
+  ].join("\n\n");
+  const { document, skipped } = convertMarkdownToDocument(markdown);
+  assert.equal(skipped.length, 0);
+  const payload = buildArticleWritePayload({
+    title: "منابع",
+    document,
+    categoryIds: [],
+    tagIds: [],
+  });
+  const hrefs = JSON.stringify(payload.contentDocument).match(/https:[^"]+/g);
+  assert.equal(hrefs.length, 4);
+});

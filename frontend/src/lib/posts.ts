@@ -27,7 +27,7 @@ async function requestPosts(path: string, query?: URLSearchParams) {
 export async function getPublishedPosts(query: PostsQuery) {
   const params = postsQueryParams(query);
   params.set("page", String(query.page));
-  params.set("limit", "10");
+  params.set("limit", String(query.limit ?? 10));
   params.set("sort", query.sort);
   const response = await requestPosts("/posts", params);
   if (!response.ok) throw new Error("Unable to load public posts");

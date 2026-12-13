@@ -19,10 +19,13 @@ import type {
 } from "@/lib/article-form-contract";
 import {
   buildArticleWritePayload,
+  DOCUMENT_LIMITS,
   hasArticleContent,
+  measureDocument,
   prepareArticleDocument,
   UnsupportedArticleImageError,
 } from "@/lib/article-write";
+import { fa } from "@/lib/utils";
 import { uploadImageFile } from "@/lib/media-upload";
 import type { EditorDocument } from "@/components/editor/types";
 import {
@@ -71,12 +74,14 @@ export function ProductionArticleForm({
   tags,
   csrfToken,
   canDelete = false,
+  isAdmin = false,
 }: {
   article?: ArticleRecord;
   categories: ArticleTaxonomy[];
   tags: ArticleTaxonomy[];
   csrfToken: string;
   canDelete?: boolean;
+  isAdmin?: boolean;
 }) {
   const document = useRef<EditorDocument | null>(null);
   const documentChanged = useRef(false);
@@ -119,8 +124,12 @@ export function ProductionArticleForm({
       } else if (persistedCoverId.current) {
         coverMediaId = null;
       }
+      if (cover && cover.alt.length > 500)
+        return { state: "error", message: copy.coverAltTooLong };
       const payload = buildArticleWritePayload({
         title: input.title,
+        slug: input.slug,
+        description: input.description,
         ...(useLegacy
           ? { content: legacyContent }
           : { document: document.current }),
@@ -129,6 +138,21 @@ export function ProductionArticleForm({
         ...(coverMediaId !== undefined ? { coverMediaId } : {}),
         ...(coverAlt !== undefined ? { coverAlt } : {}),
       });
+      // Pre-send check with the exact numbers the backend enforces, so an
+      // over-cap article fails here instead of after a server round-trip.
+      if (payload.contentDocument) {
+        const measured = measureDocument(payload.contentDocument);
+        if (measured.bytes > DOCUMENT_LIMITS.bytes)
+          return {
+            state: "error",
+            message: `${copy.documentTooLarge} حجم متن ${fa(measured.bytes.toLocaleString("en-US").replace(/,/g, "٬"))} بایت است و حد مجاز ${fa(DOCUMENT_LIMITS.bytes.toLocaleString("en-US").replace(/,/g, "٬"))} بایت است؛ بخشی از متن یا قالب‌بندی‌ها را کم کنید.`,
+          };
+        if (measured.nodes > DOCUMENT_LIMITS.nodes)
+          return {
+            state: "error",
+            message: `${copy.documentTooManyNodes} تعداد بخش‌های متن ${fa(measured.nodes.toLocaleString("en-US").replace(/,/g, "٬"))} است و حد مجاز ${fa(DOCUMENT_LIMITS.nodes.toLocaleString("en-US").replace(/,/g, "٬"))} است.`,
+          };
+      }
       const result = await saveArticleAction(id, payload, csrfToken);
       if (result.state === "saved") {
         setLastSavedAt(result.post.updatedAt);
@@ -190,6 +214,7 @@ export function ProductionArticleForm({
       errorText={copy.productionError}
       uncertainText={copy.productionUncertain}
       production
+      isAdmin={isAdmin}
       renderContent={(field) => (
         <RichEditor
           {...field}

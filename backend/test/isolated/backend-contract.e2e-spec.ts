@@ -2699,12 +2699,12 @@ describe('Backend contracts with isolated I/O', () => {
     it('bounds serialized UTF-8 bytes, structural depth and node/mark count', async () => {
       articleStore();
       const overhead = Buffer.byteLength(JSON.stringify(textDocument('')));
-      const boundary = textDocument('a'.repeat(65536 - overhead));
+      const boundary = textDocument('a'.repeat(262144 - overhead));
       await createDocument(boundary).expect(201);
-      await createDocument(textDocument('a'.repeat(65537 - overhead))).expect(
+      await createDocument(textDocument('a'.repeat(262145 - overhead))).expect(
         400,
       );
-      await createDocument(textDocument('ی'.repeat(32768))).expect(400);
+      await createDocument(textDocument('ی'.repeat(131072))).expect(400);
       const nested = (levels: number) => {
         let node: object = {
           type: 'paragraph',
@@ -2718,11 +2718,11 @@ describe('Backend contracts with isolated I/O', () => {
       await createDocument(nested(14)).expect(400);
       await createDocument({
         type: 'doc',
-        content: Array.from({ length: 1999 }, () => ({ type: 'paragraph' })),
+        content: Array.from({ length: 7999 }, () => ({ type: 'paragraph' })),
       }).expect(201);
       await createDocument({
         type: 'doc',
-        content: Array.from({ length: 2000 }, () => ({ type: 'paragraph' })),
+        content: Array.from({ length: 8000 }, () => ({ type: 'paragraph' })),
       }).expect(400);
     });
 

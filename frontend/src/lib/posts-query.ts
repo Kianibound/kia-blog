@@ -1,5 +1,6 @@
 export type PostsQuery = {
   page: number;
+  limit?: number;
   sort: "newest" | "oldest";
   search?: string;
   category?: string;

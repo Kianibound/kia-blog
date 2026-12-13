@@ -437,7 +437,7 @@ test("server media is only accepted from the Cloudinary image delivery path", ()
   }
 });
 
-test("link target semantics are preserved from the backend document", () => {
+test("external links open in a new tab, internal links stay in-tab", () => {
   const document = parseRichDocument({
     type: "doc",
     content: [
@@ -457,6 +457,11 @@ test("link target semantics are preserved from the backend document", () => {
           {
             type: "text",
             text: "same tab",
+            marks: [{ type: "link", attrs: { href: "/posts/other-article" } }],
+          },
+          {
+            type: "text",
+            text: "canonical external",
             marks: [{ type: "link", attrs: { href: "https://example.test/same" } }],
           },
         ],
@@ -465,6 +470,8 @@ test("link target semantics are preserved from the backend document", () => {
   });
   const runs = buildRichBlocks(document, [])[0].runs;
   assert.equal(runs[0].target, "_blank");
-  assert.equal(runs[1].href, "https://example.test/same");
-  assert.equal(runs[1].target, undefined);
+  assert.equal(runs[1].href, "/posts/other-article");
+  assert.equal(runs[1].target, "_self");
+  assert.equal(runs[2].href, "https://example.test/same");
+  assert.equal(runs[2].target, "_blank");
 });

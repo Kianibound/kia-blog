@@ -48,6 +48,12 @@ export class PostResponseDto {
   @ApiProperty()
   slug: string;
   @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Optional meta description for search engines.',
+  })
+  description: string | null;
+  @ApiProperty({
     description:
       'Literal legacy string or server-derived plain-text projection of contentDocument. Never HTML.',
   })

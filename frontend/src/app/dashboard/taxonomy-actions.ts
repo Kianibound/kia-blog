@@ -8,6 +8,7 @@ import {
   parseTaxonomyRecord,
   taxonomyNameError,
   taxonomyPath,
+  updateTaxonomyFailure,
   type TaxonomyKind,
   type TaxonomyMutationOutcome,
 } from "@/lib/taxonomy-contract";
@@ -89,6 +90,44 @@ export async function deleteTaxonomyAction(
       };
     // Nest answers 200 with a message body; success is the status, not the body.
     return { state: "success" };
+  } catch (error) {
+    return errorOutcome(error);
+  }
+}
+
+/** PATCH /categories/:id or /tags/:id — rename; slug regenerates server-side. */
+export async function updateTaxonomyAction(
+  kind: TaxonomyKind,
+  id: string,
+  name: string,
+  csrfToken: string,
+): Promise<TaxonomyMutationOutcome> {
+  if (!isTaxonomyKind(kind) || typeof id !== "string" || !id.trim() || taxonomyNameError(name))
+    return { state: "failure", reason: "validation" };
+  try {
+    const response = await handleAuthenticatedMutation(
+      await mutationRequest(csrfToken),
+      ({ mutate }) =>
+        mutate(`${taxonomyPath(kind)}/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name.trim() }),
+        }),
+    );
+    if (response.status >= 500) return { state: "uncertain" };
+    if (!response.ok)
+      return {
+        state: "failure",
+        reason: updateTaxonomyFailure(response.status),
+      };
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      return { state: "uncertain" };
+    }
+    const item = parseTaxonomyRecord(payload);
+    return item ? { state: "success", item } : { state: "uncertain" };
   } catch (error) {
     return errorOutcome(error);
   }

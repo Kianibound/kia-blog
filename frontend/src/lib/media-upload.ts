@@ -10,6 +10,7 @@ export type UploadedImage = {
 
 export type MediaUploadErrorKind =
   | "aborted"
+  | "empty"
   | "invalid"
   | "too-large"
   | "unauthenticated"
@@ -28,11 +29,25 @@ export class MediaUploadError extends Error {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+const EXTENSION = /\.(?:jpe?g|png|webp)$/i;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-export function validateImageFile(file: { type: string; size: number }): MediaUploadErrorKind | null {
-  if (!MIME.has(file.type)) return "invalid";
-  if (!file.size || file.size >= MAX_IMAGE_BYTES) return "too-large";
+/**
+ * Some browsers/OSes hand over an empty File.type (notably .webp on
+ * Windows); the extension is accepted then. The backend byte-sniff remains
+ * the real security check, so a renamed non-image is still rejected there.
+ */
+export function validateImageFile(file: {
+  type: string;
+  size: number;
+  name?: string;
+}): MediaUploadErrorKind | null {
+  const typeOk =
+    MIME.has(file.type) ||
+    (!file.type && typeof file.name === "string" && EXTENSION.test(file.name));
+  if (!typeOk) return "invalid";
+  if (!file.size) return "empty";
+  if (file.size >= MAX_IMAGE_BYTES) return "too-large";
   return null;
 }
 
@@ -62,10 +77,26 @@ async function attemptUpload(
     throw new MediaUploadError("unavailable");
   }
 
-  if (response.status === 401) throw new MediaUploadError("unauthenticated");
-  if (response.status === 413) throw new MediaUploadError("too-large");
-  if (response.status === 422) throw new MediaUploadError("invalid");
-  if (!response.ok) throw new MediaUploadError("unavailable");
+  if (!response.ok) {
+    // The proxy returns only a safe machine code; map it to the exact
+    // Persian message. The raw backend body is never shown.
+    const code = await response
+      .json()
+      .then((body: unknown) =>
+        typeof body === "object" && body !== null && "code" in body
+          ? String((body as { code: unknown }).code)
+          : "",
+      )
+      .catch(() => "");
+    if (code === "invalid-type") throw new MediaUploadError("invalid");
+    if (code === "empty-file") throw new MediaUploadError("empty");
+    if (code === "too-large") throw new MediaUploadError("too-large");
+    if (code === "cloudinary-failed") throw new MediaUploadError("unavailable");
+    if (response.status === 401) throw new MediaUploadError("unauthenticated");
+    if (response.status === 413) throw new MediaUploadError("too-large");
+    if (response.status === 422) throw new MediaUploadError("invalid");
+    throw new MediaUploadError("unavailable");
+  }
 
   let payload: unknown;
   try {
@@ -119,6 +150,8 @@ export function mediaUploadMessage(kind: MediaUploadErrorKind): string {
   switch (kind) {
     case "aborted":
       return editorMessages.uploadCancelled;
+    case "empty":
+      return editorMessages.uploadEmpty;
     case "invalid":
       return editorMessages.uploadInvalid;
     case "too-large":

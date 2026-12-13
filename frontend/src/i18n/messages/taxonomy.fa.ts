@@ -2,7 +2,7 @@ import type { TaxonomyFailureReason } from "@/lib/taxonomy-contract";
 
 export const taxonomyMessages = {
   title: "دسته‌بندی‌ها و تگ‌ها",
-  description: "افزودن و حذف دسته‌بندی‌ها و تگ‌های مقاله‌ها.",
+  description: "ساختن، ویرایش نام و حذف دسته‌بندی‌ها و برچسب‌های مقاله‌ها.",
   navigation: "مدیریت دسته‌بندی‌ها و تگ‌ها",
   categories: "دسته‌بندی‌ها",
   tags: "تگ‌ها",
@@ -16,6 +16,14 @@ export const taxonomyMessages = {
   retry: "تلاش دوباره",
   empty: "موردی برای نمایش وجود ندارد.",
   delete: "حذف",
+  edit: "ویرایش نام",
+  saveEdit: "ذخیره‌ی نام تازه",
+  savingEdit: "در حال ذخیره…",
+  cancelEdit: "انصراف",
+  renamedCategories: "نام دسته‌بندی تغییر کرد.",
+  renamedTags: "نام برچسب تغییر کرد.",
+  renameHint:
+    "با تغییر نام، نشانی (اسلاگ) آن هم از نام تازه ساخته می‌شود؛ مقاله‌های متصل سر جایشان می‌مانند.", 
   deleteTitleCategories: "حذف دسته‌بندی",
   deleteTitleTags: "حذف تگ",
   deleteDescription:
@@ -29,8 +37,9 @@ export const taxonomyMessages = {
   deletedTags: "تگ حذف شد.",
   nameRequired: "نام را وارد کنید.",
   errors: {
-    duplicate: "این نام یا نشانی آن قبلاً ثبت شده است.",
-    "in-use": "این مورد در مقاله‌ای استفاده شده است و حذف نمی‌شود.",
+    duplicate: "این نام یا نشانی آن قبلاً ثبت شده است؛ یک نام دیگر انتخاب کنید.",
+    "in-use":
+      "این مورد در یک یا چند مقاله استفاده شده است و حذف نمی‌شود. اول آن را از مقاله‌ها بردارید، بعد حذف کنید.",
     validation: "نام واردشده معتبر نیست.",
     unauthorized: "نشست شما معتبر نیست؛ دوباره وارد شوید.",
     forbidden: "این عملیات برای نقش شما مجاز نیست.",

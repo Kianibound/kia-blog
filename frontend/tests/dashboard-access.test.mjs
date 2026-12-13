@@ -18,8 +18,8 @@ test("dashboard navigation is role-specific and never includes other roles' sect
 
   assert.deepEqual(user, ["/dashboard", "/dashboard/bookmarks", "/dashboard/my-comments"]);
   assert.deepEqual(author, ["/dashboard", "/dashboard/workspace", "/dashboard/posts", "/dashboard/avatar"]);
-  assert.deepEqual(admin, ["/dashboard", "/dashboard/workspace", "/dashboard/categories", "/dashboard/comments", "/dashboard/posts", "/dashboard/authors"]);
-  for (const href of ["/dashboard/comments", "/dashboard/categories", "/dashboard/authors"]) {
+  assert.deepEqual(admin, ["/dashboard", "/dashboard/workspace", "/dashboard/categories", "/dashboard/tags", "/dashboard/comments", "/dashboard/posts", "/dashboard/authors"]);
+  for (const href of ["/dashboard/comments", "/dashboard/categories", "/dashboard/tags", "/dashboard/authors"]) {
     assert.ok(admin.includes(href));
     assert.ok(!author.includes(href));
     assert.ok(!user.includes(href));

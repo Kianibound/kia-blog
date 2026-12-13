@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,55 @@ import { getPublishedPost, getPublishedPosts } from "@/lib/posts";
 import type { PostDetail, PostSummary, RichDocument, RichNode } from "@/lib/posts-contract";
 import { formatPublicationDate } from "@/lib/publication-date";
 import { fa } from "@/lib/utils";
+import { siteOrigin } from "@/lib/site-origin";
 
 export const dynamic = "force-dynamic";
+
+/** Per-article SEO/social metadata: title, description, canonical, OG, Twitter. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  let post = null;
+  try {
+    post = await getPublishedPost(slug);
+  } catch {
+    post = null;
+  }
+  if (!post) return { title: messages.metadata.title };
+  const fallback = (post.contentDocument ? richText(post.contentDocument) : post.content)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+  const description = post.description?.trim() || fallback || messages.metadata.description;
+  const canonical = `${siteOrigin()}/posts/${encodeURIComponent(post.slug)}`;
+  const images = post.coverImage
+    ? [{ url: post.coverImage.src, alt: post.coverImage.alt }]
+    : undefined;
+  return {
+    title: post.title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description,
+      url: canonical,
+      siteName: messages.metadata.title,
+      locale: "fa_IR",
+      ...(post.publishedAt ? { publishedTime: post.publishedAt } : {}),
+      ...(images ? { images } : {}),
+    },
+    twitter: {
+      card: images ? "summary_large_image" : "summary",
+      title: post.title,
+      description,
+      ...(images ? { images: images.map((image) => image.url) } : {}),
+    },
+  };
+}
 
 const WORDS_PER_MINUTE = 200;
 

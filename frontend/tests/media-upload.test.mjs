@@ -5,6 +5,7 @@ import {
   MAX_IMAGE_BYTES,
   mediaUploadMessage,
   uploadImageFile,
+  validateImageFile,
 } from "../src/lib/media-upload.ts";
 
 function file(type = "image/png", size = 100) {
@@ -88,4 +89,12 @@ test("abort during upload surfaces an aborted state", async () => {
     },
   });
   await assert.rejects(() => pending, (error) => error instanceof MediaUploadError && error.kind === "aborted");
+});
+
+test("accepts image extension when File.type is empty; empty file is its own error", () => {
+  assert.equal(validateImageFile({ type: "", size: 100, name: "cover.webp" }), null);
+  assert.equal(validateImageFile({ type: "", size: 100, name: "cover.JPG" }), null);
+  assert.equal(validateImageFile({ type: "", size: 100, name: "cover.gif" }), "invalid");
+  assert.equal(validateImageFile({ type: "image/png", size: 0, name: "a.png" }), "empty");
+  assert.notEqual(mediaUploadMessage("empty"), mediaUploadMessage("too-large"));
 });

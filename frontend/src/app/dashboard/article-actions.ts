@@ -29,6 +29,57 @@ async function mutationRequest(csrfToken: string): Promise<Request> {
   });
 }
 
+function faNumber(value: string): string {
+  return fa(Number(value).toLocaleString("en-US").replace(/,/g, "٬"));
+}
+
+/**
+ * Maps the backend's specific rejection reasons to exact Persian messages.
+ * The raw backend body is never shown; unknown reasons keep the generic
+ * message. This is what was missing when valid source links were blamed
+ * for an invisible document-size rejection.
+ */
+function specificWriteError(status: number, body: unknown): string {
+  const raw =
+    typeof body === "object" && body !== null && "message" in body
+      ? (body as { message: unknown }).message
+      : undefined;
+  const messages = (Array.isArray(raw) ? raw : [raw]).filter(
+    (item): item is string => typeof item === "string",
+  );
+  for (const message of messages) {
+    let match = /\[document-too-large bytes=(\d+) limit=(\d+)\]/.exec(message);
+    if (match)
+      return `${copy.documentTooLarge} حجم متن ${faNumber(match[1])} بایت است و حد مجاز ${faNumber(match[2])} بایت است؛ بخشی از متن یا قالب‌بندی‌ها را کم کنید.`;
+    match = /\[document-too-many-nodes nodes=(\d+) limit=(\d+)\]/.exec(message);
+    if (match)
+      return `${copy.documentTooManyNodes} تعداد بخش‌های متن ${faNumber(match[1])} است و حد مجاز ${faNumber(match[2])} است.`;
+    match = /\[invalid-link[^\]]* href=([^\]]*)\]/.exec(message);
+    if (match) return `${copy.invalidLinkNamed} ${match[1]}`;
+    if (/\[(invalid-node|invalid-mark|duplicate-mark|invalid-marks|invalid-image|invalid-text|invalid-attrs|invalid-heading-level|empty-node|unexpected-keys|document-too-deep)/.test(message))
+      return copy.invalidDocumentDetail;
+    match = /^Slug "([^"]+)" is already used/.exec(message);
+    if (match) return `${copy.slugConflict} (${match[1]})`;
+    if (message.startsWith("The slug of a published article"))
+      return copy.slugLocked;
+    if (message.includes("published article requires at least one category"))
+      return copy.categoryRequired;
+    if (message.startsWith("coverAlt") || message.includes("cover image"))
+      return copy.coverInvalid;
+    if (message.startsWith("slug must") || message.startsWith("slug must be"))
+      return copy.slugInvalid;
+    if (message.startsWith("description must"))
+      return copy.descriptionTooLong;
+    if (message.startsWith("coverAlt must"))
+      return copy.coverAltTooLong;
+    if (message.startsWith("title must") || message.startsWith("title should"))
+      return copy.titleInvalid;
+  }
+  if (status === 409) return copy.conflict;
+  if (status === 413) return copy.documentTooLarge;
+  return copy.badRequest;
+}
+
 async function readWriteResponse(response: Response): Promise<ArticleSaveResult> {
   if (response.status >= 500)
     return {
@@ -39,8 +90,13 @@ async function readWriteResponse(response: Response): Promise<ArticleSaveResult>
     return { state: "error", message: copy.forbidden };
   if (response.status === 404)
     return { state: "error", message: copy.notFound };
-  if (response.status === 400)
-    return { state: "error", message: copy.badRequest };
+  if (response.status === 400 || response.status === 409 || response.status === 413) {
+    const body: unknown = await response.json().catch(() => null);
+    return {
+      state: "error",
+      message: specificWriteError(response.status, body),
+    };
+  }
   if (!response.ok) return { state: "error" };
   try {
     return { state: "saved", post: parseArticleWrite(await response.json()) };
@@ -60,6 +116,8 @@ export async function saveArticleAction(
   try {
     const payload = buildArticleWritePayload({
       title: input.title,
+      slug: input.slug,
+      description: input.description,
       ...(input.contentDocument !== undefined
         ? { document: input.contentDocument }
         : { content: input.content }),

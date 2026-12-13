@@ -1,5 +1,6 @@
 import { marked, type Token, type Tokens } from "marked";
 import type { EditorDocument } from "@/components/editor/types";
+import { normalizeLinkHref } from "./link-policy.ts";
 
 /**
  * Markdown import is a one-way conversion into the editor's transient document
@@ -30,15 +31,9 @@ export type MarkdownImportResult = {
 
 type Mark = { type: string; attrs?: Record<string, unknown> };
 
-/** Same link policy as the editor's link input: absolute http(s), no credentials. */
+/** Same link policy as everywhere else: http(s) or internal /posts/<slug>. */
 export function safeMarkdownLink(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  try {
-    const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password;
-  } catch {
-    return false;
-  }
+  return normalizeLinkHref(value) !== null;
 }
 
 /** H1 and H2 both become H2 (the article title owns H1); H3 stays, H4+ folds into H3. */
@@ -80,11 +75,13 @@ function inlineNodes(tokens: Token[] | undefined, skipped: SkippedMarkdownItem[]
       case "codespan":
         nodes.push(textNode(token.text, withMark(marks, { type: "code" })));
         break;
-      case "link":
-        if (safeMarkdownLink(token.href)) {
+      case "link": {
+        // Legacy /blog/<slug> is stored as the canonical /posts/<slug>.
+        const href = normalizeLinkHref(token.href);
+        if (href) {
           nodes.push(...inlineNodes(token.tokens, skipped, withMark(marks, {
             type: "link",
-            attrs: { href: token.href, ...(token.title ? { title: token.title } : {}) },
+            attrs: { href, ...(token.title ? { title: token.title } : {}) },
           })));
         } else {
           // Unsafe or relative links keep their text, and the loss is reported.
@@ -92,9 +89,18 @@ function inlineNodes(tokens: Token[] | undefined, skipped: SkippedMarkdownItem[]
           nodes.push(...inlineNodes(token.tokens, skipped, marks));
         }
         break;
-      case "image":
+      }
+      case "image": {
         skipped.push({ kind: "image", detail: token.text || token.href });
+        // Keep the image's place with a visible placeholder carrying its alt
+        // text, so the author can upload the real image exactly there.
+        const alt = token.text?.trim();
+        nodes.push(textNode(
+          alt ? `[جای تصویر: ${alt}]` : "[جای تصویر]",
+          marks.filter((mark) => mark.type !== "link"),
+        ));
         break;
+      }
       case "br":
         nodes.push({ type: "hardBreak" });
         break;
@@ -140,6 +146,32 @@ function listNode(token: Tokens.List, skipped: SkippedMarkdownItem[]): EditorDoc
   };
 }
 
+/**
+ * Tables become a bullet list of "header: value" rows so no cell content is
+ * lost; the conversion is still reported in the import result.
+ */
+function tableNode(token: Tokens.Table, skipped: SkippedMarkdownItem[]): EditorDocument {
+  const headers = token.header.map((cell) =>
+    inlineNodes(cell.tokens, skipped).map((node) => node.text ?? "").join("").trim(),
+  );
+  const rows = token.rows.length ? token.rows : [token.header];
+  const items = rows.map((row): EditorDocument => {
+    const inline: EditorDocument[] = [];
+    row.forEach((cell, index) => {
+      if (index > 0) inline.push(textNode(" — ", []));
+      const header = headers[index];
+      if (header && token.rows.length)
+        inline.push(textNode(`${header}: `, [{ type: "bold" }]));
+      inline.push(...inlineNodes(cell.tokens, skipped));
+    });
+    return {
+      type: "listItem",
+      content: [{ type: "paragraph", ...(inline.length ? { content: inline } : {}) }],
+    };
+  });
+  return { type: "bulletList", content: items };
+}
+
 function blockNodes(tokens: Token[], skipped: SkippedMarkdownItem[]): EditorDocument[] {
   const nodes: EditorDocument[] = [];
   for (const token of tokens) {
@@ -177,8 +209,9 @@ function blockNodes(tokens: Token[], skipped: SkippedMarkdownItem[]): EditorDocu
         break;
       }
       case "table":
-        // Tables are not in the editor's StarterKit schema.
+        // Tables are not in the editor schema; convert, never drop.
         skipped.push({ kind: "table", detail: token.raw.split("\n")[0]?.slice(0, 80) });
+        nodes.push(tableNode(token as Tokens.Table, skipped));
         break;
       case "hr":
         skipped.push({ kind: "rule" });

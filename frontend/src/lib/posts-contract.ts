@@ -1,9 +1,11 @@
 // Consumed projection of Nest's PostFeedResponseDto. Unused fields are ignored.
+import { isInternalPostLink, isSafeLinkHref } from "./link-policy.ts";
 type PostFeedResponse = {
   data: {
     id: string;
     title: string;
     slug: string;
+    description?: string | null;
     status: "PUBLISHED";
     coverImage?: CoverImage | null;
     publishedAt: string | null;
@@ -73,6 +75,7 @@ export function parseCoverImage(value: unknown): CoverImage | null {
 
 type Taxonomy = { id: string; name: string; slug: string };
 export type PostDetail = PostSummary & {
+  description: string | null;
   authorUsername: string;
   content: string;
   contentDocument: RichDocument | null;
@@ -162,6 +165,10 @@ export function parsePublishedPost(payload: unknown): PostDetail {
     coverImage: parseCoverImage(payload.coverImage),
     title: payload.title,
     slug: payload.slug,
+    description:
+      typeof payload.description === "string" && payload.description.trim()
+        ? payload.description
+        : null,
     content,
     contentDocument: parseRichDocument(contentDocument),
     contentMedia: parseContentMedia(contentMedia),
@@ -223,16 +230,6 @@ const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_DEPTH = 32;
 
-function safeUrl(value: unknown, protocols: string[]): value is string {
-  if (!isText(value)) return false;
-  try {
-    const url = new URL(value);
-    return protocols.includes(url.protocol) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
 export function isSafeCloudinaryUrl(value: unknown): value is string {
   if (!isText(value)) return false;
   try {
@@ -252,9 +249,7 @@ export function isSafeCloudinaryUrl(value: unknown): value is string {
   }
 }
 
-function isSafeLinkHref(value: unknown): value is string {
-  return safeUrl(value, ["http:", "https:"]);
-}
+// Link safety lives in link-policy.ts (http(s) or internal /posts/<slug>).
 
 function direction(value: unknown): TextDirection | undefined {
   return value === "rtl" || value === "ltr" || value === "auto" ? value : undefined;
@@ -477,7 +472,9 @@ function runsOf(content: RichNode[]): InlineRun[] {
       if (mark.type === "link") {
         if (isSafeLinkHref(mark.href)) {
           run.href = mark.href;
-          if (mark.target) run.target = mark.target;
+          // Stored documents no longer carry target/rel defaults; internal
+          // links stay in-tab, external links open in a new tab.
+          run.target = isInternalPostLink(mark.href) ? "_self" : (mark.target ?? "_blank");
         }
         continue;
       }

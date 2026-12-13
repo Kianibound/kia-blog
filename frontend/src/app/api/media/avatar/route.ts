@@ -54,7 +54,7 @@ export async function PATCH(request: Request) {
       const file = form.get("file");
       if (!(file instanceof File)) return failure(422);
       const invalid = validateImageFile(file);
-      if (invalid === "invalid") return failure(422);
+      if (invalid === "invalid" || invalid === "empty") return failure(422);
       if (invalid === "too-large") return failure(413);
       return readProfile(
         await mutate("/media/avatar", {

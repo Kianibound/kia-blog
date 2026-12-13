@@ -31,7 +31,7 @@ export async function uploadAvatar(
   options: AvatarRequestOptions,
 ): Promise<ProfileOutcome> {
   const invalid = validateImageFile(file);
-  if (invalid === "invalid") return { state: "failure", reason: "invalid" };
+  if (invalid === "invalid" || invalid === "empty") return { state: "failure", reason: "invalid" };
   if (invalid === "too-large") return { state: "failure", reason: "too-large" };
   if (options.signal?.aborted) return { state: "uncertain" };
 

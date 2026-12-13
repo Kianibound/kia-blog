@@ -80,6 +80,7 @@ const destinations: Record<DashboardRole, DashboardDestination[]> = {
     { href: "/dashboard", label: copy.title },
     { href: "/dashboard/workspace", label: copy.workspaces.ADMIN.title },
     { href: "/dashboard/categories", label: copy.sections.categories.title },
+    { href: "/dashboard/tags", label: copy.sections.tags.title },
     { href: "/dashboard/comments", label: copy.sections.comments.title },
     { href: "/dashboard/posts", label: copy.sections.posts.title },
     { href: "/dashboard/authors", label: copy.sections.authors.title },

@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   createTaxonomyAction,
   deleteTaxonomyAction,
+  updateTaxonomyAction,
 } from "@/app/dashboard/taxonomy-actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import { fa } from "@/lib/utils";
 
 type CreateState = "idle" | "pending" | "created" | "failed" | "uncertain";
 type DeleteState = "idle" | "pending" | "deleted" | "failed" | "uncertain";
+type RenameState = "idle" | "pending" | "renamed" | "failed" | "uncertain";
 
 export function ProductionTaxonomyManager({
   kind,
@@ -41,6 +43,8 @@ export function ProductionTaxonomyManager({
     kind === "categories" ? copy.deletedCategories : copy.deletedTags;
   const deleteTitle =
     kind === "categories" ? copy.deleteTitleCategories : copy.deleteTitleTags;
+  const renamedMessage =
+    kind === "categories" ? copy.renamedCategories : copy.renamedTags;
 
   const [items, setItems] = useState(initialItems);
   const [name, setName] = useState("");
@@ -52,11 +56,18 @@ export function ProductionTaxonomyManager({
   const [selected, setSelected] = useState<TaxonomyRecord | null>(null);
   const [deleteState, setDeleteState] = useState<DeleteState>("idle");
   const [deleteFailure, setDeleteFailure] = useState("");
+  const [editing, setEditing] = useState<TaxonomyRecord | null>(null);
+  const [editName, setEditName] = useState("");
+  const [renameState, setRenameState] = useState<RenameState>("idle");
+  const [renameFailure, setRenameFailure] = useState("");
   const pending = useRef(false);
   const feedback = useRef<HTMLParagraphElement>(null);
   const deleteFeedback = useRef<HTMLParagraphElement>(null);
 
-  const busy = createState === "pending" || deleteState === "pending";
+  const busy =
+    createState === "pending" ||
+    deleteState === "pending" ||
+    renameState === "pending";
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -127,6 +138,49 @@ export function ProductionTaxonomyManager({
       }
     } catch {
       setDeleteState("uncertain");
+    } finally {
+      pending.current = false;
+    }
+  }
+
+  async function rename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || pending.current) return;
+    if (taxonomyNameError(editName)) {
+      setRenameState("failed");
+      setRenameFailure(copy.nameRequired);
+      return;
+    }
+    pending.current = true;
+    setRenameState("pending");
+    setRenameFailure("");
+    try {
+      const result = await updateTaxonomyAction(
+        kind,
+        editing.id,
+        editName.trim(),
+        csrfToken,
+      );
+      if (result.state === "success" && result.item) {
+        const item = result.item;
+        setItems((current) =>
+          current
+            .map((entry) => (entry.id === item.id ? item : entry))
+            .sort((a, b) => a.name.localeCompare(b.name, "fa")),
+        );
+        setEditing(null);
+        setRenameState("renamed");
+      } else if (result.state === "failure") {
+        setRenameState("failed");
+        setRenameFailure(taxonomyErrorMessage(result.reason));
+      } else if (result.state === "csrf") {
+        setRenameState("failed");
+        setRenameFailure(copy.csrf);
+      } else {
+        setRenameState("uncertain");
+      }
+    } catch {
+      setRenameState("uncertain");
     } finally {
       pending.current = false;
     }
@@ -215,19 +269,82 @@ export function ProductionTaxonomyManager({
                   </p>
                 )}
               </div>
-              <Button
-                size="md"
-                variant="destructive"
-                disabled={busy}
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setSelected(item);
-                  setDeleteState("idle");
-                  setDeleteFailure("");
-                }}
-              >
-                {copy.delete}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="md"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditing(item);
+                    setEditName(item.name);
+                    setRenameState("idle");
+                    setRenameFailure("");
+                  }}
+                >
+                  {copy.edit}
+                </Button>
+                <Button
+                  size="md"
+                  variant="destructive"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setSelected(item);
+                    setDeleteState("idle");
+                    setDeleteFailure("");
+                  }}
+                >
+                  {copy.delete}
+                </Button>
+              </div>
+              {editing?.id === item.id && (
+                <form
+                  noValidate
+                  onSubmit={rename}
+                  className="w-full space-y-3"
+                  aria-busy={renameState === "pending"}
+                >
+                  <Field label={nameLabel} htmlFor={`taxonomy-edit-${item.id}`} hint={copy.renameHint}>
+                    <Input
+                      id={`taxonomy-edit-${item.id}`}
+                      value={editName}
+                      disabled={busy}
+                      aria-invalid={renameState === "failed"}
+                      onChange={(event) => {
+                        setEditName(event.target.value);
+                        if (renameState === "failed") {
+                          setRenameState("idle");
+                          setRenameFailure("");
+                        }
+                      }}
+                    />
+                  </Field>
+                  {renameState === "failed" && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {renameFailure}
+                    </p>
+                  )}
+                  {renameState === "uncertain" && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {copy.uncertain}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" size="md" disabled={busy} className="motion-reduce:transition-none">
+                      {renameState === "pending" ? copy.savingEdit : copy.saveEdit}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="md"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setEditing(null)}
+                    >
+                      {copy.cancelEdit}
+                    </Button>
+                  </div>
+                </form>
+              )}
             </li>
           ))}
         </ul>
@@ -242,7 +359,11 @@ export function ProductionTaxonomyManager({
         aria-live="polite"
 
       >
-        {deleteState === "deleted" ? deletedMessage : ""}
+        {deleteState === "deleted"
+          ? deletedMessage
+          : renameState === "renamed"
+            ? renamedMessage
+            : ""}
       </p>
 
       <Dialog

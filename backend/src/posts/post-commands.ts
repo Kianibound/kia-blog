@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -10,8 +11,9 @@ import { PostStatus } from '../generated/prisma/client';
 import { assertPostAccess } from './post-access.policy';
 import type { CreatePostDto } from './dto/create-post.dto';
 import type { UpdatePostDto } from './dto/update-post.dto';
-import slugify from 'slugify';
 import { preparePostContent } from './rich-document';
+import { slugBase } from '../common/slug';
+import { isUniqueConstraintError } from '../common/taxonomy-name';
 import {
   documentMediaIds,
   resolveDocumentMedia,
@@ -61,8 +63,11 @@ export class PostCommands {
       dto.status ?? PostStatus.DRAFT,
       dto.categoryIds ?? [],
     );
-    // Generate a unique public URL slug from the title
-    const slug = await this.generateUniqueSlug(dto.title);
+    // A user-supplied slug is used exactly as given (409 on conflict, never
+    // silently renumbered); otherwise generate a unique one from the title.
+    const slug = dto.slug
+      ? await this.assertSlugAvailable(dto.slug)
+      : await this.generateUniqueSlug(dto.title);
 
     // Set publication time only when the post starts as published
     const publishedAt = dto.status === PostStatus.PUBLISHED ? new Date() : null;
@@ -72,6 +77,7 @@ export class PostCommands {
         data: {
           title: dto.title,
           slug,
+          description: dto.description?.trim() ? dto.description.trim() : null,
           ...contentFields,
           status: dto.status,
           publishedAt,
@@ -109,6 +115,10 @@ export class PostCommands {
         },
       })
       .catch((error: unknown) => {
+        if (dto.slug && isUniqueConstraintError(error))
+          throw new ConflictException(
+            `Slug "${dto.slug}" is already used by another article.`,
+          );
         if (media.length || cover.coverMediaId) rethrowMediaReferenceError(error);
         throw error;
       });
@@ -145,12 +155,33 @@ export class PostCommands {
     const {
       categoryIds,
       tagIds,
+      slug: requestedSlug,
+      description: requestedDescription,
       content: _content,
       contentDocument: _document,
       coverMediaId: _coverMediaId,
       coverAlt: _coverAlt,
       ...postData
     } = dto;
+    // The slug of a PUBLISHED article is locked: changing it would break
+    // every existing link and search result. Unpublish first to rename.
+    let slugChange: { slug: string } | undefined;
+    if (requestedSlug !== undefined && requestedSlug !== post.slug) {
+      if (post.status === PostStatus.PUBLISHED)
+        throw new ConflictException(
+          'The slug of a published article cannot be changed. Unpublish it first.',
+        );
+      await this.assertSlugAvailable(requestedSlug, postId);
+      slugChange = { slug: requestedSlug };
+    }
+    const descriptionChange =
+      requestedDescription === undefined
+        ? undefined
+        : {
+            description: requestedDescription?.trim()
+              ? requestedDescription.trim()
+              : null,
+          };
     const contentFields = preparePostContent(dto);
     if (contentFields)
       await resolveDocumentMedia(this.prisma, dto.contentDocument, {
@@ -188,6 +219,8 @@ export class PostCommands {
         },
         data: {
           ...postData,
+          ...slugChange,
+          ...descriptionChange,
           ...contentFields,
           ...cover,
           ...(contentFields
@@ -230,6 +263,10 @@ export class PostCommands {
         },
       })
       .catch((error: unknown) => {
+        if (slugChange && isUniqueConstraintError(error))
+          throw new ConflictException(
+            `Slug "${slugChange.slug}" is already used by another article.`,
+          );
         if (
           documentMediaIds(dto.contentDocument).length ||
           cover.coverMediaId
@@ -239,13 +276,24 @@ export class PostCommands {
       });
   }
 
-  private async generateUniqueSlug(title: string): Promise<string> {
-    // Convert the title into a URL-friendly base slug
-    const baseSlug = slugify(title, {
-      lower: true,
-      strict: true,
-      trim: true,
+  private async assertSlugAvailable(
+    slug: string,
+    exceptPostId?: string,
+  ): Promise<string> {
+    const existing = await this.prisma.post.findUnique({
+      where: { slug },
+      select: { id: true },
     });
+    if (existing && existing.id !== exceptPostId)
+      throw new ConflictException(
+        `Slug "${slug}" is already used by another article.`,
+      );
+    return slug;
+  }
+
+  private async generateUniqueSlug(title: string): Promise<string> {
+    // Persian-only titles slugify to ""; slugBase falls back deterministically.
+    const baseSlug = slugBase(title, 'post');
 
     let slug = baseSlug;
     let counter = 2;

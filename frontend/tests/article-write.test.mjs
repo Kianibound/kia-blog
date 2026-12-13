@@ -6,6 +6,8 @@ import {
   articleWritePath,
   buildArticleWritePayload,
   buildStatusPayload,
+  DOCUMENT_LIMITS,
+  measureDocument,
   mutationErrorResult,
   prepareArticleDocument,
   publicationFailureMessage,
@@ -228,4 +230,75 @@ test("CSRF rejection is a definite error while other write failures stay uncerta
     publicationFailureMessage({ state: "error" }, "خطای عمومی"),
     "خطای عمومی",
   );
+});
+
+test("canonicalises link marks to href plus string title only", () => {
+  const payload = buildArticleWritePayload({
+    title: "پیوند",
+    document: {
+      type: "doc",
+      content: [{
+        type: "paragraph",
+        content: [{
+          type: "text",
+          text: "منبع",
+          marks: [{
+            type: "link",
+            attrs: {
+              href: "https://example.com/a",
+              target: "_blank",
+              rel: "noopener noreferrer nofollow",
+              class: null,
+              title: null,
+            },
+          }],
+        }],
+      }],
+    },
+    categoryIds: [],
+    tagIds: [],
+  });
+  assert.deepEqual(
+    payload.contentDocument.content[0].content[0].marks,
+    [{ type: "link", attrs: { href: "https://example.com/a" } }],
+  );
+});
+
+test("measures document bytes and nodes against the backend caps", () => {
+  const measured = measureDocument(document);
+  assert.ok(measured.bytes > 0);
+  assert.ok(measured.nodes >= 3);
+  assert.deepEqual(DOCUMENT_LIMITS, { bytes: 262144, nodes: 8000 });
+});
+
+test("slug and description pass through; invalid slug is rejected", () => {
+  const payload = buildArticleWritePayload({
+    title: "مقاله",
+    slug: "my-article",
+    description: "  توضیح کوتاه  ",
+    document,
+    categoryIds: [],
+    tagIds: [],
+  });
+  assert.equal(payload.slug, "my-article");
+  assert.equal(payload.description, "توضیح کوتاه");
+  assert.throws(() =>
+    buildArticleWritePayload({
+      title: "مقاله",
+      slug: "Bad Slug",
+      document,
+      categoryIds: [],
+      tagIds: [],
+    }),
+  );
+  const auto = buildArticleWritePayload({
+    title: "مقاله",
+    slug: "  ",
+    description: "",
+    document,
+    categoryIds: [],
+    tagIds: [],
+  });
+  assert.equal("slug" in auto, false);
+  assert.equal(auto.description, null);
 });

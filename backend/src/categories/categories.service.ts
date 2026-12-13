@@ -4,9 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import slugify from 'slugify';
 
 import { PrismaService } from '../database/prisma.service';
+import { slugBase } from '../common/slug';
 import { Prisma } from '../generated/prisma/client';
 import type { CreateCategoryDto } from './dto/create-category.dto';
 import type { UpdateCategoryDto } from './dto/update-category.dto';
@@ -24,7 +24,7 @@ export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
   private slugFor(name: string) {
-    return slugify(name, { lower: true, strict: true, trim: true });
+    return slugBase(name, 'category');
   }
 
   async create(dto: CreateCategoryDto) {

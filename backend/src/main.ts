@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
@@ -9,7 +10,10 @@ import {
 } from './swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Rich documents may reach 262144 bytes; Express defaults to a 100kb JSON
+  // body, which rejected large-but-valid articles before validation ran.
+  app.useBodyParser('json', { limit: '1mb' });
   // Add common security-related HTTP headers
   app.use(
     helmet({

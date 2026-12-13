@@ -84,3 +84,8 @@ export function deleteTaxonomyFailure(status: number): TaxonomyFailureReason {
   if (status >= 500) return "unavailable";
   return "protocol";
 }
+
+/** PATCH (rename) status mapping; 409 is a duplicate name/slug. */
+export function updateTaxonomyFailure(status: number): TaxonomyFailureReason {
+  return createTaxonomyFailure(status);
+}
