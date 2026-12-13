@@ -28,7 +28,7 @@ export function ProductionArticleComments({
   return (
     <section aria-labelledby="article-comments-title" className="mx-auto mt-11 max-w-3xl space-y-6 border-t border-border pt-6.5">
       <div className="space-y-2">
-        <h2 id="article-comments-title" className="nb-underline nb-underline-done w-fit text-xl leading-tight font-extrabold">
+        <h2 id="article-comments-title" className="nb-underline nb-underline-done w-fit text-xl leading-[1.7] font-extrabold">
           {copy.article.title}
           {count !== null ? ` (${fa(String(count))})` : ""}
         </h2>

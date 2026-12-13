@@ -7,7 +7,7 @@ export function RelatedArticles({ posts }: { posts: PostSummary[] }) {
   if (posts.length === 0) return null;
   return (
     <section aria-labelledby="related-articles-title" className="mx-auto mt-11 max-w-3xl space-y-6">
-      <h2 id="related-articles-title" className="text-xl leading-tight font-extrabold">
+      <h2 id="related-articles-title" className="text-xl leading-[1.7] font-extrabold">
         {copy.articleDetail.relatedTitle}
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">

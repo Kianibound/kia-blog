@@ -187,7 +187,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
             </ul>
           )}
           <div className="flex items-start justify-between gap-4">
-            <h1 id="article-title" className="text-3xl leading-snug font-black wrap-anywhere">{fa(post.title)}</h1>
+            <h1 id="article-title" className="text-3xl leading-[1.7] font-black wrap-anywhere">{fa(post.title)}</h1>
             {bookmark}
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border pb-5.5 text-sm text-muted-foreground">

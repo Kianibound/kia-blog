@@ -36,9 +36,9 @@ function renderRuns(runs: InlineRun[]): ReactNode[] {
 }
 
 const headingClass = {
-  2: "nb-underline nb-underline-done w-fit pt-4 text-xl font-extrabold leading-tight text-foreground",
-  3: "pt-2 text-lg font-extrabold leading-tight text-foreground",
-  4: "text-base font-extrabold leading-tight text-foreground",
+  2: "nb-underline nb-underline-done w-fit pt-4 text-xl font-extrabold leading-[1.7] text-foreground",
+  3: "pt-2 text-lg font-extrabold leading-[1.7] text-foreground",
+  4: "text-base font-extrabold leading-[1.7] text-foreground",
 } as const;
 
 function renderBlock(block: RichBlock, index: number): ReactNode {

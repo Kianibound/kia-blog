@@ -13,7 +13,7 @@ export default function Contact() {
     <div className="mx-auto max-w-3xl space-y-8">
       <div className="space-y-6">
         <div className="space-y-4">
-          <h1 className="text-3xl leading-tight font-black">{messages.contact.title}</h1>
+          <h1 className="text-3xl leading-[1.6] font-black">{messages.contact.title}</h1>
           <p className="text-muted-foreground">{messages.contact.introduction}</p>
         </div>
         <Card className="p-6 sm:p-7">
@@ -21,7 +21,7 @@ export default function Contact() {
         </Card>
       </div>
       <Card soft className="nb-sticky nb-sticky-note space-y-4 border-0 p-6">
-        <h2 className="text-lg leading-tight font-extrabold">{messages.contact.otherWaysTitle}</h2>
+        <h2 className="text-lg leading-[1.6] font-extrabold">{messages.contact.otherWaysTitle}</h2>
         <p className="text-sm leading-8">{messages.contact.otherWaysText}</p>
       </Card>
     </div>

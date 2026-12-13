@@ -61,7 +61,7 @@ export function HeroPenTitle({ line1, line2 }: { line1: string; line2: string })
     const at = text.indexOf(keyword);
     return (
       <span className="relative block" aria-hidden="true">
-        <span className="block" style={{ clipPath: clip }}>
+        <span className="block pb-[0.24em]" style={{ clipPath: clip }}>
           {at >= 0 ? (
             <>
               {text.slice(0, at)}
@@ -94,7 +94,7 @@ export function HeroPenTitle({ line1, line2 }: { line1: string; line2: string })
             style={{
               // Pen nib follows the writing edge, right to left, line by line.
               insetInlineStart: `${activeProgress * 92}%`,
-              top: activeLine === 0 ? "0.55em" : "calc(1.375em + 0.55em)",
+              top: activeLine === 0 ? "0.55em" : "calc(1.375em + 0.24em + 0.55em)",
               transform: "translate(30%, -70%) rotate(-18deg)",
             }}
           >
