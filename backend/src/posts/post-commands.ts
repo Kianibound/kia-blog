@@ -292,7 +292,8 @@ export class PostCommands {
   }
 
   private async generateUniqueSlug(title: string): Promise<string> {
-    // Persian-only titles slugify to ""; slugBase falls back deterministically.
+    // Auto slug uses Latin title words only; a Persian-only title gets a
+    // clean deterministic fallback (post-<hash>), never broken Finglish.
     const baseSlug = slugBase(title, 'post');
 
     let slug = baseSlug;

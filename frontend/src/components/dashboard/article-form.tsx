@@ -81,6 +81,10 @@ export function ArticleForm({ article, categories, tags, saveAction, renderConte
   const [slugError, setSlugError] = useState(false);
   const [descriptionError, setDescriptionError] = useState(false);
   const slugLocked = saved?.status === "PUBLISHED";
+  // A Persian-only title with an empty slug would get a meaningless
+  // temporary slug (post-<hash>); warn clearly instead of silently
+  // publishing broken Finglish or a hash URL.
+  const slugNeedsEnglish = !slugLocked && slug.trim() === "" && title.trim() !== "" && !/[a-zA-Z0-9]/.test(title);
   const [content, setContent] = useState(article?.content ?? "");
   const [selectedCategories, setCategories] = useState(article?.categories ?? []);
   const [selectedTags, setTags] = useState(article?.tags ?? []);
@@ -134,8 +138,9 @@ export function ArticleForm({ article, categories, tags, saveAction, renderConte
         <div className="space-y-6">
         <Field label={copy.title} htmlFor="article-title"><Input id="article-title" value={title} onChange={event => { setTitle(event.target.value); setErrors(prev => (prev.title ? { ...prev, title: false } : prev)); edited(); }} required aria-invalid={errors.title} aria-describedby={errors.title ? "article-title-error" : undefined} />{errors.title && <p id="article-title-error" className="text-sm text-destructive">{copy.requiredTitle}</p>}</Field>
         <Field label={copy.slug} htmlFor="article-slug" hint={slugLocked ? copy.slugLocked : copy.slugHelp}>
-          <Input id="article-slug" dir="ltr" value={slug} disabled={slugLocked} placeholder="my-article" onChange={event => { setSlug(event.target.value); setSlugError(false); edited(); }} aria-invalid={slugError} aria-describedby={slugError ? "article-slug-error" : "article-slug-preview"} />
+          <Input id="article-slug" dir="ltr" value={slug} disabled={slugLocked} placeholder="what-is-system-design" onChange={event => { setSlug(event.target.value); setSlugError(false); edited(); }} aria-invalid={slugError} aria-describedby={slugError ? "article-slug-error" : "article-slug-preview"} />
           <p id="article-slug-preview" className="text-sm text-muted-foreground">{copy.slugPreview} {slug.trim() ? <span dir="ltr" className="font-bold text-foreground">/posts/{slug.trim()}</span> : copy.slugAuto}</p>
+          {slugNeedsEnglish && <p role="alert" className="text-sm font-bold text-destructive">{copy.slugPersianWarning}</p>}
           {slugError && <p id="article-slug-error" className="text-sm text-destructive">{copy.slugInvalid}</p>}
         </Field>
         <Field label={copy.description} htmlFor="article-description" hint={copy.descriptionHelp}>
