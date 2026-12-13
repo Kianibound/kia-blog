@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProductionAuthorCreateDialog } from "@/components/dashboard/production-author-form";
 import { ProductionAuthorList } from "@/components/dashboard/production-author-list";
 import { authorsMessages as copy } from "@/i18n/messages/authors.fa";
 import type { PublicAccount } from "@/lib/auth/current-user";
@@ -10,21 +11,28 @@ import { loadAdminAuthors, loadAdminUsers } from "@/lib/dashboard/authors";
 import { fa } from "@/lib/utils";
 
 const linkClassName =
-  "inline-flex min-h-12 items-center rounded-control underline px-4 focus-visible:outline-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center rounded-control underline px-4 focus-visible:outline-2 focus-visible:outline-ring";
 
 export function ProductionAuthorsLoading() {
   return (
-    <div className="space-y-6">
-      <Card className="min-h-64 space-y-6 p-6 sm:p-8" aria-busy="true">
+    <div className="space-y-8">
+      <section className="min-h-64 space-y-4" aria-busy="true">
         <h2 className="text-lg leading-tight font-extrabold">{copy.listTitle}</h2>
-        <Skeleton className="h-12 w-40 motion-reduce:animate-none" />
         <p role="status">{copy.loading}</p>
-        <Skeleton className="h-24 w-full motion-reduce:animate-none" />
-      </Card>
-      <Card className="min-h-64 space-y-6 p-6 sm:p-8" aria-busy="true">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Card key={index} className="db-row space-y-3 p-4 sm:p-5">
+            <Skeleton className="h-6 w-1/3 motion-reduce:animate-none" />
+            <Skeleton className="h-6 w-1/2 motion-reduce:animate-none" />
+          </Card>
+        ))}
+      </section>
+      <section className="min-h-64 space-y-4" aria-busy="true">
         <h2 className="text-lg leading-tight font-extrabold">{copy.usersTitle}</h2>
-        <Skeleton className="h-24 w-full motion-reduce:animate-none" />
-      </Card>
+        <Card className="db-row space-y-3 p-4 sm:p-5">
+          <Skeleton className="h-6 w-1/3 motion-reduce:animate-none" />
+          <Skeleton className="h-6 w-1/2 motion-reduce:animate-none" />
+        </Card>
+      </section>
     </div>
   );
 }
@@ -34,7 +42,12 @@ export async function ProductionAuthors({
 }: {
   account: PublicAccount;
 }) {
-  if (account.user.role !== "ADMIN") return <Card role="alert"><p>{copy.denied}</p></Card>;
+  if (account.user.role !== "ADMIN")
+    return (
+      <Card role="alert" className="nb-sticky min-h-64 border-0 p-5">
+        <p>{copy.denied}</p>
+      </Card>
+    );
 
   const [result, usersResult] = await Promise.all([
     loadAdminAuthors(account),
@@ -46,13 +59,13 @@ export async function ProductionAuthors({
     );
   if (result.status === "forbidden" || usersResult.status === "forbidden")
     return (
-      <Card role="alert" className="min-h-64 space-y-4 p-6">
+      <Card role="alert" className="nb-sticky min-h-64 space-y-4 border-0 p-5">
         <p>{copy.denied}</p>
       </Card>
     );
   if (result.status === "unavailable")
     return (
-      <Card role="alert" className="min-h-64 space-y-4 p-6">
+      <Card role="alert" className="nb-sticky min-h-64 space-y-4 border-0 p-5">
         <h2 className="text-lg leading-tight font-extrabold">
           {copy.listTitle}
         </h2>
@@ -67,68 +80,76 @@ export async function ProductionAuthors({
     usersResult.status === "success" ? usersResult.users : null;
 
   return (
-    <div className="space-y-6">
-      <Card id="authors" className="min-h-64 space-y-6 p-6 sm:p-8">
+    <div className="space-y-8">
+      <section id="authors" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-lg leading-tight font-extrabold">
-            {copy.listTitle}
-          </h2>
-          <Link
-            href="/dashboard/authors/new"
-            className="inline-flex min-h-10.5 items-center justify-center rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {copy.addAuthor}
-          </Link>
+          <div className="space-y-2">
+            <h2 className="text-lg leading-tight font-extrabold">
+              {copy.listTitle}
+            </h2>
+            <p className="text-muted-foreground">{copy.listDescription}</p>
+          </div>
+          <ProductionAuthorCreateDialog csrfToken={account.csrfToken} />
         </div>
-        <p>{copy.listDescription}</p>
         <ProductionAuthorList
+          key={result.authors.map((author) => `${author.id}:${author.disabledAt ?? ""}`).join("|")}
           initialAuthors={result.authors}
           csrfToken={account.csrfToken}
         />
-      </Card>
-      <Card id="users" className="min-h-64 space-y-6 p-6 sm:p-8">
+      </section>
+      <section id="users" className="space-y-4">
         <h2 className="text-lg leading-tight font-extrabold">
           {copy.usersTitle}
         </h2>
         {users === null ? (
-          <p>{copy.listError}</p>
+          <p className="nb-sticky rounded-surface p-4 shadow-sm">{copy.listError}</p>
         ) : users.length ? (
-          <ul className="space-y-4">
-            {users.map((user) => (
-              <li
-                key={user.id}
-                className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-border bg-card p-3.5 px-4.5 wrap-anywhere"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p className="font-bold">
-                    {fa(user.name?.trim() || user.username)}
-                  </p>
-                  <p>
-                    <bdi>{user.email}</bdi>
-                  </p>
-                </div>
-                <Badge
-                  variant={
-                    user.role === "ADMIN"
-                      ? "admin"
-                      : user.role === "AUTHOR"
-                        ? "ok"
-                        : "category"
-                  }
+          <ul className="space-y-3">
+            {users.map((user) => {
+              const displayName = user.name?.trim() || user.username;
+              return (
+                <li
+                  key={user.id}
+                  className="db-row flex flex-wrap items-center justify-between gap-4 p-4 wrap-anywhere sm:p-5"
                 >
-                  {user.role === "ADMIN"
-                    ? copy.usersRoleAdmin
-                    : user.role === "AUTHOR"
-                      ? copy.usersRoleAuthor
-                      : copy.usersRoleUser}
-                </Badge>
-              </li>
-            ))}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="nb-sticky flex size-11 shrink-0 items-center justify-center rounded-full text-base font-extrabold shadow-sm"
+                    >
+                      {fa(displayName.slice(0, 1))}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-bold">{fa(displayName)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        <bdi dir="ltr">{user.email}</bdi>
+                      </p>
+                    </div>
+                  </div>
+                  <Badge
+                    variant={
+                      user.role === "ADMIN"
+                        ? "admin"
+                        : user.role === "AUTHOR"
+                          ? "ok"
+                          : "category"
+                    }
+                    className={user.role === "USER" ? "nb-sticky shadow-sm" : undefined}
+                  >
+                    {user.role === "ADMIN"
+                      ? copy.usersRoleAdmin
+                      : user.role === "AUTHOR"
+                        ? copy.usersRoleAuthor
+                        : copy.usersRoleUser}
+                  </Badge>
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <p>{copy.usersEmpty}</p>
+          <p className="nb-sticky rounded-surface p-4 shadow-sm">{copy.usersEmpty}</p>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

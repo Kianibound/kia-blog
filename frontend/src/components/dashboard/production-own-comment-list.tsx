@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   deleteCommentAction,
   updateOwnCommentAction,
@@ -23,6 +24,8 @@ import { fa } from "@/lib/utils";
 type EditState = "idle" | "saving" | "failed" | "uncertain";
 type RemoveState = "idle" | "pending" | "failed" | "uncertain";
 
+const ribbonClass = "bg-[var(--ribbon)] text-white hover:bg-[var(--ribbon)]/90";
+
 export function ProductionOwnCommentList({
   comments: initialComments,
   csrfToken,
@@ -32,7 +35,7 @@ export function ProductionOwnCommentList({
 }) {
   const [comments, setComments] = useState(initialComments);
   const [notice, setNotice] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<OwnComment | null>(null);
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState("");
   const [editState, setEditState] = useState<EditState>("idle");
@@ -45,7 +48,7 @@ export function ProductionOwnCommentList({
   const busy = editState === "saving" || removeState === "pending";
 
   function startEdit(comment: OwnComment) {
-    setEditingId(comment.id);
+    setEditing(comment);
     setDraft(comment.content);
     setDraftError("");
     setEditState("idle");
@@ -54,14 +57,15 @@ export function ProductionOwnCommentList({
   }
 
   function stopEdit() {
-    setEditingId(null);
+    setEditing(null);
     setEditState("idle");
     setEditFailure("");
   }
 
-  async function save(event: FormEvent<HTMLFormElement>, id: string) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current || editState === "uncertain") return;
+    if (!editing || pending.current || editState === "uncertain") return;
+    const id = editing.id;
     const invalid = validateCommentText(draft);
     setDraftError(invalid ? copy.required : "");
     if (invalid) {
@@ -76,7 +80,7 @@ export function ProductionOwnCommentList({
       if (result.state === "success" && result.value) {
         const updated = result.value;
         setComments((current) => current.map((item) => (item.id === id ? updated : item)));
-        setEditingId(null);
+        setEditing(null);
         setEditState("idle");
         setNotice(copy.own.updated);
       } else if (result.state === "failure") {
@@ -126,81 +130,99 @@ export function ProductionOwnCommentList({
   }
 
   return (
-    <div className="space-y-6">
-      <p role="status" aria-live="polite" className="min-h-12">{notice}</p>
-      <ul className="overflow-hidden rounded-surface border border-border bg-card divide-y divide-border">
+    <div className="space-y-4">
+      <p
+        role="status"
+        aria-live="polite"
+        className={notice ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
+      >
+        {notice}
+      </p>
+      <ul className="space-y-3">
         {comments.map((comment) => (
-          <li key={comment.id}>
-            <div className="space-y-3 p-4 px-4.5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
-                  {formatPublicationDate(comment.createdAt)}
-                </time>
-                <Badge variant={comment.status === "PENDING" ? "warn" : "ok"}>
-                  {comment.status === "PENDING" ? copy.own.pending : copy.own.approved}
-                </Badge>
-              </div>
-              {editingId === comment.id ? (
-                <form noValidate className="space-y-4" aria-busy={editState === "saving"} onSubmit={(event) => void save(event, comment.id)}>
-                  <Field label={copy.article.label} htmlFor="own-comment-text">
-                    <Textarea
-                      id="own-comment-text"
-                      value={draft}
-                      disabled={editState === "saving" || editState === "uncertain"}
-                      aria-invalid={Boolean(draftError)}
-                      aria-describedby="own-comment-edit-notice own-comment-error"
-                      onChange={(event) => {
-                        setDraft(event.target.value);
-                        setDraftError("");
-                        if (editState === "failed") setEditState("idle");
-                      }}
-                    />
-                  </Field>
-                  <p id="own-comment-edit-notice" className="text-sm text-muted-foreground">{copy.own.editNotice}</p>
-                  <p id="own-comment-error" className="min-h-6 text-sm text-destructive">{draftError}</p>
-                  <div className="flex flex-wrap gap-4">
-                    <Button size="md" type="submit" disabled={editState === "saving" || editState === "uncertain"} className="motion-reduce:transition-none">
-                      {editState === "saving" ? copy.own.saving : copy.own.save}
-                    </Button>
-                    <Button size="md" variant="outline" type="button" disabled={editState === "saving"} onClick={stopEdit}>
-                      {copy.own.cancel}
-                    </Button>
-                  </div>
-                  <div className="min-h-6">
-                    {editState === "failed" && <p role="alert" className="text-sm text-destructive">{editFailure}</p>}
-                    {editState === "uncertain" && <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>}
-                  </div>
-                </form>
-              ) : (
-                <>
-                  <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-                  <div className="flex flex-wrap gap-4">
-                    <Button size="md" variant="outline" disabled={busy} onClick={() => startEdit(comment)}>
-                      {copy.own.edit}
-                    </Button>
-                    <Button
-                      size="md"
-                      variant="destructive"
-                      disabled={busy}
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setRemoving(comment);
-                        setRemoveState("idle");
-                        setRemoveFailure("");
-                      }}
-                    >
-                      {copy.own.remove}
-                    </Button>
-                  </div>
-                </>
-              )}
+          <li key={comment.id} className="db-row space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
+                {formatPublicationDate(comment.createdAt)}
+              </time>
+              <Badge
+                variant={comment.status === "PENDING" ? "warn" : "ok"}
+                className={comment.status === "PENDING" ? "nb-sticky shadow-sm" : undefined}
+              >
+                {comment.status === "PENDING" ? copy.own.pending : copy.own.approved}
+              </Badge>
+            </div>
+            <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button size="md" variant="outline" disabled={busy} aria-haspopup="dialog" onClick={() => startEdit(comment)}>
+                <Pencil aria-hidden="true" strokeWidth={2} />
+                {copy.own.edit}
+              </Button>
+              <Button
+                size="md"
+                variant="destructive-outline"
+                disabled={busy}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setRemoving(comment);
+                  setRemoveState("idle");
+                  setRemoveFailure("");
+                }}
+              >
+                <Trash2 aria-hidden="true" strokeWidth={2} />
+                {copy.own.remove}
+              </Button>
             </div>
           </li>
         ))}
       </ul>
+
+      <Dialog
+        open={Boolean(editing)}
+        title={copy.own.editTitle}
+        dismissible={editState !== "saving"}
+        onOpenChange={(open) => {
+          if (!open && !pending.current) stopEdit();
+        }}
+      >
+        <form noValidate className="space-y-4" aria-busy={editState === "saving"} onSubmit={(event) => void save(event)}>
+          <Field label={copy.article.label} htmlFor="own-comment-text">
+            <Textarea
+              id="own-comment-text"
+              value={draft}
+              disabled={editState === "saving" || editState === "uncertain"}
+              aria-invalid={Boolean(draftError)}
+              aria-describedby="own-comment-edit-notice own-comment-error"
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setDraftError("");
+                if (editState === "failed") setEditState("idle");
+              }}
+            />
+          </Field>
+          <p id="own-comment-edit-notice" className="nb-sticky rounded-surface p-4 text-sm font-bold shadow-sm">
+            {copy.own.editNotice}
+          </p>
+          <p id="own-comment-error" className="min-h-6 text-sm text-destructive">{draftError}</p>
+          {editState === "failed" && (
+            <p role="alert" className="text-sm text-destructive">{editFailure}</p>
+          )}
+          {editState === "uncertain" && (
+            <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Button size="md" variant="outline" type="button" disabled={editState === "saving"} onClick={stopEdit}>
+              {copy.own.cancel}
+            </Button>
+            <Button size="md" type="submit" disabled={editState === "saving" || editState === "uncertain"} className="motion-reduce:transition-none">
+              {editState === "saving" ? copy.own.saving : copy.own.save}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
       <Dialog
         open={Boolean(removing)}
-        role="alertdialog"
         title={copy.own.removeTitle}
         description={copy.own.removeDescription}
         dismissible={removeState !== "pending"}
@@ -212,15 +234,15 @@ export function ProductionOwnCommentList({
             <Button data-autofocus="" size="md" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
               {copy.own.cancel}
             </Button>
-            <Button size="md" variant="destructive" disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
+            <Button size="md" variant="destructive" className={ribbonClass} disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
               {copy.own.confirmRemove}
             </Button>
           </>
         }
       >
         {removeState === "pending" && <p role="status">{copy.own.removing}</p>}
-        {removeState === "failed" && <p role="alert">{removeFailure}</p>}
-        {removeState === "uncertain" && <p role="alert">{copy.uncertain}</p>}
+        {removeState === "failed" && <p role="alert" className="text-sm text-destructive">{removeFailure}</p>}
+        {removeState === "uncertain" && <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>}
       </Dialog>
     </div>
   );

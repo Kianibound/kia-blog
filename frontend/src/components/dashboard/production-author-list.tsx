@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { UserX } from "lucide-react";
 import { deactivateAuthorAction } from "@/app/dashboard/author-actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,8 @@ import { toast } from "@/components/ui/toast";
 import { authorsMessages as copy, authorErrorMessage } from "@/i18n/messages/authors.fa";
 import type { AdminAuthorRecord } from "@/lib/admin-authors-contract";
 import { fa } from "@/lib/utils";
+
+const ribbonClass = "bg-[var(--ribbon)] text-white hover:bg-[var(--ribbon)]/90";
 
 export function ProductionAuthorList({
   initialAuthors,
@@ -62,55 +65,67 @@ export function ProductionAuthorList({
   return (
     <>
       {authors.length ? (
-        <ul className="space-y-4">
-          {authors.map((item) => (
-            <li
-              key={item.id}
-              className="flex flex-wrap items-start justify-between gap-4 rounded-surface border border-border bg-card p-3.5 px-4.5 wrap-anywhere"
-            >
-              <div className="min-w-0 space-y-1">
-                <p className="font-bold">
-                  {fa(item.name?.trim() || item.username)}
-                </p>
-                <p>
-                  <bdi>{item.email}</bdi>
-                </p>
-                <Badge variant={item.disabledAt ? "warn" : "ok"}>
-                  {item.disabledAt ? copy.disabled : copy.active}
-                </Badge>
-              </div>
-              {!item.disabledAt && (
-                <Button
-                  size="lg"
-                  variant="destructive"
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setSelected(item);
-                    setState("idle");
-                    setFailure("");
-                  }}
-                >
-                  {copy.deactivate}
-                </Button>
-              )}
-            </li>
-          ))}
+        <ul className="space-y-3">
+          {authors.map((item) => {
+            const displayName = item.name?.trim() || item.username;
+            return (
+              <li
+                key={item.id}
+                className="db-row flex flex-wrap items-center justify-between gap-4 p-4 wrap-anywhere sm:p-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="nb-sticky flex size-11 shrink-0 items-center justify-center rounded-full text-base font-extrabold shadow-sm"
+                  >
+                    {fa(displayName.slice(0, 1))}
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-bold">{fa(displayName)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      <bdi dir="ltr">{item.email}</bdi>
+                    </p>
+                    <Badge
+                      variant={item.disabledAt ? "warn" : "ok"}
+                      className={item.disabledAt ? "nb-sticky shadow-sm" : undefined}
+                    >
+                      {item.disabledAt ? copy.disabled : copy.active}
+                    </Badge>
+                  </div>
+                </div>
+                {!item.disabledAt && (
+                  <Button
+                    size="md"
+                    variant="destructive-outline"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setSelected(item);
+                      setState("idle");
+                      setFailure("");
+                    }}
+                  >
+                    <UserX aria-hidden="true" strokeWidth={2} />
+                    {copy.deactivate}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
-        <p>{copy.empty}</p>
+        <p className="nb-sticky rounded-surface p-4 shadow-sm">{copy.empty}</p>
       )}
       <p
         ref={feedback}
         tabIndex={-1}
         role="status"
         aria-live="polite"
-        className="min-h-12"
+        className={state === "deactivated" ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
       >
         {state === "deactivated" ? copy.deactivated : ""}
       </p>
       <Dialog
         open={Boolean(selected)}
-        role="alertdialog"
         title={copy.deactivateTitle}
         description={
           <>
@@ -126,7 +141,7 @@ export function ProductionAuthorList({
           <>
             <Button
               data-autofocus=""
-              size="lg"
+              size="md"
               variant="outline"
               disabled={state === "pending"}
               onClick={() => setSelected(null)}
@@ -134,8 +149,9 @@ export function ProductionAuthorList({
               {copy.cancel}
             </Button>
             <Button
-              size="lg"
+              size="md"
               variant="destructive"
+              className={ribbonClass}
               disabled={state === "pending" || state === "uncertain"}
               onClick={confirm}
             >
@@ -145,8 +161,8 @@ export function ProductionAuthorList({
         }
       >
         {state === "pending" && <p role="status">{copy.deactivating}</p>}
-        {state === "failed" && <p role="alert">{failure}</p>}
-        {state === "uncertain" && <p role="alert">{copy.uncertain}</p>}
+        {state === "failed" && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+        {state === "uncertain" && <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>}
       </Dialog>
     </>
   );

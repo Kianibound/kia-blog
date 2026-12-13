@@ -1,73 +1,111 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  Bookmark,
+  FileText,
+  LayoutDashboard,
+  MessageCircle,
+  MessageSquare,
+  PenLine,
+  Tags,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
 import { cn } from "@/lib/utils";
 import type { DashboardDestination } from "./types";
 
-export function DashboardNavigation({ destinations, pending = false }: { destinations: DashboardDestination[]; pending?: boolean }) {
+const destinationIcons: Record<string, LucideIcon> = {
+  "/dashboard": LayoutDashboard,
+  "/dashboard/posts": FileText,
+  "/dashboard/posts/new": PenLine,
+  "/dashboard/comments": MessageSquare,
+  "/dashboard/authors": Users,
+  "/dashboard/categories": Tags,
+  "/dashboard/bookmarks": Bookmark,
+  "/dashboard/my-comments": MessageCircle,
+  "/dashboard/avatar": UserRound,
+};
+
+/**
+ * Which index tab owns a path. Nested screens light their parent tab
+ * (article editor -> posts, author form -> authors, tags -> taxonomy),
+ * while the new-article tab never lights the posts tab.
+ */
+function isActiveTab(href: string, path: string): boolean {
+  if (href === "/dashboard")
+    return path === "/dashboard" || path === "/dashboard/workspace";
+  if (href === "/dashboard/posts")
+    return path === href || /^\/dashboard\/posts\/[^/]+\/edit$/.test(path);
+  if (href === "/dashboard/categories")
+    return path === href || path === "/dashboard/tags";
+  return path === href || path.startsWith(`${href}/`);
+}
+
+export function DashboardNavigation({
+  destinations,
+  currentPath,
+  pending = false,
+}: {
+  destinations: DashboardDestination[];
+  currentPath?: string;
+  pending?: boolean;
+}) {
   const pathname = usePathname();
-  const [expanded, setExpanded] = useState(false);
-  const panelId = useId();
-  const triggerId = useId();
-
-  function close() {
-    setExpanded(false);
-    document.getElementById(triggerId)?.focus();
-  }
-
-  useEffect(() => {
-    if (!expanded) return;
-    const desktop = window.matchMedia("(min-width: 64rem)");
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setExpanded(false);
-        document.getElementById(triggerId)?.focus();
-      }
-    }
-    function onResize() { if (desktop.matches) setExpanded(false); }
-    document.addEventListener("keydown", onKeyDown);
-    desktop.addEventListener("change", onResize);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      desktop.removeEventListener("change", onResize);
-    };
-  }, [expanded, triggerId]);
-
-  const links = destinations.map(({ href, label }) => (
-    <li key={href}>
-      <Link
-        href={href}
-        aria-current={pathname === href ? "page" : undefined}
-        className={cn(
-          "flex min-h-11 items-center rounded-lg px-4 py-2 font-medium wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-          pathname === href ? "bg-accent font-bold text-accent-foreground" : "hover:bg-secondary",
-        )}
-      >{label}</Link>
-    </li>
-  ));
+  const path = currentPath ?? pathname ?? "/dashboard";
 
   if (pending) {
-    return <nav aria-label={copy.navigation} aria-busy="true" className="flex flex-col gap-2"><Skeleton className="h-12 w-full motion-reduce:animate-none" /><Skeleton className="hidden h-12 w-full motion-reduce:animate-none lg:block" /></nav>;
+    return (
+      <nav aria-label={copy.navigation} aria-busy="true" className="db-nav">
+        <ul aria-hidden="true">
+          {Array.from({ length: 5 }, (_, index) => (
+            <li key={index} className="min-w-28 flex-1 sm:flex-none">
+              <Skeleton className="h-11 w-full rounded-lg motion-reduce:animate-none" />
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
   }
   if (!destinations.length) {
-    return <nav aria-label={copy.navigation}><p className="text-sm">{copy.navigationUnavailable}</p></nav>;
+    return (
+      <nav aria-label={copy.navigation} className="db-nav">
+        <p className="text-sm text-muted-foreground">
+          {copy.navigationUnavailable}
+        </p>
+      </nav>
+    );
   }
 
   return (
-    <nav aria-label={copy.navigation} className="flex flex-col gap-4">
-      <Button id={triggerId} variant="outline" size="lg" className="w-full justify-start motion-reduce:transition-none lg:hidden" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded(!expanded)}>
-        <Menu aria-hidden="true" strokeWidth={2} />{copy.menu}
-      </Button>
-      <ul className="hidden space-y-2 lg:block">{links}</ul>
-      <ul id={panelId} className={cn("space-y-2 lg:hidden", expanded ? "block" : "hidden")} onClick={(event) => { if (event.target instanceof Element && event.target.closest("a")) close(); }}>
-        {links}
+    <nav aria-label={copy.navigation} className="db-nav">
+      <ul>
+        {destinations.map(({ href, label }) => {
+          const Icon = destinationIcons[href] ?? LayoutDashboard;
+          const active = isActiveTab(href, path);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={
+                  path === href ? "page" : active ? "true" : undefined
+                }
+                className={cn("db-tab", active && "db-tab-active")}
+              >
+                <Icon
+                  aria-hidden="true"
+                  className="size-4.5"
+                  strokeWidth={2}
+                />
+                <span className="wrap-anywhere">{label}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

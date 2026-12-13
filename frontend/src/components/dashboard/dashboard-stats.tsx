@@ -1,22 +1,25 @@
-"use client";
-
+import Link from "next/link";
+import { PenLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
-import { fa } from "@/lib/utils";
+import { cn, fa } from "@/lib/utils";
 
 export type DashboardStat = { label: string; value: number };
 
 export function DashboardStats({ stats }: { stats: DashboardStat[] }) {
   return (
-    <section aria-label={copy.statsLabel} className="grid gap-4 sm:grid-cols-3">
+    <section
+      aria-label={copy.statsLabel}
+      className={cn(
+        "db-stats grid grid-cols-2 gap-4 pt-2",
+        stats.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+      )}
+    >
       {stats.map((stat) => (
-        <Card key={stat.label} className="space-y-2 p-6">
+        <div key={stat.label} className="db-stat space-y-2">
           <p className="text-4xl leading-tight font-extrabold">{fa(stat.value)}</p>
-          <p className="text-sm text-muted-foreground">{stat.label}</p>
-        </Card>
+          <p className="text-sm font-medium opacity-80">{stat.label}</p>
+        </div>
       ))}
     </section>
   );
@@ -31,9 +34,9 @@ export type ProfileCardUser = {
 
 export function UserProfileCard({ user }: { user: ProfileCardUser }) {
   const displayName = user.name?.trim() || user.username;
-  const initial = displayName.charAt(0);
+  const initial = Array.from(displayName)[0] ?? "";
   return (
-    <Card className="flex flex-wrap items-center gap-4 p-6">
+    <div className="db-stat db-stat-2 db-profile flex flex-wrap items-center gap-4">
       {user.avatarUrl ? (
         // User-uploaded avatar URL; next/image cannot optimize remote user content.
         // eslint-disable-next-line @next/next/no-img-element
@@ -49,7 +52,7 @@ export function UserProfileCard({ user }: { user: ProfileCardUser }) {
           aria-hidden="true"
           className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand text-2xl font-extrabold text-brand-foreground"
         >
-          {initial}
+          {fa(initial)}
         </span>
       )}
       <div className="min-w-0 flex-1 space-y-1">
@@ -63,13 +66,13 @@ export function UserProfileCard({ user }: { user: ProfileCardUser }) {
           <Badge variant="category">{copy.roles.USER}</Badge>
         </p>
       </div>
-      <Button
-        size="md"
-        variant="outline"
-        onClick={() => toast(copy.profileCard.editToast)}
+      <Link
+        href="/dashboard/avatar"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-bold text-card-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
+        <PenLine aria-hidden="true" className="size-4.5" strokeWidth={2} />
         {copy.profileCard.editProfile}
-      </Button>
-    </Card>
+      </Link>
+    </div>
   );
 }

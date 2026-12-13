@@ -49,7 +49,7 @@ export function DeleteArticleButton({
   }
 
   return <>
-    <Button size={size} variant="destructive-outline" aria-haspopup="dialog" disabled={state === "pending"} className={className} onClick={() => { setState("idle"); setOpen(true); }}><Trash2 aria-hidden="true" />{copy.delete}</Button>
+    <Button size={size} variant="destructive-outline" aria-haspopup="dialog" disabled={state === "pending"} className={className} onClick={() => { setState("idle"); setOpen(true); }}><Trash2 aria-hidden="true" className="size-[18px]" strokeWidth={2} />{copy.delete}</Button>
     <DeleteArticleDialog open={open} postTitle={postTitle} state={state} confirmLabel={copy.confirmShort} confirmSuffix={confirmSuffix} onConfirm={confirm} onClose={() => { if (!pending.current) setOpen(false); }} />
   </>;
 }

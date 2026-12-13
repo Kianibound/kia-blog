@@ -25,12 +25,14 @@ const sections: Record<
     roles: new Set(["AUTHOR", "ADMIN"]),
     meta: copy.sections.workspace,
   },
+  // Bookmarks, own comments and the profile screen are scoped to the
+  // authenticated user by the backend, so every role may open them.
   "my-comments": {
-    roles: new Set(["USER"]),
+    roles: new Set(["USER", "AUTHOR", "ADMIN"]),
     meta: copy.sections.myComments,
   },
   bookmarks: {
-    roles: new Set(["USER"]),
+    roles: new Set(["USER", "AUTHOR", "ADMIN"]),
     meta: copy.sections.bookmarks,
   },
   posts: {
@@ -54,7 +56,7 @@ const sections: Record<
     meta: copy.sections.authors,
   },
   avatar: {
-    roles: new Set(["AUTHOR"]),
+    roles: new Set(["USER", "AUTHOR", "ADMIN"]),
     meta: copy.sections.avatar,
   },
 };
@@ -64,26 +66,31 @@ function authorCreateSection(section: readonly string[]): boolean {
   return section.length === 2 && section[0] === "authors" && section[1] === "new";
 }
 
+/** Sidebar index tabs, in mockup order per role. */
 const destinations: Record<DashboardRole, DashboardDestination[]> = {
   USER: [
-    { href: "/dashboard", label: copy.title },
-    { href: "/dashboard/bookmarks", label: copy.sections.bookmarks.title },
-    { href: "/dashboard/my-comments", label: copy.sections.myComments.title },
+    { href: "/dashboard/bookmarks", label: copy.nav.bookmarks },
+    { href: "/dashboard/my-comments", label: copy.nav.myComments },
+    { href: "/dashboard/avatar", label: copy.nav.profile },
   ],
   AUTHOR: [
-    { href: "/dashboard", label: copy.title },
-    { href: "/dashboard/workspace", label: copy.workspaces.AUTHOR.title },
-    { href: "/dashboard/posts", label: copy.authorPosts },
-    { href: "/dashboard/avatar", label: copy.sections.avatar.title },
+    { href: "/dashboard", label: copy.nav.overview },
+    { href: "/dashboard/posts", label: copy.nav.authorPosts },
+    { href: "/dashboard/posts/new", label: copy.nav.newArticle },
+    { href: "/dashboard/bookmarks", label: copy.nav.bookmarks },
+    { href: "/dashboard/my-comments", label: copy.nav.myComments },
+    { href: "/dashboard/avatar", label: copy.nav.profile },
   ],
   ADMIN: [
-    { href: "/dashboard", label: copy.title },
-    { href: "/dashboard/workspace", label: copy.workspaces.ADMIN.title },
-    { href: "/dashboard/categories", label: copy.sections.categories.title },
-    { href: "/dashboard/tags", label: copy.sections.tags.title },
-    { href: "/dashboard/comments", label: copy.sections.comments.title },
-    { href: "/dashboard/posts", label: copy.sections.posts.title },
-    { href: "/dashboard/authors", label: copy.sections.authors.title },
+    { href: "/dashboard", label: copy.nav.overview },
+    { href: "/dashboard/posts", label: copy.nav.adminPosts },
+    { href: "/dashboard/posts/new", label: copy.nav.newArticle },
+    { href: "/dashboard/comments", label: copy.nav.comments },
+    { href: "/dashboard/authors", label: copy.nav.authors },
+    { href: "/dashboard/categories", label: copy.nav.taxonomy },
+    { href: "/dashboard/bookmarks", label: copy.nav.bookmarks },
+    { href: "/dashboard/my-comments", label: copy.nav.myComments },
+    { href: "/dashboard/avatar", label: copy.nav.profile },
   ],
 };
 

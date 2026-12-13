@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { UserRound } from "lucide-react";
+import { Camera, Trash2, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -24,12 +26,49 @@ type State =
   | "conflict"
   | "uncertain";
 
+const ribbonClass = "bg-[var(--ribbon)] text-white hover:bg-[var(--ribbon)]/90";
+
+function AvatarImage({
+  src,
+  alt,
+}: {
+  src: string | null;
+  alt: string;
+}) {
+  return (
+    <div className="nb-sticky flex size-21 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-sm">
+      {src ? (
+        // Server-resolved Cloudinary URLs and transient local previews only.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={alt}
+          width={84}
+          height={84}
+          className="aspect-square size-21 object-cover"
+        />
+      ) : (
+        <div role="img" aria-label={copy.none}>
+          <UserRound aria-hidden="true" className="size-9" strokeWidth={1.5} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ProductionAvatarEditor({
   initialAvatarUrl,
   csrfToken,
+  profile,
 }: {
   initialAvatarUrl: string | null;
   csrfToken: string;
+  profile: {
+    name: string;
+    username: string;
+    email: string;
+    roleLabel: string;
+  };
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initialAvatarUrl);
@@ -39,6 +78,8 @@ export function ProductionAvatarEditor({
   const [invalid, setInvalid] = useState<"invalid" | "too-large" | "empty" | null>(null);
   const [state, setState] = useState<State>("idle");
   const [failure, setFailure] = useState("");
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
   const objectUrl = useRef<string | null>(null);
   const pending = useRef(false);
 
@@ -87,6 +128,7 @@ export function ProductionAvatarEditor({
         setSaved(result.profile.avatarUrl);
         clearSelection();
         setState("saved");
+        setChangeOpen(false);
       } else if (result.state === "failure") {
         if (result.reason === "conflict") setState("conflict");
         else {
@@ -117,6 +159,7 @@ export function ProductionAvatarEditor({
         setSaved(null);
         clearSelection();
         setState("removed");
+        setRemoveOpen(false);
       } else if (result.state === "failure") {
         if (result.reason === "conflict") setState("conflict");
         else {
@@ -147,87 +190,199 @@ export function ProductionAvatarEditor({
             ? copy.removed
             : "";
 
-  return (
-    <Card soft className="min-h-96 space-y-6 p-5.5">
-      <div className="flex size-16 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
-        {preview || saved ? (
-          // Server-resolved Cloudinary URLs and transient local previews only.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview ?? saved!}
-            alt={preview ? copy.preview : copy.title}
-            width={64}
-            height={64}
-            className="aspect-square size-16 object-cover"
-          />
-        ) : (
-          <div role="img" aria-label={copy.none}>
-            <UserRound aria-hidden="true" className="size-8" strokeWidth={1.5} />
-          </div>
-        )}
-      </div>
-      {preview && <p>{copy.selected}</p>}
-      <Field label={copy.fileLabel} htmlFor="avatar-file" hint={copy.help}>
-        <Input
-          key={inputKey}
-          id="avatar-file"
-          type="file"
-          accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-          disabled={blocked}
-          className="min-w-0 max-w-full"
-          aria-invalid={Boolean(invalid)}
-          aria-describedby={invalid ? "avatar-file-error" : undefined}
-          onChange={(event) => select(event.target.files?.[0])}
-        />
-        {invalid && (
-          <p id="avatar-file-error" role="alert" className="text-sm text-destructive">
-            {invalid === "too-large" ? copy.errors["too-large"] : invalid === "empty" ? "فایل تصویر خالی است؛ یک فایل دیگر انتخاب کنید." : copy.errors.invalid}
+  const statusBlock = (
+    <div className="min-h-6" aria-live="polite">
+      {(busy || state === "saved" || state === "removed") && (
+        <div role="status" className="space-y-2">
+          <p
+            className={
+              state === "saved" || state === "removed"
+                ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm"
+                : undefined
+            }
+          >
+            {message}
           </p>
-        )}
+          {busy && <Skeleton className="h-11 w-full motion-reduce:animate-none" />}
+        </div>
+      )}
+      {state === "failed" && (
+        <p role="alert" className="text-sm text-destructive">{failure}</p>
+      )}
+      {state === "uncertain" && (
+        <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>
+      )}
+      {state === "conflict" && (
+        <div role="alert" className="space-y-3">
+          <p className="text-sm text-destructive">{copy.conflict}</p>
+          <Button
+            size="md"
+            variant="outline"
+            onClick={() => {
+              setState("idle");
+              setChangeOpen(false);
+              setRemoveOpen(false);
+              router.refresh();
+            }}
+          >
+            {copy.reload}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <Card className="db-row space-y-6 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center gap-6">
+        <AvatarImage src={saved} alt={copy.title} />
+        <div className="min-w-0 space-y-2">
+          <p className="text-lg leading-tight font-extrabold wrap-anywhere">{profile.name}</p>
+          <p className="text-sm text-muted-foreground">
+            {copy.usernameLabel}: <bdi dir="ltr">{profile.username}</bdi>
+          </p>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {copy.roleLabel}:
+            <Badge variant="category" className="nb-sticky shadow-sm">{profile.roleLabel}</Badge>
+          </p>
+        </div>
+      </div>
+
+      <Field label={copy.emailLabel} htmlFor="profile-email">
+        <Input
+          id="profile-email"
+          type="email"
+          dir="ltr"
+          value={profile.email}
+          readOnly
+          aria-readonly="true"
+        />
       </Field>
-      <div className="min-h-24" aria-live="polite">
-        {(busy || state === "saved" || state === "removed") && (
-          <div role="status" className="space-y-2">
-            <p>{message}</p>
-            {busy && <Skeleton className="h-12 w-full motion-reduce:animate-none" />}
+
+      {!changeOpen && !removeOpen && statusBlock}
+
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="md"
+          disabled={blocked}
+          aria-haspopup="dialog"
+          onClick={() => {
+            clearSelection();
+            if (state === "failed" || state === "saved" || state === "removed") {
+              setState("idle");
+              setFailure("");
+            }
+            setChangeOpen(true);
+          }}
+        >
+          <Camera aria-hidden="true" strokeWidth={2} />
+          {copy.changePhoto}
+        </Button>
+        <Button
+          size="md"
+          variant="destructive-outline"
+          disabled={!saved || blocked}
+          aria-haspopup="dialog"
+          onClick={() => {
+            if (state === "failed" || state === "saved" || state === "removed") {
+              setState("idle");
+              setFailure("");
+            }
+            setRemoveOpen(true);
+          }}
+        >
+          <Trash2 aria-hidden="true" strokeWidth={2} />
+          {copy.remove}
+        </Button>
+      </div>
+
+      <Dialog
+        open={changeOpen}
+        title={copy.changePhoto}
+        description={copy.help}
+        dismissible={state !== "saving"}
+        onOpenChange={(open) => {
+          if (!open && !pending.current) setChangeOpen(false);
+        }}
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <AvatarImage src={preview ?? saved} alt={preview ? copy.preview : copy.title} />
+            {preview && <p className="text-sm font-bold">{copy.selected}</p>}
           </div>
-        )}
-        {state === "failed" && <p role="alert">{failure}</p>}
-        {state === "uncertain" && <p role="alert">{copy.uncertain}</p>}
-        {state === "conflict" && (
-          <div role="alert" className="space-y-4">
-            <p>{copy.conflict}</p>
+          <Field label={copy.fileLabel} htmlFor="avatar-file" hint={copy.help}>
+            <Input
+              key={inputKey}
+              id="avatar-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              disabled={blocked}
+              className="min-w-0 max-w-full"
+              aria-invalid={Boolean(invalid)}
+              aria-describedby={invalid ? "avatar-file-error" : undefined}
+              onChange={(event) => select(event.target.files?.[0])}
+            />
+            {invalid && (
+              <p id="avatar-file-error" role="alert" className="text-sm text-destructive">
+                {invalid === "too-large" ? copy.errors["too-large"] : invalid === "empty" ? "فایل تصویر خالی است؛ یک فایل دیگر انتخاب کنید." : copy.errors.invalid}
+              </p>
+            )}
+          </Field>
+          {statusBlock}
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button
               size="md"
               variant="outline"
-              onClick={() => {
-                setState("idle");
-                router.refresh();
-              }}
+              disabled={state === "saving"}
+              onClick={() => setChangeOpen(false)}
             >
-              {copy.reload}
+              {copy.cancel}
+            </Button>
+            <Button
+              size="md"
+              disabled={!file || Boolean(invalid) || blocked}
+              className="motion-reduce:transition-none"
+              onClick={() => void save()}
+            >
+              {state === "saving" ? copy.saving : copy.save}
             </Button>
           </div>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-4">
-        <Button
-          size="md"
-          disabled={!file || Boolean(invalid) || blocked}
-          className="motion-reduce:transition-none"
-          onClick={() => void save()}
-        >
-          {state === "saving" ? copy.saving : copy.save}
-        </Button>
-        <Button
-          size="md"
-          variant="outline"
-          disabled={!saved || blocked}
-          onClick={() => void remove()}
-        >
-          {state === "removing" ? copy.removing : copy.remove}
-        </Button>
-      </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={removeOpen}
+        title={copy.remove}
+        description={copy.removeDescription}
+        dismissible={state !== "removing"}
+        onOpenChange={(open) => {
+          if (!open && !pending.current) setRemoveOpen(false);
+        }}
+        footer={
+          <>
+            <Button
+              data-autofocus=""
+              size="md"
+              variant="outline"
+              disabled={state === "removing"}
+              onClick={() => setRemoveOpen(false)}
+            >
+              {copy.cancel}
+            </Button>
+            <Button
+              size="md"
+              variant="destructive"
+              className={ribbonClass}
+              disabled={!saved || blocked}
+              onClick={() => void remove()}
+            >
+              {state === "removing" ? copy.removing : copy.confirmRemove}
+            </Button>
+          </>
+        }
+      >
+        {statusBlock}
+      </Dialog>
     </Card>
   );
 }

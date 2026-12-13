@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
-import { AlignLeft, AlignRight, Bold, ClipboardPaste, Code2, Heading2, Heading3, Heading4, ImageOff, ImagePlus, Italic, Link2, List, ListOrdered, Pilcrow, Quote, Redo2, Undo2, type LucideIcon } from "lucide-react";
+import { AlignLeft, AlignRight, Bold, ClipboardPaste, Code, Code2, Heading2, Heading3, Heading4, ImageOff, ImagePlus, Italic, Link2, List, ListOrdered, Pilcrow, Quote, Redo2, Undo2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
@@ -90,7 +90,16 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
   const [importStep, setImportStep] = useState<"input" | "confirm" | "result">("input");
   const [importSkipped, setImportSkipped] = useState<SkippedMarkdownItem[]>([]);
   const [pendingImport, setPendingImport] = useState<MarkdownImportResult | null>(null);
+  const [removeImageOpen, setRemoveImageOpen] = useState(false);
+  const [importFileKey, setImportFileKey] = useState(0);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>();
   useEffect(() => () => { imageRequest.current?.abort(); }, []);
+  useEffect(() => {
+    if (!imageFile) { setImagePreviewUrl(undefined); return; }
+    const url = URL.createObjectURL(imageFile);
+    setImagePreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
   const editor = useEditor({
     extensions, content: initialDocument, immediatelyRender: false, shouldRerenderOnTransaction: false, textDirection: "rtl", editable: canEdit,
     editorProps: { attributes: { id, role: readOnly ? "document" : "textbox", "aria-label": label, ...(readOnly ? { tabindex: "0" } : { "aria-multiline": "true" }) } },
@@ -100,7 +109,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     bold: editor.isActive("bold"), italic: editor.isActive("italic"), paragraph: editor.isActive("paragraph"),
     heading: [2, 3, 4].find(level => editor.isActive("heading", { level })), bullet: editor.isActive("bulletList"), ordered: editor.isActive("orderedList"),
     blockquote: editor.isActive("blockquote"),
-    code: editor.isActive("codeBlock"), link: editor.isActive("link"), rtl: editor.isActive({ dir: "rtl" }), ltr: editor.isActive({ dir: "ltr" }),
+    code: editor.isActive("codeBlock"), inlineCode: editor.isActive("code"), link: editor.isActive("link"), rtl: editor.isActive({ dir: "rtl" }), ltr: editor.isActive({ dir: "ltr" }),
     undo: editor.can().undo(), redo: editor.can().redo(),
     image: editor.isActive("image"),
   } : null });
@@ -204,6 +213,7 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     setImportStep("input");
     setImportSkipped([]);
     setPendingImport(null);
+    setImportFileKey(key => key + 1);
     setImportOpen(true);
   }
 
@@ -243,27 +253,30 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     if (pendingImport) applyImport(pendingImport);
   }
 
-  /** Mockup order and groups: bold/italic | headings | quote/code/link/lists/import | image | direction | undo/redo. */
-  type Tool = { label: string; icon: LucideIcon; group: number; pressed?: boolean; disabled?: boolean; accent?: boolean; run: () => void };
+  /** Mockup order and groups: undo/redo | bold/italic/inline-code |
+   * headings/paragraph | lists/quote/code-block |
+   * link/image/remove-image/markdown | direction. */
+  type Tool = { label: string; icon: LucideIcon; group: number; pressed?: boolean; disabled?: boolean; run: () => void };
   const tools: Tool[] = [
-    { label: copy.bold, icon: Bold, group: 0, pressed: state?.bold, run: () => editor?.chain().focus().toggleBold().run() },
-    { label: copy.italic, icon: Italic, group: 0, pressed: state?.italic, run: () => editor?.chain().focus().toggleItalic().run() },
-    { label: copy.paragraph, icon: Pilcrow, group: 1, pressed: state?.paragraph, run: () => editor?.chain().focus().setParagraph().run() },
-    ...([2, 3, 4] as const).map(level => ({ label: copy[`heading${level}`], icon: level === 2 ? Heading2 : level === 3 ? Heading3 : Heading4, group: 1, pressed: state?.heading === level, run: () => editor?.chain().focus().toggleHeading({ level }).run() })),
-    { label: copy.blockquote, icon: Quote, group: 2, pressed: state?.blockquote, run: () => editor?.chain().focus().toggleBlockquote().run() },
-    { label: copy.code, icon: Code2, group: 2, pressed: state?.code, run: () => editor?.chain().focus().toggleCodeBlock().setTextDirection("ltr").run() },
-    { label: copy.link, icon: Link2, group: 2, pressed: state?.link, run: openLink },
-    { label: copy.bullet, icon: List, group: 2, pressed: state?.bullet, run: () => editor?.chain().focus().toggleBulletList().run() },
-    { label: copy.ordered, icon: ListOrdered, group: 2, pressed: state?.ordered, run: () => editor?.chain().focus().toggleOrderedList().run() },
-    { label: copy.importMarkdown, icon: ClipboardPaste, group: 2, run: openImport },
+    { label: copy.undo, icon: Undo2, group: 0, disabled: !state?.undo, run: () => editor?.chain().focus().undo().run() },
+    { label: copy.redo, icon: Redo2, group: 0, disabled: !state?.redo, run: () => editor?.chain().focus().redo().run() },
+    { label: copy.bold, icon: Bold, group: 1, pressed: state?.bold, run: () => editor?.chain().focus().toggleBold().run() },
+    { label: copy.italic, icon: Italic, group: 1, pressed: state?.italic, run: () => editor?.chain().focus().toggleItalic().run() },
+    { label: copy.inlineCode, icon: Code, group: 1, pressed: state?.inlineCode, run: () => editor?.chain().focus().toggleCode().run() },
+    ...([2, 3, 4] as const).map(level => ({ label: copy[`heading${level}`], icon: level === 2 ? Heading2 : level === 3 ? Heading3 : Heading4, group: 2, pressed: state?.heading === level, run: () => editor?.chain().focus().toggleHeading({ level }).run() })),
+    { label: copy.paragraph, icon: Pilcrow, group: 2, pressed: state?.paragraph, run: () => editor?.chain().focus().setParagraph().run() },
+    { label: copy.bullet, icon: List, group: 3, pressed: state?.bullet, run: () => editor?.chain().focus().toggleBulletList().run() },
+    { label: copy.ordered, icon: ListOrdered, group: 3, pressed: state?.ordered, run: () => editor?.chain().focus().toggleOrderedList().run() },
+    { label: copy.blockquote, icon: Quote, group: 3, pressed: state?.blockquote, run: () => editor?.chain().focus().toggleBlockquote().run() },
+    { label: copy.code, icon: Code2, group: 3, pressed: state?.code, run: () => editor?.chain().focus().toggleCodeBlock().setTextDirection("ltr").run() },
+    { label: copy.link, icon: Link2, group: 4, pressed: state?.link, run: openLink },
     ...(uploadImage ? [
-      { label: copy.image, icon: ImagePlus, group: 3, accent: true, disabled: imageOpen, run: openImage },
-      { label: copy.imageRemove, icon: ImageOff, group: 3, disabled: !state?.image || imageOpen, run: () => { editor?.chain().focus().deleteSelection().run(); toast("عکس از متن برداشته شد."); } },
+      { label: copy.image, icon: ImagePlus, group: 4, disabled: imageOpen, run: openImage },
+      { label: copy.imageRemove, icon: ImageOff, group: 4, disabled: !state?.image || imageOpen, run: () => setRemoveImageOpen(true) },
     ] : []),
-    { label: copy.rtl, icon: AlignRight, group: 4, pressed: state?.rtl && !state.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("rtl").run() },
-    { label: copy.ltr, icon: AlignLeft, group: 4, pressed: state?.ltr || state?.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("ltr").run() },
-    { label: copy.undo, icon: Undo2, group: 5, disabled: !state?.undo, run: () => editor?.chain().focus().undo().run() },
-    { label: copy.redo, icon: Redo2, group: 5, disabled: !state?.redo, run: () => editor?.chain().focus().redo().run() },
+    { label: copy.importMarkdown, icon: ClipboardPaste, group: 4, run: openImport },
+    { label: copy.rtl, icon: AlignRight, group: 5, pressed: state?.rtl && !state.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("rtl").run() },
+    { label: copy.ltr, icon: AlignLeft, group: 5, pressed: state?.ltr || state?.code, disabled: state?.code, run: () => editor?.chain().focus().setTextDirection("ltr").run() },
   ];
   const tabTool = tools[activeTool]?.disabled ? tools.findIndex(tool => !tool.disabled) : activeTool;
 
@@ -284,34 +297,45 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
     if (event.altKey && event.key === "F10") { event.preventDefault(); toolbar.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus(); }
   }}>
     <p id={`${id}-help`} className="text-sm text-muted-foreground">{copy.help}</p>
-    <div ref={toolbar} role="toolbar" aria-label={copy.toolbar} aria-orientation="horizontal" className="flex flex-wrap gap-1 rounded-t-xl border border-border border-b-0 bg-muted p-2" onKeyDown={toolbarKey}>
+    <div ref={toolbar} role="toolbar" aria-label={copy.toolbar} aria-orientation="horizontal" className="flex flex-wrap items-center gap-1 rounded-t-xl border border-border border-b-0 bg-muted p-2" onKeyDown={toolbarKey}>
         {tools.map((tool, index) => {
           const Icon = tool.icon;
           const separator = index > 0 && tools[index - 1].group !== tool.group;
           return <Fragment key={tool.label}>
-            {separator && <span aria-hidden="true" className="w-px self-stretch bg-border" />}
-            <Button size="tool" variant="ghost" tabIndex={index === tabTool ? 0 : -1} aria-label={tool.label} title={tool.label} aria-pressed={tool.pressed} disabled={!editor || !editable || imageOpen || tool.disabled} onFocus={() => setActiveTool(index)} onMouseDown={event => event.preventDefault()} onClick={tool.run} className={tool.accent ? "bg-accent text-accent-foreground motion-reduce:transition-none aria-pressed:bg-accent" : "motion-reduce:transition-none aria-pressed:bg-accent"}><Icon aria-hidden="true" /></Button>
+            {separator && <span aria-hidden="true" className="mx-1 w-px self-stretch bg-border" />}
+            <Button size="tool" variant="ghost" tabIndex={index === tabTool ? 0 : -1} aria-label={tool.label} data-tip={tool.label} aria-pressed={tool.pressed} disabled={!editor || !editable || imageOpen || tool.disabled} onFocus={() => setActiveTool(index)} onMouseDown={event => event.preventDefault()} onClick={tool.run} className="db-tip motion-reduce:transition-none aria-pressed:bg-accent aria-pressed:text-accent-foreground"><Icon aria-hidden="true" className="size-[18px]" strokeWidth={2} /></Button>
           </Fragment>;
         })}
     </div>
-    {linkOpen && <div role="group" aria-label={copy.link} className="space-y-4 rounded-xl border border-border bg-muted p-4" onKeyDown={event => {
-      if (event.key === "Escape") { event.preventDefault(); setLinkOpen(false); editor?.commands.focus(); }
-      if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); applyLink(); }
-    }}>
-      <Field label={copy.url} htmlFor={`${id}-url`}><Input autoFocus id={`${id}-url`} dir="ltr" value={href} onChange={event => setHref(event.target.value)} aria-invalid={Boolean(linkError)} aria-describedby={linkError ? `${id}-link-error` : undefined} /></Field>
-      <div className="flex flex-wrap gap-2"><Button size="md" onClick={() => applyLink()}>{copy.apply}</Button><Button size="md" variant="outline" onClick={() => applyLink(true)}>{copy.remove}</Button><Button size="md" variant="outline" onClick={() => { setLinkOpen(false); editor?.commands.focus(); }}>{copy.cancel}</Button></div>
-    </div>}
-    {linkError && <p id={`${id}-link-error`} role="alert" className="text-sm text-destructive">{linkError}</p>}
-    {imageOpen && <div role="group" aria-label={copy.image} className="min-h-64 space-y-4 rounded-xl border border-border bg-muted p-4" onKeyDown={event => {
-      if (event.key === "Escape") { event.preventDefault(); closeImage(); }
-      if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); void insertImage(); }
-    }}>
-      <p id={`${id}-image-help`} className="text-sm text-muted-foreground"><b>{copy.imagePanelTitle}</b> — {copy.imagePanelHelp}</p>
-      <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input autoFocus id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-w-0 max-w-full" /></Field>
-      <Field label={copy.imageAlt} htmlFor={`${id}-image-alt`}><Input id={`${id}-image-alt`} value={imageAlt} disabled={uploading} aria-describedby={`${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageAlt(event.target.value); setImageError(""); }} /></Field>
-      <div className="min-h-12" aria-live="polite">{uploading && <div role="status"><p>{copy.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id={`${id}-image-error`} role={imageError ? "alert" : undefined}>{imageError}</p></div>
-      <div className="flex flex-wrap gap-2"><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="ghost" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></div>
-    </div>}
+    <Dialog open={linkOpen} onOpenChange={open => { if (!open) { setLinkOpen(false); editor?.commands.focus(); } }} title={copy.link}
+      footer={<><Button size="md" onClick={() => applyLink()}>{copy.apply}</Button><Button size="md" variant="outline" onClick={() => applyLink(true)}>{copy.remove}</Button><Button size="md" variant="outline" onClick={() => { setLinkOpen(false); editor?.commands.focus(); }}>{copy.cancel}</Button></>}>
+      <div className="space-y-4" onKeyDown={event => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); applyLink(); }
+      }}>
+        <Field label={copy.url} htmlFor={`${id}-url`}><Input data-autofocus="" id={`${id}-url`} dir="ltr" value={href} onChange={event => setHref(event.target.value)} aria-invalid={Boolean(linkError)} aria-describedby={linkError ? `${id}-link-error` : undefined} /></Field>
+        {linkOpen && linkError && <p id={`${id}-link-error`} role="alert" className="text-sm text-destructive">{linkError}</p>}
+      </div>
+    </Dialog>
+    {!linkOpen && linkError && <p id={`${id}-link-error`} role="alert" className="text-sm text-destructive">{linkError}</p>}
+    <Dialog open={imageOpen} onOpenChange={open => { if (!open && !uploading) closeImage(); }} title={copy.imagePanelTitle} description={copy.imagePanelHelp} dismissible={!uploading}
+      footer={<><Button size="md" disabled={uploading} onClick={() => void insertImage()} className="motion-reduce:transition-none">{imageError === copy.imageError ? copy.imageRetry : copy.imageInsert}</Button><Button size="md" variant="ghost" onClick={closeImage} className="motion-reduce:transition-none">{copy.imageCancel}</Button></>}>
+      <div className="min-h-64 space-y-4" onKeyDown={event => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) { event.preventDefault(); void insertImage(); }
+      }}>
+        <p id={`${id}-image-help`} className="text-sm text-muted-foreground">{copy.imageHelp}</p>
+        <Field label={copy.imageFile} htmlFor={`${id}-image-file`}><Input data-autofocus="" id={`${id}-image-file`} type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" disabled={uploading} aria-describedby={`${id}-image-help ${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageFile(event.target.files?.[0]); setImageError(""); }} className="min-w-0 max-w-full" /></Field>
+        {imagePreviewUrl && <figure className="space-y-2">
+          {/* Local object URL preview of the chosen file, before upload. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={imagePreviewUrl} alt={imageAlt || copy.imagePreview} width={640} height={360} className="aspect-video w-full rounded-lg bg-muted object-contain" />
+          {imageFile && <figcaption dir="ltr" className="truncate text-start text-sm text-muted-foreground">{imageFile.name}</figcaption>}
+        </figure>}
+        <Field label={copy.imageAlt} htmlFor={`${id}-image-alt`}><Input id={`${id}-image-alt`} value={imageAlt} disabled={uploading} aria-describedby={`${id}-image-error`} aria-invalid={Boolean(imageError)} onChange={event => { setImageAlt(event.target.value); setImageError(""); }} /></Field>
+        <div className="min-h-12" aria-live="polite">{uploading && <div role="status"><p>{copy.imageUploading}</p><Skeleton className="h-12 w-full motion-reduce:animate-none" /></div>}<p id={`${id}-image-error`} role={imageError ? "alert" : undefined} className={imageError ? "text-sm text-destructive" : undefined}>{imageError}</p></div>
+      </div>
+    </Dialog>
+    <Dialog open={removeImageOpen} role="alertdialog" onOpenChange={open => { if (!open) setRemoveImageOpen(false); }} title={copy.imageRemove} description={copy.imageRemoveConfirm}
+      footer={<><Button data-autofocus="" size="md" variant="warning" onClick={() => setRemoveImageOpen(false)}>{copy.importCancel}</Button><Button size="md" variant="destructive" style={{ backgroundColor: "var(--ribbon)" }} onClick={() => { setRemoveImageOpen(false); editor?.chain().focus().deleteSelection().run(); toast("عکس از متن برداشته شد."); }}>{copy.imageRemove}</Button></>} />
     <Dialog
       open={importOpen}
       onOpenChange={open => { if (!open) closeImport(); }}
@@ -320,11 +344,19 @@ export function RichEditor({ id, label, initialDocument, editable, readOnly = fa
       footer={importStep === "input"
         ? <><Button size="md" onClick={submitImport}>{copy.importAction}</Button><Button size="md" variant="outline" onClick={closeImport}>{copy.importCancel}</Button></>
         : importStep === "confirm"
-          ? <><Button size="md" variant="destructive" onClick={confirmImport}>{copy.importReplace}</Button><Button size="md" variant="outline" onClick={closeImport}>{copy.importCancel}</Button></>
+          ? <><Button size="md" variant="destructive" style={{ backgroundColor: "var(--ribbon)" }} onClick={confirmImport}>{copy.importReplace}</Button><Button size="md" variant="outline" onClick={closeImport}>{copy.importCancel}</Button></>
           : <Button size="md" onClick={closeImport}>{copy.importClose}</Button>}
     >
-      {importStep === "input" && <div className="space-y-2">
-        <p className="rounded-xl border border-border bg-muted p-3 text-sm">{copy.importWarning}</p>
+      {importStep === "input" && <div className="space-y-4">
+        <p className="nb-sticky rounded-xl border border-border p-4 text-sm">{copy.importWarning}</p>
+        <Field label={copy.importFileLabel} htmlFor={`${id}-markdown-file`} hint={copy.importFileHelp}>
+          <Input key={importFileKey} id={`${id}-markdown-file`} type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" className="min-w-0 max-w-full"
+            onChange={event => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              void file.text().then(text => { setImportText(text); setImportError(""); }, () => setImportError(copy.importFileError));
+            }} />
+        </Field>
         <Field label={copy.importSourceLabel} htmlFor={`${id}-markdown`}>
           <Textarea data-autofocus="" id={`${id}-markdown`} dir="ltr" rows={10} value={importText} placeholder={copy.importPlaceholder}
             aria-invalid={Boolean(importError)} aria-describedby={importError ? `${id}-markdown-error` : undefined}

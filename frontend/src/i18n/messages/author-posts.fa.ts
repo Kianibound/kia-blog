@@ -26,6 +26,7 @@ export const authorPostsMessages = {
   invalidFilter: "فیلتر وضعیت انتخابی معتبر نیست.",
   showAll: "نمایش همهٔ مقاله‌ها",
   back: "بازگشت به پیشخوان",
+  adminOnlyDelete: "فقط ادمین می‌تواند مقاله را حذف کند.",
   states: { DRAFT: "پیش‌نویس", PUBLISHED: "منتشرشده", DEPRECATED: "کنارگذاشته‌شده" },
 };
 

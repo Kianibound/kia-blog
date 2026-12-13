@@ -19,7 +19,7 @@ export function ProductionSavedArticles({
   const feedback = useRef<HTMLParagraphElement>(null);
 
   return (
-    <section aria-label={copy.listLabel} className="min-h-64 space-y-6">
+    <section aria-label={copy.listLabel} className="min-h-64 space-y-4">
       {bookmarks.length ? (
         <ul className="grid gap-4 md:grid-cols-2">
           {bookmarks.map((bookmark) => (
@@ -31,6 +31,8 @@ export function ProductionSavedArticles({
                     postId={bookmark.postId}
                     initialSaved
                     csrfToken={csrfToken}
+                    confirmRemove
+                    hideNote
                     onChange={(saved) => {
                       if (saved) return;
                       setBookmarks((current) =>
@@ -46,7 +48,7 @@ export function ProductionSavedArticles({
           ))}
         </ul>
       ) : (
-        <Card className="min-h-64 p-6">
+        <Card className="nb-sticky min-h-64 border-0 p-5">
           <p role="status">{copy.empty}</p>
         </Card>
       )}
@@ -55,7 +57,7 @@ export function ProductionSavedArticles({
         tabIndex={-1}
         role="status"
         aria-live="polite"
-        className="min-h-12"
+        className={removed ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
       >
         {removed ? copy.removed : ""}
       </p>

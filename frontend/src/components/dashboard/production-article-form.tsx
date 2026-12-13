@@ -45,8 +45,8 @@ const RichEditor = dynamic(
       <div role="status" className="min-h-96 space-y-4">
         <p>{editorCopy.loading}</p>
         <div className="flex flex-wrap gap-2">
-          {Array.from({ length: 14 }, (_, index) => (
-            <Skeleton key={index} className="h-12 w-24 motion-reduce:animate-none" />
+          {Array.from({ length: 19 }, (_, index) => (
+            <Skeleton key={index} className="size-11 motion-reduce:animate-none" />
           ))}
         </div>
         <Skeleton className="h-64 w-full motion-reduce:animate-none" />
@@ -95,11 +95,11 @@ export function ProductionArticleForm({
     } catch (error) {
       if (!(error instanceof UnsupportedArticleImageError)) throw error;
       return (
-        <Card role="alert" className="min-h-64 space-y-4 p-6">
+        <Card role="alert" className="min-h-64 space-y-4 p-6 sm:p-8">
           <p>{copy.productionUnsupportedImage}</p>
           <Link
             href="/dashboard/posts"
-            className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
           >
             {copy.back}
           </Link>
@@ -178,9 +178,9 @@ export function ProductionArticleForm({
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/dashboard"
-          className="inline-flex min-h-10.5 items-center gap-2 rounded-control px-3 text-sm font-bold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-bold hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2} />
+          <ChevronRight aria-hidden="true" className="size-[18px]" strokeWidth={2} />
           {copy.backToDashboard}
         </Link>
         {isDraft ? (

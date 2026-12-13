@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { AuthorPostList } from "./author-post-list";
 import { Button } from "@/components/ui/button";
 import { DeleteArticleDialog, type DeleteDialogState } from "./delete-article-dialog";
@@ -64,7 +65,7 @@ export function AdminArticleList({ posts, authors, deleteAction, csrfToken, stat
 
   return <>
     <AuthorPostList posts={posts} authors={authors} href={page => inventoryHref("ADMIN", page, status)} formLinks={{ edit: id => `/dashboard/posts/${encodeURIComponent(id)}/edit` }}
-      renderAction={post => <div className="flex justify-end"><Button size="sm" variant="destructive" aria-haspopup="dialog" disabled={state === "pending"} onClick={() => { setSelected(post); setState("idle"); }}>{copy.delete}</Button></div>} />
+      renderAction={post => <Button size="sm" variant="destructive" aria-haspopup="dialog" disabled={state === "pending"} onClick={() => { setSelected(post); setState("idle"); }}><Trash2 aria-hidden="true" className="size-[18px]" strokeWidth={2} />{copy.delete}</Button>} />
     <p ref={feedback} tabIndex={-1} role={state === "deleted" ? "status" : undefined} aria-live="polite" className="min-h-12">{state === "deleted" ? messages.deleted : ""}</p>
     <DeleteArticleDialog open={Boolean(selected)} postTitle={selected?.title ?? ""} state={dialogState} confirmSuffix={messages.confirmSuffix} onConfirm={confirm} onClose={() => { if (!pending.current) setSelected(null); }} />
   </>;

@@ -54,16 +54,16 @@ export function ArticleFormLoading() {
 function TaxonomyChoices({ label, choices, original, selected, onChange, emptyGuidance, manageHref, manageLabel }: { label: string; choices: ArticleTaxonomy[]; original: ArticleTaxonomy[]; selected: ArticleTaxonomy[]; onChange: (value: ArticleTaxonomy[]) => void; emptyGuidance?: string; manageHref?: string; manageLabel?: string }) {
   const recovered = original.filter(item => !choices.some(choice => choice.id === item.id));
   return <fieldset className="space-y-2">
-    <legend className="text-sm font-medium">{label}</legend>
+    <legend className="text-sm font-bold">{label}</legend>
     {recovered.length > 0 && <p className="text-sm">{copy.recovered}</p>}
-    {choices.length + recovered.length === 0 && <div className="space-y-2 rounded-control border border-dashed border-border bg-muted p-4">
+    {choices.length + recovered.length === 0 && <div className="space-y-2 rounded-control border border-dashed border-border bg-muted p-5">
       <p className="text-sm">{emptyGuidance ?? copy.noChoices}</p>
       {manageHref && manageLabel && <Link href={manageHref} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{manageLabel}</Link>}
     </div>}
-    <div className="flex flex-wrap gap-4">{[...choices, ...recovered].map(item => <label key={item.id} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border border-border px-4">
-      <input type="checkbox" className="size-4 accent-primary" checked={selected.some(value => value.id === item.id)} onChange={event => onChange(event.target.checked ? [...selected, item] : selected.filter(value => value.id !== item.id))} />
-      <span>{fa(item.name)}</span>
-    </label>)}</div>
+    <div className="flex flex-wrap gap-2">{[...choices, ...recovered].map(item => {
+      const pressed = selected.some(value => value.id === item.id);
+      return <button key={item.id} type="button" aria-pressed={pressed} onClick={() => onChange(pressed ? selected.filter(value => value.id !== item.id) : [...selected, item])} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${pressed ? "border-transparent bg-accent text-accent-foreground" : "border-border bg-card hover:bg-secondary"}`}>{fa(item.name)}</button>;
+    })}</div>
   </fieldset>;
 }
 
@@ -130,32 +130,36 @@ export function ArticleForm({ article, categories, tags, saveAction, renderConte
   return <Card className="min-h-64 space-y-6 p-6 sm:p-8">
     <p>{saveAction ? helpText : copy.unavailable}</p>
     <form id={formId} noValidate onSubmit={submit} className="space-y-6" aria-busy={busy}>
-      <fieldset disabled={!saveAction || busy} className="min-w-0 space-y-6">
+      <fieldset disabled={!saveAction || busy} className="min-w-0 space-y-8">
+        <div className="space-y-6">
         <Field label={copy.title} htmlFor="article-title"><Input id="article-title" value={title} onChange={event => { setTitle(event.target.value); setErrors(prev => (prev.title ? { ...prev, title: false } : prev)); edited(); }} required aria-invalid={errors.title} aria-describedby={errors.title ? "article-title-error" : undefined} />{errors.title && <p id="article-title-error" className="text-sm text-destructive">{copy.requiredTitle}</p>}</Field>
         <Field label={copy.slug} htmlFor="article-slug" hint={slugLocked ? copy.slugLocked : copy.slugHelp}>
           <Input id="article-slug" dir="ltr" value={slug} disabled={slugLocked} placeholder="my-article" onChange={event => { setSlug(event.target.value); setSlugError(false); edited(); }} aria-invalid={slugError} aria-describedby={slugError ? "article-slug-error" : "article-slug-preview"} />
-          <p id="article-slug-preview" dir="ltr" className="text-start text-sm text-muted-foreground">{slug.trim() ? `/posts/${slug.trim()}` : copy.slugAuto}</p>
+          <p id="article-slug-preview" className="text-sm text-muted-foreground">{copy.slugPreview} {slug.trim() ? <span dir="ltr" className="font-bold text-foreground">/posts/{slug.trim()}</span> : copy.slugAuto}</p>
           {slugError && <p id="article-slug-error" className="text-sm text-destructive">{copy.slugInvalid}</p>}
         </Field>
         <Field label={copy.description} htmlFor="article-description" hint={copy.descriptionHelp}>
           <Textarea id="article-description" value={description} rows={3} onChange={event => { setDescription(event.target.value); setDescriptionError(false); edited(); }} aria-invalid={descriptionError} aria-describedby={descriptionError ? "article-description-error" : "article-description-count"} />
-          <p id="article-description-count" className="text-sm text-muted-foreground">{fa(description.length)} {copy.characters}</p>
+          <p id="article-description-count" className="text-sm text-muted-foreground">{fa(description.length)} / {fa(320)} {copy.characters}</p>
           {descriptionError && <p id="article-description-error" className="text-sm text-destructive">{copy.descriptionTooLong}</p>}
         </Field>
+        </div>
         {renderContent ? <Field label={copy.content} htmlFor="article-content">{renderContent({ id: "article-content", label: copy.content, editable: Boolean(saveAction) && !busy, error: errors.content ? copy.requiredContent : undefined, onChange: text => { setContent(text); setErrors(prev => (prev.content ? { ...prev, content: false } : prev)); edited(); } })}</Field> : <Field label={copy.content} htmlFor="article-content" hint={copy.plain}><Textarea id="article-content" value={content} onChange={event => { setContent(event.target.value); setErrors(prev => (prev.content ? { ...prev, content: false } : prev)); edited(); }} required rows={10} aria-invalid={errors.content} aria-describedby={errors.content ? "article-content-error" : undefined} />{errors.content && <p id="article-content-error" className="text-sm text-destructive">{copy.requiredContent}</p>}</Field>}
         {uploadImage && <CoverImageField value={coverImage} disabled={busy || !saveAction || contentBlocked} uploadImage={uploadImage} onChange={value => { setCoverImage(value); edited(); }} onPending={setCoverPending} />}
+        <div className="space-y-6 border-t border-border pt-6">
         <div className="space-y-2">
           <TaxonomyChoices label={copy.categories} choices={categories} original={article?.categories ?? []} selected={selectedCategories} onChange={value => { setCategories(value); edited(); }} emptyGuidance={isAdmin ? copy.noCategoriesAdmin : copy.noCategoriesAuthor} manageHref={isAdmin ? "/dashboard/categories" : undefined} manageLabel={copy.manageCategories} />
           {selectedCategories.length === 0 && <p className="text-sm text-muted-foreground">{copy.publishNeedsCategory}</p>}
         </div>
         <TaxonomyChoices label={copy.tags} choices={tags} original={article?.tags ?? []} selected={selectedTags} onChange={value => { setTags(value); edited(); }} emptyGuidance={isAdmin ? copy.noTagsAdmin : copy.noTagsAuthor} manageHref={isAdmin ? "/dashboard/tags" : undefined} manageLabel={copy.manageTags} />
+        </div>
       </fieldset>
       {(state === "error" || state === "uncertain") && <p role="alert">{state === "error" ? writeMessage || errorText : writeMessage || uncertainText}</p>}
       <p role="status" aria-live="polite">{state === "saved" ? savedText : state === "saving" ? copy.saving : ""}</p>
     </form>
     <PublicationControls article={saved} action={publicationAction} readingHref={readingHref} busy={busy} dirty={dirty} blocked={lifecycleBlocked || blocked || state === "uncertain"} production={production} onSaved={post => { setSaved(post); setState("idle"); }} onPending={value => { pending.current = value; setLifecyclePending(value); }} onUncertain={() => setLifecycleBlocked(true)}
-      deleteControl={saved && deleteAction ? <DeleteArticleButton postId={saved.id} postTitle={saved.title} onDelete={deleteAction} onDeleted={() => router.push("/dashboard/posts")} size="md" className="min-h-10.5 w-full motion-reduce:transition-none sm:w-auto" /> : undefined}
-      saveControl={<Button type="submit" form={formId} size="md" disabled={!saveAction || busy || lifecycleBlocked || blocked || state === "uncertain"} className="min-h-10.5 w-full motion-reduce:transition-none sm:w-auto">{state === "saving" ? copy.saving : saveText}</Button>} />
-    <Link href="/dashboard/posts" className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring">{backLabel}</Link>
+      deleteControl={saved && deleteAction ? <DeleteArticleButton postId={saved.id} postTitle={saved.title} onDelete={deleteAction} onDeleted={() => router.push("/dashboard/posts")} size="md" className="min-h-11 w-full motion-reduce:transition-none sm:w-auto" /> : undefined}
+      saveControl={<Button type="submit" form={formId} size="md" disabled={!saveAction || busy || lifecycleBlocked || blocked || state === "uncertain"} className="min-h-11 w-full motion-reduce:transition-none sm:w-auto">{state === "saving" ? copy.saving : saveText}</Button>} />
+    <Link href="/dashboard/posts" className="inline-flex min-h-11 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{backLabel}</Link>
   </Card>;
 }

@@ -18,17 +18,16 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-sm gap-1.5",
+  sm: "min-h-11 px-3.5 text-sm gap-1.5",
   md: "h-11 px-4.5 text-sm gap-2",
   lg: "h-12 px-6 text-base gap-2.5",
   icon: "size-11",
-  tool: "h-9.5 min-w-10 px-2.5 text-sm gap-1.5",
+  tool: "size-11 shrink-0 text-sm",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
-  asChild?: boolean;
 }
 
 export function Button({ className, variant = "default", size = "md", type = "button", ...props }: ButtonProps) {

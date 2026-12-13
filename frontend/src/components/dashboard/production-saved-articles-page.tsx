@@ -12,9 +12,9 @@ export function ProductionSavedArticlesLoading() {
     <section className="min-h-64 space-y-4" aria-busy="true">
       <p role="status">{copy.loading}</p>
       {Array.from({ length: 4 }, (_, index) => (
-        <Card key={index} className="space-y-4 p-6">
+        <Card key={index} className="db-row space-y-3 p-4 sm:p-5">
           <Skeleton className="h-6 w-1/2 motion-reduce:animate-none" />
-          <Skeleton className="h-32 w-full motion-reduce:animate-none" />
+          <Skeleton className="h-16 w-full motion-reduce:animate-none" />
         </Card>
       ))}
     </section>
@@ -26,13 +26,7 @@ export async function ProductionSavedArticlesPage({
 }: {
   account: PublicAccount;
 }) {
-  if (account.user.role !== "USER")
-    return (
-      <Card role="alert" className="min-h-64 space-y-4 p-6">
-        <p>{copy.denied}</p>
-      </Card>
-    );
-
+  // All roles: bookmarks are user-scoped on the backend.
   const result = await loadSavedBookmarks();
   if (result.status === "unauthenticated")
     redirect(
@@ -40,10 +34,10 @@ export async function ProductionSavedArticlesPage({
     );
   if (result.status === "unavailable")
     return (
-      <Card role="alert" className="min-h-64 space-y-4 p-6">
+      <Card role="alert" className="nb-sticky min-h-64 space-y-4 border-0 p-5">
         <p>{copy.unavailable}</p>
         <form action="/dashboard/bookmarks" method="get">
-          <Button size="lg" type="submit" className="motion-reduce:transition-none">
+          <Button size="md" type="submit" className="motion-reduce:transition-none">
             {copy.retry}
           </Button>
         </form>
@@ -54,7 +48,7 @@ export async function ProductionSavedArticlesPage({
     <div className="space-y-6">
       <div className="space-y-2">
         <h2 className="text-lg leading-tight font-extrabold">{copy.title}</h2>
-        <p>{copy.description}</p>
+        <p className="text-muted-foreground">{copy.description}</p>
       </div>
       <ProductionSavedArticles
         key={result.bookmarks.map((bookmark) => bookmark.id).join("|")}

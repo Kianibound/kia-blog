@@ -36,6 +36,7 @@ export const commentsMessages = {
     pending: "در انتظار تأیید",
     approved: "تأییدشده",
     edit: "ویرایش",
+    editTitle: "ویرایش دیدگاه",
     save: "ثبت تغییرات",
     saving: "در حال ذخیرهٔ تغییرات…",
     cancel: "انصراف",

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LogOut, PenLine, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/app/(public)/auth-actions";
+import { dashboardMessages } from "@/i18n/messages/dashboard.fa";
 import { messages } from "@/i18n/messages/fa";
 import { fa } from "@/lib/utils";
 import type { PublicAccount } from "@/lib/auth/current-user";
@@ -22,6 +23,9 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
         : messages.public.roleUser;
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const logoutDialogRef = useRef<HTMLDialogElement>(null);
+  const logoutTitleId = useId();
+  const logoutDescriptionId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -42,15 +46,59 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
   const menuItemClass =
     "flex min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-sm font-medium text-start hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring";
 
-  // The dashboard has no navigation; it only needs the sign-out action.
+  // Dashboard sidebar sign-out: confirm in a native dialog first. The
+  // dialog sits inside .dashboard-scope, so it inherits the notebook
+  // tokens and the scoped dialog styling from globals.css.
   if (!showIdentity) {
+    const confirmCopy = dashboardMessages.logoutConfirm;
     return (
-      <form action={logoutAction}>
-        <input type="hidden" name="csrfToken" value={account.csrfToken} />
-        <Button type="submit" variant="outline" size="md">
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          className="min-h-11 w-full gap-2"
+          onClick={() => logoutDialogRef.current?.showModal()}
+        >
+          <LogOut aria-hidden="true" className="size-4.5" strokeWidth={2} />
           {messages.public.logout}
         </Button>
-      </form>
+        <dialog
+          ref={logoutDialogRef}
+          aria-labelledby={logoutTitleId}
+          aria-describedby={logoutDescriptionId}
+          onClick={(event) => {
+            if (event.target === logoutDialogRef.current)
+              logoutDialogRef.current?.close();
+          }}
+        >
+          <h2 id={logoutTitleId} className="text-xl leading-tight font-extrabold">
+            {confirmCopy.title}
+          </h2>
+          <p id={logoutDescriptionId} className="mt-2 text-muted-foreground">
+            {confirmCopy.description}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              className="min-h-11"
+              autoFocus
+              onClick={() => logoutDialogRef.current?.close()}
+            >
+              {confirmCopy.cancel}
+            </Button>
+            <form action={logoutAction}>
+              <input type="hidden" name="csrfToken" value={account.csrfToken} />
+              <Button type="submit" variant="destructive" size="md" className="min-h-11 gap-2">
+                <LogOut aria-hidden="true" className="size-4.5" strokeWidth={2} />
+                {confirmCopy.confirm}
+              </Button>
+            </form>
+          </div>
+        </dialog>
+      </>
     );
   }
 

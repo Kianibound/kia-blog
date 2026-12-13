@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, RotateCcw, X } from "lucide-react";
 import {
   approveCommentAction,
   deleteCommentAction,
@@ -17,6 +18,8 @@ import { formatPublicationDate } from "@/lib/publication-date";
 import { fa } from "@/lib/utils";
 
 type RowFailure = { id: string; message: string; stale: boolean };
+
+const ribbonClass = "bg-[var(--ribbon)] text-white hover:bg-[var(--ribbon)]/90";
 
 export function ProductionAdminCommentList({
   comments: initialComments,
@@ -101,63 +104,72 @@ export function ProductionAdminCommentList({
   }
 
   return (
-    <div className="space-y-6">
-      <p role="status" aria-live="polite" className="min-h-12">{notice}</p>
-      <ul className="overflow-hidden rounded-surface border border-border bg-card divide-y divide-border">
+    <div className="space-y-4">
+      <p
+        role="status"
+        aria-live="polite"
+        className={notice ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
+      >
+        {notice}
+      </p>
+      <ul className="space-y-3">
         {comments.map((comment) => (
-          <li key={comment.id}>
-            <div className="space-y-3 p-4 px-4.5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <p className="font-bold wrap-anywhere">{fa(comment.authorName)}</p>
-                <Badge variant={comment.status === "PENDING" ? "warn" : "ok"}>
-                  {comment.status === "PENDING" ? copy.admin.pending : copy.admin.approved}
-                </Badge>
-              </div>
-              <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
-                {formatPublicationDate(comment.createdAt)}
-              </time>
-              <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-              <div className="flex flex-wrap gap-2">
-                {comment.status === "PENDING" && (
-                  <Button
-                    size="md"
-                    disabled={busy || (failure?.id === comment.id && failure.stale)}
-                    onClick={() => void approve(comment)}
-                  >
-                    {approvingId === comment.id ? copy.admin.approving : copy.admin.approve}
-                  </Button>
-                )}
+          <li key={comment.id} className="db-row space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-bold wrap-anywhere">{fa(comment.authorName)}</p>
+              <Badge
+                variant={comment.status === "PENDING" ? "warn" : "ok"}
+                className={comment.status === "PENDING" ? "nb-sticky shadow-sm" : undefined}
+              >
+                {comment.status === "PENDING" ? copy.admin.pending : copy.admin.approved}
+              </Badge>
+            </div>
+            <time dateTime={comment.createdAt} className="block text-sm text-muted-foreground">
+              {formatPublicationDate(comment.createdAt)}
+            </time>
+            <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {comment.status === "PENDING" && (
                 <Button
                   size="md"
-                  variant="warning-outline"
-                  disabled={busy}
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setRemoving(comment);
-                    setRemoveState("idle");
-                    setRemoveFailure("");
-                  }}
+                  disabled={busy || (failure?.id === comment.id && failure.stale)}
+                  onClick={() => void approve(comment)}
                 >
-                  {copy.admin.remove}
+                  <Check aria-hidden="true" strokeWidth={2} />
+                  {approvingId === comment.id ? copy.admin.approving : copy.admin.approve}
                 </Button>
-              </div>
-              {failure?.id === comment.id && (
-                <div role="alert" className="space-y-4">
-                  <p className="text-sm text-destructive">{failure.message}</p>
-                  {failure.stale && (
-                    <Button size="md" variant="outline" onClick={() => router.refresh()}>
-                      {copy.admin.reload}
-                    </Button>
-                  )}
-                </div>
               )}
+              <Button
+                size="md"
+                variant="warning-outline"
+                disabled={busy}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setRemoving(comment);
+                  setRemoveState("idle");
+                  setRemoveFailure("");
+                }}
+              >
+                <X aria-hidden="true" strokeWidth={2} />
+                {copy.admin.remove}
+              </Button>
             </div>
+            {failure?.id === comment.id && (
+              <div role="alert" className="space-y-3">
+                <p className="text-sm text-destructive">{failure.message}</p>
+                {failure.stale && (
+                  <Button size="md" variant="outline" onClick={() => router.refresh()}>
+                    <RotateCcw aria-hidden="true" strokeWidth={2} />
+                    {copy.admin.reload}
+                  </Button>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ul>
       <Dialog
         open={Boolean(removing)}
-        role="alertdialog"
         title={copy.admin.removeTitle}
         description={copy.admin.removeDescription}
         dismissible={removeState !== "pending"}
@@ -169,15 +181,15 @@ export function ProductionAdminCommentList({
             <Button data-autofocus="" size="md" variant="outline" disabled={removeState === "pending"} onClick={() => setRemoving(null)}>
               {copy.admin.cancel}
             </Button>
-            <Button size="md" variant="destructive" disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
+            <Button size="md" variant="destructive" className={ribbonClass} disabled={removeState === "pending" || removeState === "uncertain"} onClick={() => void remove()}>
               {copy.admin.confirmRemove}
             </Button>
           </>
         }
       >
         {removeState === "pending" && <p role="status">{copy.admin.removing}</p>}
-        {removeState === "failed" && <p role="alert">{removeFailure}</p>}
-        {removeState === "uncertain" && <p role="alert">{copy.uncertain}</p>}
+        {removeState === "failed" && <p role="alert" className="text-sm text-destructive">{removeFailure}</p>}
+        {removeState === "uncertain" && <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>}
       </Dialog>
     </div>
   );

@@ -1,11 +1,13 @@
 "use client";
 
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { DashboardUnavailable } from "@/components/dashboard/dashboard-states";
+import { dashboardMessages as copy } from "@/i18n/messages/dashboard.fa";
 
 export default function DashboardRouteError() {
   return (
-    <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
+    <DashboardShell title={copy.title} description={copy.unavailable} currentPath="/dashboard">
       <DashboardUnavailable retryHref="/dashboard" />
-    </div>
+    </DashboardShell>
   );
 }

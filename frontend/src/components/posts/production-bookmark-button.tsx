@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Bookmark } from "lucide-react";
 import { setBookmarkAction } from "@/app/bookmark-actions";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import {
   bookmarkErrorMessage,
@@ -19,6 +20,8 @@ const dashboardNote = "بوکمارک‌ها توی داشبورد کاربر ع
 const savedToast = "به بوکمارک‌هات اضافه شد؛ توی داشبوردت می‌بینیش.";
 const removedToast = "از بوکمارک‌ها برداشته شد.";
 
+const ribbonClass = "bg-[var(--ribbon)] text-white hover:bg-[var(--ribbon)]/90";
+
 type State = "idle" | "pending" | "success" | "failed" | "uncertain";
 
 export function ProductionBookmarkButton({
@@ -26,15 +29,22 @@ export function ProductionBookmarkButton({
   initialSaved,
   csrfToken,
   onChange,
+  confirmRemove = false,
+  hideNote = false,
 }: {
   postId: string;
   initialSaved: boolean;
   csrfToken: string;
   onChange?: (saved: boolean) => void;
+  /** When saved, ask «حذف بوکمارک» in a modal before unsaving (dashboard cards). */
+  confirmRemove?: boolean;
+  /** Hide the dashboard note beside the button (meta row / saved cards). */
+  hideNote?: boolean;
 }) {
   const [saved, setSaved] = useState(initialSaved);
   const [state, setState] = useState<State>("idle");
   const [failure, setFailure] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const locked = useRef(false);
   const busy = state === "pending";
   const blocked = busy || state === "uncertain";
@@ -58,6 +68,7 @@ export function ProductionBookmarkButton({
       if (result.state === "success") {
         setSaved(next);
         setState("success");
+        setConfirmOpen(false);
         toast(next ? savedToast : removedToast);
         onChange?.(next);
       } else if (result.state === "failure") {
@@ -76,6 +87,16 @@ export function ProductionBookmarkButton({
     }
   }
 
+  function handleClick() {
+    if (confirmRemove && saved) {
+      setFailure("");
+      if (state === "failed") setState("idle");
+      setConfirmOpen(true);
+      return;
+    }
+    void toggle();
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-3" aria-busy={busy}>
       <div className="relative">
@@ -85,8 +106,9 @@ export function ProductionBookmarkButton({
           className={saved ? "nb-bookmark-saved motion-reduce:transition-none" : "text-muted-foreground hover:text-[var(--ribbon)] motion-reduce:transition-none"}
           aria-label={saved ? copy.unsave : copy.save}
           aria-pressed={saved}
+          aria-haspopup={confirmRemove && saved ? "dialog" : undefined}
           disabled={blocked}
-          onClick={() => void toggle()}
+          onClick={handleClick}
         >
           <span key={String(saved)} className="nb-ribbon inline-flex"><Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} /></span>
           {saved ? savedLabel : saveLabel}
@@ -102,7 +124,7 @@ export function ProductionBookmarkButton({
           aria-live="polite"
           aria-atomic="true"
           className={
-            state === "failed" || state === "uncertain"
+            (state === "failed" || state === "uncertain") && !confirmOpen
               ? "absolute end-0 top-full z-10 mt-2 w-56 rounded-surface border border-border bg-card p-3 text-sm shadow"
               : "sr-only"
           }
@@ -110,7 +132,46 @@ export function ProductionBookmarkButton({
           {state === "uncertain" ? copy.uncertain : failure || message}
         </p>
       </div>
-      <p className="text-sm text-muted-foreground">{dashboardNote}</p>
+      {!hideNote && <p className="text-sm text-muted-foreground">{dashboardNote}</p>}
+      <Dialog
+        open={confirmOpen}
+        title={copy.removeTitle}
+        description={copy.removeDescription}
+        dismissible={!busy}
+        onOpenChange={(open) => {
+          if (!open && !locked.current) setConfirmOpen(false);
+        }}
+        footer={
+          <>
+            <Button
+              data-autofocus=""
+              size="md"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirmOpen(false)}
+            >
+              {copy.cancel}
+            </Button>
+            <Button
+              size="md"
+              variant="destructive"
+              className={ribbonClass}
+              disabled={blocked}
+              onClick={() => void toggle()}
+            >
+              {copy.removeConfirm}
+            </Button>
+          </>
+        }
+      >
+        {busy && <p role="status">{copy.saving}</p>}
+        {state === "failed" && (
+          <p role="alert" className="text-sm text-destructive">{failure}</p>
+        )}
+        {state === "uncertain" && (
+          <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>
+        )}
+      </Dialog>
     </div>
   );
 }

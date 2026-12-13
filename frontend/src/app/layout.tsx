@@ -11,6 +11,11 @@ import { themeStorageKey } from "@/lib/theme";
 
 export const metadata: Metadata = {
   ...messages.metadata,
+  // Temporary favicon (owner-approved 2026-12-13); final logo replaces it.
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "48x48" }],
+    apple: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "48x48" }],
+  },
 };
 
 // Run before next-themes' bootstrap: ignore invalid stored values and choose the

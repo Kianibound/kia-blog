@@ -41,6 +41,12 @@ export const authorsMessages = {
   nameRequired: "نام را وارد کنید.",
   emailRequired: "ایمیل را وارد کنید.",
   emailFormat: "یک ایمیل معتبر وارد کنید.",
+  passwordChecklist: {
+    length: "دست‌کم ۸ نویسه",
+    letter: "یک حرف انگلیسی",
+    digit: "یک رقم انگلیسی",
+    symbol: "یک نماد مانند ! یا @",
+  },
   backToList: "بازگشت به فهرست نویسندگان",
   errors: {
     duplicate: "این ایمیل یا نام کاربری قبلاً استفاده شده است.",

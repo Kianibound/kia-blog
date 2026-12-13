@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { AccountEntry } from "@/components/public/account-entry";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { DashboardUnavailable } from "@/components/dashboard/dashboard-states";
@@ -36,7 +36,6 @@ import {
   ProductionAvatar,
   ProductionAvatarLoading,
 } from "@/components/dashboard/production-avatar";
-import { Card } from "@/components/ui/card";
 import {
   DashboardStats,
   UserProfileCard,
@@ -50,12 +49,14 @@ import {
 import { articleFormMessages } from "@/i18n/messages/article-form.fa";
 import { taxonomyMessages } from "@/i18n/messages/taxonomy.fa";
 import { lookupPublicAccount } from "@/lib/auth/current-user";
+import { loadSavedBookmarks } from "@/lib/dashboard/bookmarks";
 import { loadAdminComments } from "@/lib/dashboard/comments";
 import { loadInventory } from "@/lib/dashboard/inventory";
 import {
   canAccessDashboard,
   dashboardDestination,
   dashboardSectionMeta,
+  toDashboardIdentity,
 } from "@/lib/dashboard/access";
 import { inventoryPage, inventoryStatus } from "@/lib/own-posts-contract";
 
@@ -64,24 +65,16 @@ export const metadata = { title: copy.title };
 export const dynamic = "force-dynamic";
 
 const newArticleClassName =
-  "inline-flex min-h-10.5 items-center gap-2 rounded-control bg-brand px-6 text-sm font-bold text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-6 text-sm font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
- * Single-page dashboards (one page per role, no sidebar): every section a
- * role may open renders that role's whole dashboard. A section the role may
- * not open — or an unknown section — redirects to /dashboard instead of an
- * error page. The editor, author form, taxonomy and avatar screens have no
- * mockup equivalent, so they keep their own screens.
+ * Per-section dashboard screens inside the notebook shell: the home /
+ * workspace URL keeps each role's overview composition, and every
+ * sidebar destination renders only its own section. A section the role
+ * may not open — or an unknown section — redirects to /dashboard
+ * instead of an error page. The editor, author form and taxonomy
+ * screens keep their own screens under their parent tab.
  */
-const singlePageSections = new Set([
-  "workspace",
-  "posts",
-  "comments",
-  "authors",
-  "my-comments",
-  "bookmarks",
-]);
-
 export default async function DashboardPage({
   params,
   searchParams,
@@ -102,7 +95,11 @@ export default async function DashboardPage({
     );
   if (lookup.status === "unavailable")
     return (
-      <DashboardShell title={copy.title} description={copy.unavailable}>
+      <DashboardShell
+        title={copy.title}
+        description={copy.unavailable}
+        currentPath={dashboardDestination(section)}
+      >
         <DashboardUnavailable retryHref={dashboardDestination(section)} />
       </DashboardShell>
     );
@@ -124,109 +121,199 @@ export default async function DashboardPage({
     section[2] === "edit"
       ? section[1]
       : undefined;
-  const taxonomyKind =
-    section.length === 1 &&
-    (section[0] === "categories" || section[0] === "tags")
-      ? section[0]
-      : undefined;
+  const taxonomyKind: "categories" | "tags" | undefined =
+    section.length === 1 && section[0] === "categories"
+      ? "categories"
+      : section.length === 1 && section[0] === "tags"
+        ? "tags"
+        : undefined;
   const authorForm =
     section.length === 2 && section[0] === "authors" && section[1] === "new";
-  const isAvatar = section.length === 1 && section[0] === "avatar";
-  const isHome = section.length === 0;
-  const isSinglePage =
-    isHome || (section.length === 1 && singlePageSections.has(section[0]));
+  const sectionName = section.length === 1 ? section[0] : undefined;
+  const isHome = section.length === 0 || sectionName === "workspace";
 
-  // The page query belongs to one section at a time: the posts list reads it
-  // on the posts/home/workspace URLs, the comments lists only on their own
-  // URLs, so paginating one section never pushes another out of range.
-  const postsPage =
-    isHome || section[0] === "posts" || section[0] === "workspace" ? page : 1;
-  const commentsPage = section[0] === "comments" ? page : 1;
-  const myCommentsPage = section[0] === "my-comments" ? page : 1;
+  // The page query belongs to one section at a time: the posts list reads
+  // it on the posts/home/workspace URLs, the comments lists only on
+  // their own URLs, so paginating one section never pushes another out
+  // of range.
+  const postsPage = isHome || sectionName === "posts" ? page : 1;
+  const commentsPage = sectionName === "comments" ? page : 1;
+  const myCommentsPage = sectionName === "my-comments" ? page : 1;
 
   const signOut = <AccountEntry account={account} showIdentity={false} />;
+  const identity = toDashboardIdentity(account.user);
+  const currentPath = dashboardDestination(section);
+  const shell = ({
+    title,
+    description,
+    actions,
+    children,
+  }: {
+    title: string;
+    description?: string;
+    actions?: ReactNode;
+    children: ReactNode;
+  }) => (
+    <DashboardShell
+      title={title}
+      description={description}
+      actions={actions}
+      identity={identity}
+      currentPath={currentPath}
+      utilityActions={signOut}
+    >
+      {children}
+    </DashboardShell>
+  );
   const newArticleAction = (
     <Link href="/dashboard/posts/new" className={newArticleClassName}>
-      <Plus aria-hidden="true" className="size-4" strokeWidth={2} />
+      <Plus aria-hidden="true" className="size-4.5" strokeWidth={2} />
       {articleFormMessages.productionCreate}
     </Link>
   );
+  const postsList = (admin: boolean) => (
+    <Suspense
+      key={`${postsPage}-${status ?? "all"}`}
+      fallback={<ProductionPostsLoading admin={admin} />}
+    >
+      <ProductionPosts
+        account={account}
+        page={postsPage}
+        status={status}
+        invalidStatus={invalidStatus}
+      />
+    </Suspense>
+  );
 
   if (newArticle || editId) {
-    return (
-      <DashboardShell
-        title={meta.title}
-        description={meta.description}
-        utilityActions={signOut}
-      >
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
         <Suspense key={editId ?? "new"} fallback={<ArticleFormLoading />}>
           <ProductionArticleEditor account={account} articleId={editId} />
         </Suspense>
-      </DashboardShell>
-    );
+      ),
+    });
   }
 
   if (authorForm) {
-    return (
-      <DashboardShell
-        title={meta.title}
-        description={meta.description}
-        utilityActions={signOut}
-      >
-        <ProductionAuthorForm csrfToken={account.csrfToken} />
-      </DashboardShell>
-    );
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: <ProductionAuthorForm csrfToken={account.csrfToken} />,
+    });
   }
 
   if (taxonomyKind) {
-    return (
-      <DashboardShell
-        title={meta.title}
-        description={meta.description}
-        utilityActions={signOut}
-      >
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
         <Suspense key={taxonomyKind} fallback={<ProductionTaxonomyLoading />}>
           <ProductionTaxonomy kind={taxonomyKind} account={account} />
         </Suspense>
-      </DashboardShell>
-    );
+      ),
+    });
   }
 
-  if (isAvatar) {
-    return (
-      <DashboardShell
-        title={meta.title}
-        description={meta.description}
-        utilityActions={signOut}
-      >
+  if (sectionName === "avatar") {
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
         <Suspense fallback={<ProductionAvatarLoading />}>
           <ProductionAvatar account={account} />
         </Suspense>
-      </DashboardShell>
-    );
+      ),
+    });
   }
 
-  // Single-page stats (AUTHOR/ADMIN only; the USER dashboard has no stats
+  if (sectionName === "posts") {
+    return shell({
+      title: role === "ADMIN" ? copy.nav.adminPosts : copy.nav.authorPosts,
+      description:
+        role === "ADMIN"
+          ? adminPostsMessages.description
+          : authorPostsMessages.description,
+      actions: newArticleAction,
+      children: postsList(role === "ADMIN"),
+    });
+  }
+
+  if (sectionName === "comments") {
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
+        <Suspense key={commentsPage} fallback={<ProductionAdminCommentsLoading />}>
+          <ProductionAdminComments account={account} page={commentsPage} />
+        </Suspense>
+      ),
+    });
+  }
+
+  if (sectionName === "authors") {
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
+        <Suspense fallback={<ProductionAuthorsLoading />}>
+          <ProductionAuthors account={account} />
+        </Suspense>
+      ),
+    });
+  }
+
+  if (sectionName === "bookmarks") {
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
+        <Suspense fallback={<ProductionSavedArticlesLoading />}>
+          <ProductionSavedArticlesPage account={account} />
+        </Suspense>
+      ),
+    });
+  }
+
+  if (sectionName === "my-comments") {
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
+        <Suspense key={myCommentsPage} fallback={<ProductionMyCommentsLoading />}>
+          <ProductionMyComments account={account} page={myCommentsPage} />
+        </Suspense>
+      ),
+    });
+  }
+
+  // Overview stats (AUTHOR/ADMIN only; the USER dashboard has no stats
   // in the mockup). Counts are inventory meta.total values; unfiltered
-  // totals also include DEPRECATED posts. A pending-comments count is not
-  // available (GET /admin/comments has no status filter), so the admin
-  // third card is the total comment count.
+  // totals also include DEPRECATED posts. A pending-comments count is
+  // not available (GET /admin/comments has no status filter), so the
+  // admin third card is the total comment count and admin keeps three
+  // stats rather than faking a fourth.
   let stats: DashboardStat[] | null = null;
-  if (isSinglePage && role === "AUTHOR") {
-    const [all, published, draft] = await Promise.all([
+  if (isHome && role === "AUTHOR") {
+    const [all, published, draft, bookmarks] = await Promise.all([
       loadInventory({ role: "AUTHOR", page: 1, authorId: account.user.id }),
       loadInventory({ role: "AUTHOR", page: 1, status: "PUBLISHED", authorId: account.user.id }),
       loadInventory({ role: "AUTHOR", page: 1, status: "DRAFT", authorId: account.user.id }),
+      loadSavedBookmarks(),
     ]);
     const list: DashboardStat[] = [];
+    if (all.status === "success")
+      list.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
     if (published.status === "success")
       list.push({ label: copy.stats.authorPublished, value: published.posts.meta.total });
     if (draft.status === "success")
       list.push({ label: copy.stats.authorDraft, value: draft.posts.meta.total });
-    if (all.status === "success")
-      list.push({ label: copy.stats.authorAll, value: all.posts.meta.total });
+    if (bookmarks.status === "success")
+      list.push({ label: copy.stats.authorBookmarks, value: bookmarks.bookmarks.length });
     stats = list.length > 0 ? list : null;
-  } else if (isSinglePage && role === "ADMIN") {
+  } else if (isHome && role === "ADMIN") {
     const [all, published, comments] = await Promise.all([
       loadInventory({ role: "ADMIN", page: 1, authorId: account.user.id }),
       loadInventory({ role: "ADMIN", page: 1, status: "PUBLISHED", authorId: account.user.id }),
@@ -241,108 +328,89 @@ export default async function DashboardPage({
       list.push({ label: copy.stats.adminComments, value: comments.page.meta.total });
     stats = list.length > 0 ? list : null;
   }
+  const statsBlock = stats ? (
+    <DashboardStats stats={stats} />
+  ) : (
+    <div className="db-card min-h-64 space-y-4">
+      <p>{copy.stats.unavailable}</p>
+    </div>
+  );
 
   if (role === "ADMIN") {
-    return (
-      <DashboardShell
-        title={copy.adminHomeTitle}
-        description={copy.adminHomeDescription}
-        actions={newArticleAction}
-        utilityActions={signOut}
-      >
-        {stats ? (
-          <DashboardStats stats={stats} />
-        ) : (
-          <Card className="min-h-64 space-y-4 p-6 sm:p-8">
-            <p>{copy.stats.unavailable}</p>
-          </Card>
-        )}
-        <section aria-labelledby="dashboard-taxonomy-title" className="space-y-4">
-          <h2 id="dashboard-taxonomy-title" className="text-lg leading-tight font-extrabold">
-            {taxonomyMessages.title}
-          </h2>
-          <p className="text-sm text-muted-foreground">{taxonomyMessages.description}</p>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/dashboard/categories" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              {articleFormMessages.manageCategories}
-            </Link>
-            <Link href="/dashboard/tags" className="inline-flex min-h-11 items-center rounded-control border border-border bg-card px-5 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              {articleFormMessages.manageTags}
-            </Link>
-          </div>
-        </section>
-        <section aria-labelledby="dashboard-posts-title" className="space-y-6">
-          <h2
-            id="dashboard-posts-title"
-            className="text-lg leading-tight font-extrabold"
-          >
-            {adminPostsMessages.title}
-          </h2>
-          <Suspense
-            key={`${postsPage}-${status ?? "all"}`}
-            fallback={<ProductionPostsLoading admin />}
-          >
-            <ProductionPosts
-              account={account}
-              page={postsPage}
-              status={status}
-              invalidStatus={invalidStatus}
-            />
+    return shell({
+      title: copy.nav.overview,
+      description: copy.adminHomeDescription,
+      actions: newArticleAction,
+      children: (
+        <>
+          {statsBlock}
+          <section aria-labelledby="dashboard-taxonomy-title" className="space-y-4">
+            <h2 id="dashboard-taxonomy-title" className="text-lg leading-tight font-extrabold">
+              {taxonomyMessages.title}
+            </h2>
+            <p className="text-sm text-muted-foreground">{taxonomyMessages.description}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Link href="/dashboard/categories" className="db-row font-bold">
+                <span className="flex min-h-6 items-center justify-between gap-3">
+                  {articleFormMessages.manageCategories}
+                  <ArrowLeft aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2} />
+                </span>
+              </Link>
+              <Link href="/dashboard/tags" className="db-row font-bold">
+                <span className="flex min-h-6 items-center justify-between gap-3">
+                  {articleFormMessages.manageTags}
+                  <ArrowLeft aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={2} />
+                </span>
+              </Link>
+            </div>
+          </section>
+          <section aria-labelledby="dashboard-posts-title" className="space-y-6">
+            <h2
+              id="dashboard-posts-title"
+              className="text-lg leading-tight font-extrabold"
+            >
+              {adminPostsMessages.title}
+            </h2>
+            {postsList(true)}
+          </section>
+          <Suspense key={commentsPage} fallback={<ProductionAdminCommentsLoading />}>
+            <ProductionAdminComments account={account} page={commentsPage} />
           </Suspense>
-        </section>
-        <Suspense key={commentsPage} fallback={<ProductionAdminCommentsLoading />}>
-          <ProductionAdminComments account={account} page={commentsPage} />
-        </Suspense>
-        <Suspense fallback={<ProductionAuthorsLoading />}>
-          <ProductionAuthors account={account} />
-        </Suspense>
-      </DashboardShell>
-    );
+          <Suspense fallback={<ProductionAuthorsLoading />}>
+            <ProductionAuthors account={account} />
+          </Suspense>
+        </>
+      ),
+    });
   }
 
   if (role === "AUTHOR") {
-    return (
-      <DashboardShell
-        title={authorPostsMessages.title}
-        description={authorPostsMessages.description}
-        actions={newArticleAction}
-        utilityActions={signOut}
-      >
-        {stats ? (
-          <DashboardStats stats={stats} />
-        ) : (
-          <Card className="min-h-64 space-y-4 p-6 sm:p-8">
-            <p>{copy.stats.unavailable}</p>
-          </Card>
-        )}
-        <Suspense
-          key={`${postsPage}-${status ?? "all"}`}
-          fallback={<ProductionPostsLoading />}
-        >
-          <ProductionPosts
-            account={account}
-            page={postsPage}
-            status={status}
-            invalidStatus={invalidStatus}
-          />
-        </Suspense>
-      </DashboardShell>
-    );
+    return shell({
+      title: copy.nav.overview,
+      description: copy.workspaces.AUTHOR.description,
+      actions: newArticleAction,
+      children: (
+        <>
+          {statsBlock}
+          {postsList(false)}
+        </>
+      ),
+    });
   }
 
-  return (
-    <DashboardShell
-      title={copy.userHomeTitle}
-      description={copy.userHomeDescription}
-      utilityActions={signOut}
-    >
-      <UserProfileCard user={account.user} />
-      <Suspense key={myCommentsPage} fallback={<ProductionMyCommentsLoading />}>
-        <ProductionMyComments account={account} page={myCommentsPage} />
-      </Suspense>
-      <Suspense fallback={<ProductionSavedArticlesLoading />}>
-        <ProductionSavedArticlesPage account={account} />
-      </Suspense>
-    </DashboardShell>
-  );
+  return shell({
+    title: copy.userHomeTitle,
+    description: copy.userHomeDescription,
+    children: (
+      <>
+        <UserProfileCard user={account.user} />
+        <Suspense key={myCommentsPage} fallback={<ProductionMyCommentsLoading />}>
+          <ProductionMyComments account={account} page={myCommentsPage} />
+        </Suspense>
+        <Suspense fallback={<ProductionSavedArticlesLoading />}>
+          <ProductionSavedArticlesPage account={account} />
+        </Suspense>
+      </>
+    ),
+  });
 }

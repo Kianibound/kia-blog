@@ -11,11 +11,11 @@ import {
 
 function Unavailable() {
   return (
-    <Card role="alert" className="min-h-64 space-y-4 p-6">
+    <Card role="alert" className="min-h-64 space-y-4 p-6 sm:p-8">
       <p>{copy.readError}</p>
       <Link
         href="/dashboard/posts"
-        className="inline-flex min-h-12 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 items-center rounded-control px-4 underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
         {copy.back}
       </Link>

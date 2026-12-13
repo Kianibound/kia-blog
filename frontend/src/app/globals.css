@@ -418,3 +418,428 @@
   .nb-hero-categories li .nb-hero-category:hover { transform: rotate(-0.8deg); }
   .nb-hero-categories li:nth-child(even) .nb-hero-category:hover { transform: rotate(0.7deg); }
 }
+
+/* --- Dashboard notebook identity --- */
+/* Applied together with .notebook-scope on the shell wrapper, so every
+   --nb-* token above (both themes) is available here and inside any
+   native <dialog> rendered within the dashboard DOM. These rules are
+   unlayered on purpose: the db-* utilities own their padding/radius,
+   so do not fight them with padding/radius utilities on the same node. */
+.dashboard-scope {
+  position: relative;
+  min-height: 100svh;
+  padding: 24px 16px 32px;
+  background-color: var(--nb-page);
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--border) 60%, transparent) 1px,
+    transparent 1.6px
+  );
+  background-size: 24px 24px;
+}
+
+/* One sheet: index-tab sidebar (start) + ruled main. No overflow clipping
+   on the frame, so sticky-note tape and tooltips are never cut off;
+   each column carries its own outer corners instead. */
+.db-frame {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  width: min(1240px, 100%);
+  min-height: calc(100svh - 56px);
+  margin-inline: auto;
+  background: var(--nb-sheet);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 14%);
+}
+.db-sidebar {
+  padding: 24px 16px;
+  background: color-mix(in srgb, var(--nb-sheet) 86%, var(--secondary));
+  border-inline-end: 1px dashed var(--border);
+  border-start-start-radius: 18px;
+  border-end-start-radius: 18px;
+}
+.db-sidebar-inner {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: calc(100svh - 104px);
+}
+.db-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+}
+.db-main {
+  min-width: 0;
+  padding: 32px;
+  background-color: var(--nb-sheet);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 35px,
+    var(--nb-line) 35px 36px
+  );
+  border-start-end-radius: 18px;
+  border-end-end-radius: 18px;
+}
+
+/* Hand-drawn brand underline for the page heading; the bottom padding
+   keeps the line clear of Persian descenders (same fix as .nb-underline). */
+.db-title {
+  padding-bottom: 0.24em;
+  background-image: linear-gradient(var(--brand), var(--brand));
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 100% 3px;
+}
+
+/* Index tabs: small radius on the outer (start) edge, larger radius
+   toward the sheet (end edge) — 12px 4px 4px 12px in RTL visual order. */
+.db-nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.db-tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-start-start-radius: 4px;
+  border-end-start-radius: 4px;
+  border-start-end-radius: 12px;
+  border-end-end-radius: 12px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  line-height: 1.5;
+  transition: background-color 200ms, color 200ms, border-color 200ms,
+    box-shadow 200ms;
+}
+.db-tab svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.db-tab:hover {
+  background: color-mix(in srgb, var(--nb-sheet) 65%, transparent);
+  color: var(--nb-ink);
+}
+.db-tab-active {
+  background: var(--nb-sheet);
+  border-color: var(--border);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  color: var(--nb-ink);
+  font-weight: 700;
+}
+@media (min-width: 821px) {
+  /* The active tab reaches across the dashed divider into the sheet. */
+  .db-tab-active {
+    position: relative;
+    margin-inline-end: -17px;
+    padding-inline-end: 29px;
+    border-inline-end-color: var(--nb-sheet);
+  }
+}
+.db-tab:focus-visible,
+.db-row:focus-visible,
+.db-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Shared dashboard surfaces (radius 12, spacing on the 4px scale). */
+.db-card {
+  padding: 24px;
+  background: var(--nb-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
+}
+.db-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.db-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.db-row {
+  display: block;
+  padding: 16px;
+  background: var(--nb-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .db-row:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+  }
+}
+.db-row:active {
+  transform: translateY(-1px) scale(0.995);
+  transition-duration: 90ms;
+}
+
+/* Sticky-note stats: tape strip, slight tilt, straighten on hover.
+   Tone/tilt cycle by position; .db-stat-1..4 pin a tone explicitly. */
+.db-stat {
+  --db-tilt: 0deg;
+  position: relative;
+  padding: 24px 16px 16px;
+  border: 1px solid color-mix(in srgb, var(--nb-sticky-ink) 18%, transparent);
+  border-radius: 12px;
+  background: var(--nb-sticky);
+  color: var(--nb-sticky-ink);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+  transform: rotate(var(--db-tilt));
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.db-stat::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  inset-inline-start: 50%;
+  width: 64px;
+  height: 18px;
+  transform: translateX(50%) rotate(-2deg);
+  background: var(--nb-tape);
+  border-radius: 2px;
+  pointer-events: none;
+}
+[dir="ltr"] .db-stat::before {
+  transform: translateX(-50%) rotate(-2deg);
+}
+.db-stat:nth-child(4n + 1) { --db-tilt: -0.8deg; background: var(--nb-sticky); }
+.db-stat:nth-child(4n + 2) { --db-tilt: 0.7deg; background: var(--nb-sticky-2); }
+.db-stat:nth-child(4n + 3) { --db-tilt: -0.5deg; background: var(--nb-sticky-3); }
+.db-stat:nth-child(4n) { --db-tilt: 0.6deg; background: var(--nb-sticky-4); }
+.db-stat.db-stat-1 { --db-tilt: -0.8deg; background: var(--nb-sticky); }
+.db-stat.db-stat-2 { --db-tilt: 0.7deg; background: var(--nb-sticky-2); }
+.db-stat.db-stat-3 { --db-tilt: -0.5deg; background: var(--nb-sticky-3); }
+.db-stat.db-stat-4 { --db-tilt: 0.6deg; background: var(--nb-sticky-4); }
+@media (hover: hover) and (pointer: fine) {
+  .db-stat:hover {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+  }
+}
+.db-profile {
+  padding: 24px;
+}
+
+/* Status chips. */
+.db-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.db-chip svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.db-chip-ok { background: var(--accent); color: var(--accent-foreground); }
+.db-chip-warn { background: var(--warning); color: var(--warning-foreground); }
+.db-chip-info { background: var(--nb-sticky-4); color: var(--nb-sticky-ink); }
+.db-chip-danger {
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+.db-chip-muted { background: var(--secondary); color: var(--muted-foreground); }
+
+/* Tooltip: dark pill above the element, on hover and keyboard focus.
+   Usage: <button class="db-tip" data-tip="…" aria-label="…"> */
+.db-tip {
+  position: relative;
+}
+.db-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  inset-inline-start: 50%;
+  z-index: 40;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(50%) translateY(4px);
+  transition: opacity 150ms, transform 150ms, visibility 150ms;
+}
+[dir="ltr"] .db-tip::after {
+  transform: translateX(-50%) translateY(4px);
+}
+.db-tip:hover::after,
+.db-tip:focus-visible::after,
+.db-tip:focus-within::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(50%) translateY(0);
+}
+[dir="ltr"] .db-tip:hover::after,
+[dir="ltr"] .db-tip:focus-visible::after,
+[dir="ltr"] .db-tip:focus-within::after {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Native dialogs inside the dashboard inherit the notebook tokens from
+   their DOM position; give them the sheet surface and a dashed top line. */
+.dashboard-scope dialog {
+  width: min(28rem, calc(100vw - 32px));
+  max-height: calc(100svh - 48px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  background: var(--nb-sheet);
+  color: var(--nb-ink);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--depth-overlay);
+}
+.dashboard-scope dialog::before {
+  content: "";
+  display: block;
+  margin-bottom: 16px;
+  border-top: 1px dashed var(--border);
+}
+.dashboard-scope dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+@media (min-width: 640px) {
+  .dashboard-scope dialog {
+    padding: 32px;
+  }
+}
+
+/* Tables: dashed row rules on the notebook sheet. */
+.db-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.db-table th,
+.db-table td {
+  padding: 12px 16px;
+  text-align: start;
+  vertical-align: middle;
+  border-bottom: 1px dashed var(--border);
+}
+.db-table th {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.db-table tbody tr {
+  transition: background-color 150ms;
+}
+.db-table tbody tr:hover {
+  background: color-mix(in srgb, var(--secondary) 55%, transparent);
+}
+
+/* Mobile: the sidebar becomes a wrapping row of tab chips on top. */
+@media (max-width: 820px) {
+  .dashboard-scope {
+    padding: 16px 12px 24px;
+  }
+  .db-frame {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(100svh - 40px);
+  }
+  .db-sidebar {
+    padding: 16px;
+    border-inline-end: none;
+    border-bottom: 1px dashed var(--border);
+    border-start-start-radius: 18px;
+    border-start-end-radius: 18px;
+    border-end-start-radius: 0;
+  }
+  .db-sidebar-inner {
+    position: static;
+    gap: 16px;
+    min-height: 0;
+  }
+  .db-sidebar-footer {
+    margin-top: 0;
+  }
+  .db-nav ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .db-tab {
+    border-color: var(--border);
+    background: color-mix(in srgb, var(--nb-sheet) 65%, transparent);
+    border-radius: 12px;
+  }
+  .db-tab-active {
+    background: var(--nb-sheet);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+  }
+  .db-main {
+    padding: 24px 20px 32px;
+    border-start-end-radius: 0;
+    border-end-start-radius: 18px;
+  }
+}
+
+/* Below the lg breakpoint stats sit on two columns; with three stats
+   the last one spans the row instead of leaving an empty cell. */
+@media (max-width: 1023px) {
+  .db-stats > :nth-child(3):last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-stat,
+  .db-row,
+  .db-tab,
+  .db-tip::after,
+  .db-table tbody tr {
+    transition: none;
+  }
+  .db-stat:hover {
+    transform: rotate(var(--db-tilt));
+  }
+  .db-row:hover,
+  .db-row:active {
+    transform: none;
+  }
+}

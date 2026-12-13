@@ -7,25 +7,42 @@ export const dashboardMessages = {
   identityUnavailable: "اطلاعات حساب",
   navigationUnavailable: "پیوندهای پیشخوان در دسترس نیستند.",
   returnToBlog: "بازگشت به وبلاگ",
+  returnToSite: "بازگشت به سایت",
   browse: "خواندن مقاله‌ها",
   addArticle: "افزودن مقاله",
   skipToContent: "رفتن به محتوای پیشخوان",
-  roles: { USER: "کاربر عادی (USER)", AUTHOR: "نویسنده", ADMIN: "مدیر" },
+  roles: { USER: "کاربر عادی", AUTHOR: "نویسنده", ADMIN: "مدیر" },
+  nav: {
+    overview: "نمای کلی",
+    adminPosts: "مقاله‌ها",
+    authorPosts: "مقاله‌های من",
+    newArticle: "مقاله‌ی جدید",
+    comments: "نظرها",
+    authors: "نویسنده‌ها",
+    taxonomy: "دسته‌بندی‌ها و برچسب‌ها",
+    bookmarks: "بوکمارک‌های من",
+    myComments: "نظرهای من",
+    profile: "پروفایل",
+  },
+  logoutConfirm: {
+    title: "از حساب خود خارج می‌شوید؟",
+    description: "برای ادامه‌ی کار در پیشخوان، باید دوباره وارد حساب شوید.",
+    cancel: "انصراف",
+    confirm: "خروج از حساب",
+  },
   userHomeTitle: "داشبورد من",
-  userHomeDescription:
-    "کاربر عادی مقاله نمی‌نویسه؛ اینجا فقط پروفایل خودش، کامنت‌هاش و بوکمارک‌هاش رو می‌بینه.",
+  userHomeDescription: "پروفایل، نظرها و بوکمارک‌های شما در یک نگاه.",
   adminHomeTitle: "داشبورد ادمین",
   adminHomeDescription: "همه‌ی مقاله‌ها و کاربرهای بلاگ.",
   profileCard: {
     editProfile: "ویرایش پروفایل و عکس",
-    editToast:
-      "در نسخه‌ی واقعی، ویرایش نام و عکس پروفایل اینجا باز می‌شه.",
   },
   statsLabel: "آمار پیشخوان",
   stats: {
     authorPublished: "مقاله‌ی منتشرشده",
     authorDraft: "پیش‌نویس",
     authorAll: "همه‌ی مقاله‌ها",
+    authorBookmarks: "بوکمارک‌های من",
     adminAll: "همه‌ی مقاله‌ها",
     adminPublished: "منتشرشده",
     adminComments: "همه‌ی کامنت‌ها",
@@ -41,15 +58,15 @@ export const dashboardMessages = {
   },
   sections: {
     workspace: {
-      title: "فضای کاری",
+      title: "نمای کلی",
       description: "فضای کاری نقش شما در کیا بلاگ.",
     },
     myComments: {
-      title: "کامنت‌های من",
-      description: "دیدگاه‌های ثبت‌شدهٔ شما.",
+      title: "نظرهای من",
+      description: "نظرهای ثبت‌شده‌ی شما.",
     },
     bookmarks: {
-      title: "مقالات ذخیره‌شده",
+      title: "بوکمارک‌های من",
       description: "مقاله‌هایی که برای خواندن دوباره ذخیره کرده‌اید.",
     },
     posts: {
@@ -57,24 +74,24 @@ export const dashboardMessages = {
       description: "مدیریت مقاله‌های قابل دسترس برای نقش شما.",
     },
     comments: {
-      title: "کامنت‌ها",
-      description: "بررسی و مدیریت دیدگاه‌ها.",
+      title: "نظرها",
+      description: "بررسی و مدیریت نظرها.",
     },
     categories: {
-      title: "دسته‌بندی‌ها و تگ‌ها",
-      description: "مدیریت موضوع‌های سایت.",
+      title: "دسته‌بندی‌ها و برچسب‌ها",
+      description: "مدیریت دسته‌بندی‌ها و برچسب‌های سایت.",
     },
     tags: {
-      title: "تگ‌ها",
-      description: "مدیریت تگ‌های سایت.",
+      title: "برچسب‌ها",
+      description: "مدیریت برچسب‌های سایت.",
     },
     authors: {
-      title: "نویسندگان",
-      description: "مدیریت حساب نویسندگان.",
+      title: "نویسنده‌ها",
+      description: "مدیریت حساب نویسنده‌ها.",
     },
     avatar: {
-      title: "عکس پروفایل",
-      description: "مدیریت تصویر حساب نویسنده.",
+      title: "پروفایل",
+      description: "نام و عکس پروفایل شما.",
     },
   },
   workspaces: {

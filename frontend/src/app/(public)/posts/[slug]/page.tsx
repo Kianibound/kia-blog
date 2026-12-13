@@ -186,19 +186,29 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
               {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category" className="nb-category nb-sticky -rotate-1 shadow-sm">{fa(category.name)}</Badge></li>)}
             </ul>
           )}
-          <div className="flex items-start justify-between gap-4">
-            <h1 id="article-title" className="text-3xl leading-[1.7] font-black wrap-anywhere">{fa(post.title)}</h1>
-            {bookmark}
-          </div>
+          <h1 id="article-title" className="text-3xl leading-[1.7] font-black wrap-anywhere">{fa(post.title)}</h1>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border pb-5.5 text-sm text-muted-foreground">
             <p className="font-bold text-secondary-foreground wrap-anywhere">{fa(post.authorName)}</p>
             {post.publishedAt !== null && <><span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" /><time dateTime={post.publishedAt}>{formatPublicationDate(post.publishedAt)}</time></>}
             <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" />
             <p>{fa(String(readingMinutes))} دقیقه مطالعه</p>
+            {/* Bookmark lives at the top, beside the meta row (owner request);
+                exact behaviour/states/messages are the button's own. */}
+            <div className="ms-auto flex flex-wrap items-center gap-2">
+              {bookmark}
+              {saved !== null && account.status === "authenticated" && (
+                <ProductionBookmarkButton
+                  postId={post.id}
+                  initialSaved={saved}
+                  csrfToken={account.account.csrfToken}
+                  hideNote
+                />
+              )}
+            </div>
             {canEdit && (
               <Link
                 href={`/dashboard/posts/${encodeURIComponent(post.id)}/edit`}
-                className="ms-auto inline-flex min-h-11 items-center rounded-[12px] border border-border bg-[var(--nb-card)] px-4 text-sm font-semibold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                className="inline-flex min-h-11 items-center rounded-[12px] border border-border bg-[var(--nb-card)] px-4 text-sm font-semibold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
                 ویرایش مقاله
               </Link>
@@ -221,13 +231,6 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
             </div>
           )}
         </section>
-        {saved !== null && account.status === "authenticated" && (
-          <ProductionBookmarkButton
-            postId={post.id}
-            initialSaved={saved}
-            csrfToken={account.account.csrfToken}
-          />
-        )}
         <AuthorBox authorName={post.authorName} authorUsername={post.authorUsername} />
       </div>
     </article>
