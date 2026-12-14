@@ -1,3 +1,5 @@
+import type { AuthenticatedUser } from "./auth/nest-auth";
+
 /**
  * Non-sensitive navbar hint cookie. It carries ONLY what the header shell
  * needs to paint instantly (signed-in or not, can-write, avatar URL,
@@ -6,6 +8,17 @@
  * session and reconciles the shell, clearing the hint on guest/logout.
  */
 export const VIEWER_HINT_COOKIE = "kia_viewer_hint";
+
+/** Hint for a verified user; carries no email, role name or token. */
+export function hintForUser(user: AuthenticatedUser): ViewerHint {
+  const label = user.name ?? user.email.split("@")[0] ?? user.username;
+  return {
+    auth: true,
+    canWrite: user.role === "AUTHOR" || user.role === "ADMIN",
+    avatarUrl: user.avatarUrl,
+    initial: Array.from(label)[0] ?? "",
+  };
+}
 
 export type ViewerHint = {
   auth: boolean;

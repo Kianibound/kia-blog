@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOut, PenLine, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,15 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
         ? messages.public.roleAuthor
         : messages.public.roleUser;
   const [open, setOpen] = useState(false);
+  const pathname = usePathname() ?? "/";
+  const returnToRef = useRef<HTMLInputElement>(null);
+  // Logout stays on this page: the server validates returnTo and only
+  // auth-only pages (dashboard) land home instead.
+  const captureReturnTo = () => {
+    if (returnToRef.current)
+      returnToRef.current.value =
+        window.location.pathname + window.location.search;
+  };
   const menuRef = useRef<HTMLDivElement>(null);
   const logoutDialogRef = useRef<HTMLDialogElement>(null);
   const logoutTitleId = useId();
@@ -93,7 +103,8 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
             </Button>
             <form action={logoutAction} onSubmit={() => { clearViewerHint(); invalidateViewerContext(); }}>
               <input type="hidden" name="csrfToken" value={account.csrfToken} />
-              <Button type="submit" variant="destructive" size="md" className="min-h-11 gap-2">
+              <input ref={returnToRef} type="hidden" name="returnTo" defaultValue={pathname} />
+              <Button type="submit" variant="destructive" size="md" className="min-h-11 gap-2" onClick={captureReturnTo}>
                 <LogOut aria-hidden="true" className="size-4.5" strokeWidth={2} />
                 {confirmCopy.confirm}
               </Button>
@@ -156,7 +167,8 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
             )}
             <form action={logoutAction} onSubmit={() => { clearViewerHint(); invalidateViewerContext(); }}>
               <input type="hidden" name="csrfToken" value={account.csrfToken} />
-              <button type="submit" role="menuitem" className={menuItemClass}>
+              <input ref={returnToRef} type="hidden" name="returnTo" defaultValue={pathname} />
+              <button type="submit" role="menuitem" className={menuItemClass} onClick={captureReturnTo}>
                 <LogOut aria-hidden="true" className="size-[18px]" strokeWidth={2} />
                 {messages.public.logout}
               </button>

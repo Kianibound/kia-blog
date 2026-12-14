@@ -17,6 +17,11 @@ import {
   type ModalAuthFormState,
 } from "@/lib/auth/form-state";
 import { getAuthFormToken } from "@/lib/auth/form-token";
+import { postLogoutPath } from "@/lib/auth/redirects";
+import {
+  writeViewerHintCookie,
+  writeViewerHintForUser,
+} from "@/lib/viewer-hint-server";
 
 function readField(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -53,6 +58,9 @@ export async function loginAction(
   }
 
   if (result.status !== "success") return result;
+  // Paint the signed-in shell on the very next entry, even if the
+  // viewer-context fetch then hits a cold backend.
+  await writeViewerHintForUser(result.user);
   const target = result.redirectTo.startsWith("/") ? result.redirectTo : "/";
   redirect(
     `${target}${target.includes("?") ? "&" : "?"}loggedIn=1&role=${result.user.role}`,
@@ -110,7 +118,11 @@ export async function logoutAction(formData: FormData): Promise<void> {
   } catch {
     failed = true;
   }
-  redirect(failed ? "/login?logout=error" : "/login?loggedOut=1");
+  if (!failed) await writeViewerHintCookie(null);
+  // Stay on the page the reader signed out from (home, article, …);
+  // only auth-only pages (dashboard) land home instead of the login
+  // page. A failed logout also stays put and surfaces a toast there.
+  redirect(postLogoutPath(formData.get("returnTo"), failed));
 }
 
 /** CSRF token for the in-place bookmark auth modal (fetched on open,
@@ -145,6 +157,7 @@ export async function modalLoginAction(
       },
     );
     if (result.status !== "success") return result;
+    await writeViewerHintForUser(result.user);
     return { status: "success", message: "خوش برگشتی!" };
   } catch {
     return {
@@ -197,6 +210,7 @@ export async function modalRegisterAction(
       },
     );
     if (result.status !== "success") return result;
+    await writeViewerHintForUser(result.user);
     return { status: "success", message: "حسابت ساخته شد؛ خوش اومدی!" };
   } catch {
     return {

@@ -10,6 +10,10 @@ import {
 } from "@/lib/oauth/server";
 import { safeRedirectPath } from "@/lib/session/csrf";
 import { createBrowserSession, clearBrowserSession } from "@/lib/session/server";
+import {
+  writeViewerHintCookie,
+  writeViewerHintForUser,
+} from "@/lib/viewer-hint-server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +35,11 @@ export async function GET(request: Request) {
   if (result.status !== "success") {
     // Never leave a pre-existing session behind a failed OAuth attempt.
     await clearBrowserSession();
+    await writeViewerHintCookie(null);
     redirect(loginErrorPath(result.reason));
   }
   await createBrowserSession(result.tokens);
+  await writeViewerHintForUser(result.user);
   // Return target came from our own httpOnly cookie and was validated
   // with safeRedirectPath, so no open redirect.
   redirect(next);

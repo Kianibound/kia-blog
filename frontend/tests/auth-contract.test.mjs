@@ -374,3 +374,68 @@ test("login and registration reject missing, invalid, tampered and expired CSRF/
   assert.equal(forged.status, "error");
   assert.match(forged.message, /نامعتبر/);
 });
+
+import { oauthReturnPath, postLogoutPath } from "../src/lib/auth/redirects.ts";
+import {
+  decodeViewerHint,
+  encodeViewerHint,
+  hintForUser,
+} from "../src/lib/viewer-hint.ts";
+
+test("logout stays on the current page; only auth-only pages go home", () => {
+  assert.equal(postLogoutPath("/"), "/?loggedOut=1");
+  assert.equal(
+    postLogoutPath("/posts/some-article"),
+    "/posts/some-article?loggedOut=1",
+  );
+  assert.equal(postLogoutPath("/search?q=react"), "/search?q=react&loggedOut=1");
+  assert.equal(postLogoutPath("/dashboard"), "/?loggedOut=1");
+  assert.equal(postLogoutPath("/dashboard/posts/new"), "/?loggedOut=1");
+  assert.equal(postLogoutPath("/login"), "/?loggedOut=1");
+  assert.equal(postLogoutPath(undefined), "/?loggedOut=1");
+  // A tampered returnTo can never become an open redirect.
+  assert.equal(postLogoutPath("//evil.test/x"), "/?loggedOut=1");
+  assert.equal(postLogoutPath("https://evil.test"), "/?loggedOut=1");
+  // Stale markers are replaced, and failure stays put with its marker.
+  assert.equal(postLogoutPath("/?loggedIn=1&role=USER"), "/?loggedOut=1");
+  assert.equal(postLogoutPath("/", true), "/?logout=error");
+  assert.equal(
+    postLogoutPath("/dashboard", true),
+    "/?logout=error",
+  );
+});
+
+test("explicit OAuth return target is kept, including home", () => {
+  // Bookmark modal on home: "/" must survive or the callback falls
+  // back to the dashboard.
+  assert.equal(oauthReturnPath("/"), "/");
+  assert.equal(oauthReturnPath("/posts/some-article"), "/posts/some-article");
+  assert.equal(oauthReturnPath("/search?q=react"), "/search?q=react");
+  // Plain login (no target) keeps the callback's dashboard default.
+  assert.equal(oauthReturnPath(null), null);
+  assert.equal(oauthReturnPath(undefined), null);
+  assert.equal(oauthReturnPath(""), null);
+  assert.equal(oauthReturnPath("//evil.test"), "/");
+});
+
+test("viewer hint carries only the display shell, never identity", () => {
+  const hint = hintForUser({
+    id: "user-1",
+    email: "user@example.test",
+    username: "user_hash",
+    name: "احسان",
+    avatarUrl: "https://cdn.example.test/a.png",
+    role: "AUTHOR",
+  });
+  assert.deepEqual(hint, {
+    auth: true,
+    canWrite: true,
+    avatarUrl: "https://cdn.example.test/a.png",
+    initial: "ا",
+  });
+  const decoded = decodeViewerHint(encodeViewerHint(hint));
+  assert.deepEqual(decoded, hint);
+  const encoded = encodeViewerHint(hint);
+  assert.ok(!encoded.includes("example.test"));
+  assert.ok(!encoded.includes("AUTHOR"));
+});

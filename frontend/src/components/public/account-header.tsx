@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo } from "react";
 import { PenLine } from "lucide-react";
 import { AccountEntry } from "./account-entry";
 import { SiteHeader } from "./site-header";
@@ -71,9 +71,20 @@ export function AccountHeader({
   categories: Category[] | null;
 }) {
   const viewer = useViewerContext();
-  const [hint] = useState<ViewerHint | null>(() => readViewerHintCookie());
-  if (viewer.status === "loading") {
+  // The hint cookie is rewritten when the session changes in place
+  // (modal login, logout); re-read it whenever the viewer state moves
+  // so the shell never paints the previous session's corner.
+  const hint = useMemo<ViewerHint | null>(
+    () => readViewerHintCookie(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cookie is the external source; viewer.status is the change signal
+    [viewer.status],
+  );
+  if (viewer.status === "loading" || viewer.status === "unavailable") {
     if (hint?.auth) {
+      // Signed-in shell from the hint. This also covers a cold
+      // backend ("unavailable" while the context retries on its
+      // own): a signed-in reader must never be shown login/register
+      // buttons just because verification is slow.
       return (
         <SiteHeader
           categories={categories}
@@ -82,14 +93,19 @@ export function AccountHeader({
         />
       );
     }
-    if (hint && !hint.auth) {
-      // Known guest: login/register immediately, no empty slot.
+    if (viewer.status === "unavailable" && viewer.exhausted) {
+      // Retries gave up (backend down): fall back to the guest entry
+      // rather than an empty slot forever. A signed-in hint above
+      // still wins, so this never shows login to a known account.
       return <SiteHeader categories={categories} mobileAccount={null} />;
     }
+    // Not verified yet: reserve the slot instead of guessing guest.
+    // A stale guest hint must not flash login/register at a reader
+    // whose session is about to verify.
     return (
       <SiteHeader
         categories={categories}
-        mobileAccount={null}
+        mobileAccount="unknown"
         accountEntry={
           <div aria-hidden="true" className="min-h-11 w-28 sm:w-40" />
         }
@@ -97,8 +113,7 @@ export function AccountHeader({
     );
   }
   if (viewer.status !== "authenticated") {
-    // Guest (or a temporarily unverifiable session, as before): the
-    // header's default login/register entry.
+    // Verified guest: the header's default login/register entry.
     return <SiteHeader categories={categories} mobileAccount={null} />;
   }
   const { account } = viewer;

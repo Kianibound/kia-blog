@@ -12,8 +12,10 @@ import { CategoryDisclosure } from "./category-disclosure";
 import type { Category } from "@/lib/categories";
 import { categoryHref } from "@/lib/discovery";
 
-/** What the mobile menu needs to know about the signed-in account. */
-export type MobileAccount = { canWrite: boolean };
+/** What the mobile menu needs to know about the signed-in account.
+ *  "unknown" = session still resolving: show neither login nor
+ *  dashboard links, so a signed-in reader never sees a wrong state. */
+export type MobileAccount = { canWrite: boolean } | "unknown";
 
 const destinations = [
   { href: "/", label: messages.public.home },
@@ -161,7 +163,9 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
             </Link>
           </li>
         ))}
-        {mobileAccount === null ? (
+        {mobileAccount === "unknown" ? (
+          <li aria-hidden="true" className="min-h-11" />
+        ) : mobileAccount === null ? (
           <li>
             <Link href="/login" className={mobileLinkClass("/login")}>
               {messages.public.login}

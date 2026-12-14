@@ -140,7 +140,9 @@ export function BookmarkAuthModal({
   }
 
   const returnPath =
-    typeof window !== "undefined" ? window.location.pathname : "/";
+    typeof window !== "undefined"
+      ? window.location.pathname + window.location.search
+      : "/";
   const oauthHref = (provider: "google" | "github") =>
     `/auth/${provider}?next=${encodeURIComponent(returnPath)}`;
 

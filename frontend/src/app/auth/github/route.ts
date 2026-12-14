@@ -1,8 +1,13 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { loginErrorPath } from "@/lib/oauth/flow";
-import { beginOAuth, oauthFlowCookie, oauthNextCookie } from "@/lib/oauth/server";
-import { safeRedirectPath } from "@/lib/session/csrf";
+import {
+  beginOAuth,
+  clearedOAuthNextCookie,
+  oauthFlowCookie,
+  oauthNextCookie,
+} from "@/lib/oauth/server";
+import { oauthReturnPath } from "@/lib/auth/redirects";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +20,12 @@ export async function GET(request: Request) {
     );
   const jar = await cookies();
   jar.set(oauthFlowCookie(result.flowId));
-  const next = safeRedirectPath(new URL(request.url).searchParams.get("next"), "/");
-  if (next !== "/") jar.set(oauthNextCookie(next));
+  // An explicit return target is kept verbatim — including "/"
+  // (bookmark modal on home); dropping it used to send those logins
+  // to the dashboard. No target clears any stale cookie from an
+  // abandoned earlier flow, so the plain login keeps its default.
+  const next = oauthReturnPath(new URL(request.url).searchParams.get("next"));
+  if (next !== null) jar.set(oauthNextCookie(next));
+  else jar.set(clearedOAuthNextCookie());
   return NextResponse.redirect(result.authorizationUrl);
 }

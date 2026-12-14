@@ -21,7 +21,8 @@ import type { PublicAccount } from "@/lib/auth/current-user";
 export type ViewerContextState =
   | { status: "loading" }
   | { status: "guest" }
-  | { status: "unavailable" }
+  /** exhausted: self-retries gave up; header may fall back to guest. */
+  | { status: "unavailable"; exhausted?: boolean }
   | {
       status: "authenticated";
       account: PublicAccount;
@@ -38,6 +39,12 @@ let contextAttemptAt = 0;
 /** Bumped on invalidation so an in-flight pre-login/logout response can
  *  never overwrite the fresh state. */
 let contextEpoch = 0;
+/** Self-retry after a transient failure (cold backend on site entry):
+ *  the header must heal without the reader refreshing. Backoff is
+ *  bounded so a genuinely down backend is not hammered. */
+let unavailableRetries = 0;
+let unavailableRetryTimer: ReturnType<typeof setTimeout> | null = null;
+const UNAVAILABLE_RETRY_DELAYS_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
 const contextListeners = new Set<() => void>();
 /** Toggles made on this page win over the loaded snapshot. */
 const toggleOverrides = new Map<string, boolean>();
@@ -46,9 +53,27 @@ function emitContext() {
   contextListeners.forEach((listener) => listener());
 }
 
-function ensureViewerContext(pathname: string) {
+function scheduleUnavailableRetry(
+  pathname: string,
+  epoch: number,
+): boolean {
+  if (typeof window === "undefined") return false;
+  if (unavailableRetryTimer !== null) return true;
+  const delay = UNAVAILABLE_RETRY_DELAYS_MS[unavailableRetries];
+  if (delay === undefined) return false;
+  unavailableRetries += 1;
+  unavailableRetryTimer = setTimeout(() => {
+    unavailableRetryTimer = null;
+    if (epoch !== contextEpoch) return;
+    if (contextState.status !== "unavailable") return;
+    ensureViewerContext(pathname, true);
+  }, delay);
+  return true;
+}
+
+function ensureViewerContext(pathname: string, force = false) {
   if (contextRequested) return;
-  if (contextState.status === "unavailable") {
+  if (!force && contextState.status === "unavailable") {
     // A previous attempt failed: retry on the next route change, or on
     // a later mount after a short cooldown, so a transient failure
     // never hides the account/ribbons for the whole session (and a down
@@ -74,6 +99,7 @@ function ensureViewerContext(pathname: string) {
           });
           bookmarkedIds = ids;
         }
+        unavailableRetries = 0;
         contextState = {
           status: "authenticated",
           account: result.account,
@@ -81,16 +107,23 @@ function ensureViewerContext(pathname: string) {
         };
       } else {
         contextState = result;
-        // Unavailable is not terminal: clear the latch so the next
-        // mount/pathname change retries (contextAttemptPath throttles
-        // retries to once per route).
-        if (result.status === "unavailable") contextRequested = false;
+        if (result.status === "guest") unavailableRetries = 0;
+        // Unavailable is not terminal: clear the latch and retry on
+        // a backoff timer (cold backend warming up) instead of
+        // waiting for a refresh or route change.
+        if (result.status === "unavailable") {
+          contextRequested = false;
+          if (!scheduleUnavailableRetry(pathname, epoch))
+            contextState = { status: "unavailable", exhausted: true };
+        }
       }
     })
     .catch(() => {
       if (epoch !== contextEpoch) return;
-      contextState = { status: "unavailable" };
       contextRequested = false;
+      contextState = scheduleUnavailableRetry(pathname, epoch)
+        ? { status: "unavailable" }
+        : { status: "unavailable", exhausted: true };
     })
     .finally(() => {
       if (epoch === contextEpoch) emitContext();
@@ -106,12 +139,22 @@ function ensureViewerContext(pathname: string) {
 /** Drop the display-only hint so the shell never paints a stale account. */
 export function clearViewerHint() {
   if (typeof document === "undefined") return;
-  document.cookie =
-    "kia_viewer_hint=; Path=/; Max-Age=0; SameSite=Lax";
+  // The server writes the hint with Secure in production; a deletion
+  // without Secure cannot overwrite a Secure cookie, so match it.
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? "; Secure"
+      : "";
+  document.cookie = `kia_viewer_hint=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
 }
 
 export function invalidateViewerContext(refetch = false) {
   contextEpoch += 1;
+  unavailableRetries = 0;
+  if (unavailableRetryTimer !== null) {
+    clearTimeout(unavailableRetryTimer);
+    unavailableRetryTimer = null;
+  }
   contextState = { status: "loading" };
   contextRequested = false;
   contextAttemptPath = null;

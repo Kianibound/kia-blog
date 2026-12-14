@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "@/components/ui/toast";
 import { invalidateViewerContext } from "./viewer-context";
 
@@ -14,38 +14,60 @@ const ROLE_LABELS = {
 type LoginRole = keyof typeof ROLE_LABELS;
 
 /**
- * Shows the login-success toast once when landing with ?loggedIn=1.
- * The login/logout landings also reset the shared viewer context: the
- * server-action redirect is a client-side navigation, so the previous
- * session's account/bookmarks would otherwise linger in module state.
+ * Handles the login/logout landing markers (?loggedIn=1 / ?loggedOut=1
+ * / ?logout=error) wherever the reader lands — logout now stays on
+ * the current page instead of going to /login. The markers reset the
+ * shared viewer context (server-action redirects are client-side
+ * navigations, so module state would otherwise keep the previous
+ * session) and are then stripped from the URL, so a later login or
+ * logout landing with the same marker is handled again instead of
+ * being swallowed by the once-only guard.
  */
 export function LoginToast() {
   const params = useSearchParams();
+  const pathname = usePathname() ?? "/";
   const router = useRouter();
-  const shown = useRef(false);
-  const resetFor = useRef<string | null>(null);
+  const handledFor = useRef<string | null>(null);
   useEffect(() => {
     const landing =
       params.get("loggedIn") === "1"
         ? "loggedIn"
         : params.get("loggedOut") === "1"
           ? "loggedOut"
-          : null;
-    if (landing && resetFor.current !== landing) {
-      resetFor.current = landing;
-      invalidateViewerContext(true);
-      // Drop router-cache entries rendered for the previous viewer so
-      // back/forward or tab navigation never shows the old account's
-      // shell; the current route re-renders for the new session.
-      router.refresh();
+          : params.get("logout") === "error"
+            ? "logoutError"
+            : null;
+    if (!landing) {
+      handledFor.current = null;
+      return;
     }
-    if (params.get("loggedIn") === "1" && !shown.current) {
-      shown.current = true;
+    const key = `${pathname}?${params.toString()}`;
+    if (handledFor.current === key) return;
+    handledFor.current = key;
+    invalidateViewerContext(true);
+    // Drop router-cache entries rendered for the previous viewer so
+    // back/forward or tab navigation never shows the old account's
+    // shell; the current route re-renders for the new session.
+    router.refresh();
+    if (landing === "loggedIn") {
       const roleParam = params.get("role");
       const role: LoginRole =
         roleParam === "ADMIN" || roleParam === "AUTHOR" ? roleParam : "USER";
       toast(`خوش برگشتی! به‌عنوان ${ROLE_LABELS[role]} وارد شدی.`);
+    } else if (landing === "loggedOut") {
+      toast("از حسابت خارج شدی.");
+    } else {
+      toast("خروج از حساب انجام نشد؛ دوباره تلاش کن.");
     }
-  }, [params, router]);
+    const cleaned = new URLSearchParams(params.toString());
+    cleaned.delete("loggedIn");
+    cleaned.delete("loggedOut");
+    cleaned.delete("logout");
+    cleaned.delete("role");
+    const query = cleaned.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }, [params, pathname, router]);
   return null;
 }
