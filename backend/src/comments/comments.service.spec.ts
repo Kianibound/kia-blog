@@ -9,6 +9,7 @@ import type { PublishedPosts } from '../published-posts/published-posts';
 describe('CommentsService reject and sample seed', () => {
   const comment = {
     updateMany: jest.fn<(args: unknown) => Promise<unknown>>(),
+    update: jest.fn<(args: unknown) => Promise<unknown>>(),
     findUnique: jest.fn<(args: unknown) => Promise<unknown>>(),
     create: jest.fn<(args: unknown) => Promise<unknown>>(),
   };
@@ -50,7 +51,7 @@ describe('CommentsService reject and sample seed', () => {
       status: 'REJECTED',
     });
     expect(comment.updateMany).toHaveBeenCalledWith({
-      where: { id: 'c-1', status: 'PENDING', version: 1 },
+      where: { id: 'c-1', status: 'PENDING', deletedAt: null, version: 1 },
       data: { status: 'REJECTED', version: { increment: 1 } },
     });
   });
@@ -78,6 +79,59 @@ describe('CommentsService reject and sample seed', () => {
       expect(data.authorId).toBe('admin-1');
       expect(String(data.content)).toContain('نظر نمونه‌ی تست');
     }
+  });
+
+  it('soft-deletes as AUTHOR when the owner deletes, replies included', async () => {
+    comment.findUnique.mockResolvedValue({
+      id: 'c-1',
+      authorId: 'u-1',
+      deletedAt: null,
+    });
+    comment.updateMany.mockResolvedValue({ count: 2 });
+    comment.update.mockResolvedValue({ id: 'c-1' });
+    await expect(service.remove('c-1', 'u-1', 'USER')).resolves.toEqual({
+      message: 'Comment deleted successfully.',
+    });
+    expect(comment.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { parentId: 'c-1', deletedAt: null },
+        data: expect.objectContaining({ deletedBy: 'AUTHOR' }),
+      }),
+    );
+    expect(comment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'c-1' },
+        data: expect.objectContaining({ deletedBy: 'AUTHOR' }),
+      }),
+    );
+  });
+
+  it('soft-deletes as ADMIN when moderating another user', async () => {
+    comment.findUnique.mockResolvedValue({
+      id: 'c-2',
+      authorId: 'u-2',
+      deletedAt: null,
+    });
+    comment.updateMany.mockResolvedValue({ count: 0 });
+    comment.update.mockResolvedValue({ id: 'c-2' });
+    await service.remove('c-2', 'admin-1', 'ADMIN');
+    expect(comment.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ deletedBy: 'ADMIN' }),
+      }),
+    );
+  });
+
+  it('conflicts when deleting an already deleted comment', async () => {
+    comment.findUnique.mockResolvedValue({
+      id: 'c-3',
+      authorId: 'u-1',
+      deletedAt: new Date(),
+    });
+    await expect(service.remove('c-3', 'u-1', 'USER')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(comment.update).not.toHaveBeenCalled();
   });
 
   it('refuses to seed without a published article', async () => {

@@ -10,10 +10,10 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   DashboardActionButton,
-  DashboardChip,
   DashboardListRow,
   DashboardNotice,
 } from "./dashboard-list-row";
+import { CommentStatusChip } from "./comment-status-chip";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -115,10 +115,14 @@ export function ProductionOwnCommentList({
     try {
       const result = await deleteCommentAction(target.id, csrfToken);
       if (result.state === "success") {
-        // Nest cascades replies; mirror that locally at once.
+        // Soft delete: the row stays in the list with its
+        // «حذف شده توسط نویسنده کامنت» status; replies mirror it.
+        const deletedAt = new Date().toISOString();
         setComments((current) =>
-          current.filter(
-            (item) => item.id !== target.id && item.parentId !== target.id,
+          current.map((item) =>
+            item.id === target.id || item.parentId === target.id
+              ? { ...item, deletedAt, deletedBy: "AUTHOR" as const }
+              : item,
           ),
         );
         setRemoving(null);
@@ -150,6 +154,7 @@ export function ProductionOwnCommentList({
           <DashboardListRow
             key={comment.id}
             actions={
+              comment.deletedAt ? undefined : (
               <>
                 <DashboardActionButton
                   variant="outline"
@@ -174,6 +179,7 @@ export function ProductionOwnCommentList({
                   {copy.own.remove}
                 </DashboardActionButton>
               </>
+              )
             }
           >
             <div className="space-y-3">
@@ -181,16 +187,11 @@ export function ProductionOwnCommentList({
                 <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
                   {formatPublicationDate(comment.createdAt)}
                 </time>
-                <DashboardChip
-                  variant={comment.status === "APPROVED" ? "ok" : "warn"}
-                  sticky={comment.status !== "APPROVED"}
-                >
-                  {comment.status === "PENDING"
-                    ? copy.own.pending
-                    : comment.status === "REJECTED"
-                      ? copy.own.rejected
-                      : copy.own.approved}
-                </DashboardChip>
+                <CommentStatusChip
+                  status={comment.status}
+                  deletedAt={comment.deletedAt}
+                  deletedBy={comment.deletedBy}
+                />
               </div>
               <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
             </div>

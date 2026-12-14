@@ -46,7 +46,7 @@ async function HeroCategories() {
   const categories = await getPublicCategories();
   if (!categories || categories.length === 0) return null;
   return (
-    <nav aria-label={messages.public.categories} className="md:pt-2">
+    <nav aria-label={messages.public.categories}>
       <ul className="nb-hero-categories grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-1 md:gap-y-3.5">
         {categories.map((category, index) => (
           <li key={category.id}>
@@ -89,15 +89,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section aria-labelledby="welcome-heading" className="pt-10 pb-4 sm:pt-14 sm:pb-6">
-        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_15rem] md:gap-6">
-          <div className="mx-auto w-full max-w-2xl space-y-3 text-center">
+      <section aria-labelledby="welcome-heading" className="pt-1 pb-2 sm:pt-2">
+        <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_15rem] md:gap-6">
+          <div className="w-full ps-1 text-start sm:ps-3">
             <HeroPenTitle
               line1={messages.home.heroTitleLine1}
               line2={messages.home.heroTitleLine2}
               keyword={messages.home.heroKeyword}
             />
-            <p className="mx-auto max-w-xl text-muted-foreground">{messages.home.description}</p>
           </div>
           <Suspense fallback={<div aria-hidden="true" className="min-h-24 md:min-h-40" />}>
             <HeroCategories />

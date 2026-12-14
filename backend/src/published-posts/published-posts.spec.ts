@@ -95,8 +95,12 @@ describe('Published Post visibility across features', () => {
       create: jest.fn<(args: unknown) => Promise<unknown>>(),
       findUnique: jest.fn<(args: unknown) => Promise<unknown>>(),
       update: jest.fn<(args: unknown) => Promise<unknown>>(),
+      updateMany: jest.fn<(args: unknown) => Promise<unknown>>(),
       delete: jest.fn<(args: unknown) => Promise<unknown>>(),
     },
+    $transaction: jest.fn(
+      async (operations: Promise<unknown>[]) => Promise.all(operations),
+    ),
     bookmark: {
       findUnique: jest.fn<(args: unknown) => Promise<unknown>>(),
       findMany:
@@ -170,6 +174,11 @@ describe('Published Post visibility across features', () => {
         ) ?? null,
     );
     repository.comment.create.mockResolvedValue({ id: 'new-comment' });
+    repository.comment.update.mockResolvedValue({ id: 'comment' });
+    repository.comment.updateMany.mockResolvedValue({ count: 0 });
+    repository.$transaction.mockImplementation(
+      async (operations: Promise<unknown>[]) => Promise.all(operations),
+    );
     repository.comment.findMany.mockResolvedValue([]);
     repository.bookmark.findUnique.mockResolvedValue(null);
     repository.bookmark.create.mockResolvedValue({ id: 'new-bookmark' });
@@ -348,8 +357,9 @@ describe('Published Post visibility across features', () => {
       content: 'Edited',
     });
     await comments.remove('comment', 'reader', ROLE.USER);
-    expect(repository.comment.update).toHaveBeenCalledTimes(1);
-    expect(repository.comment.delete).toHaveBeenCalledTimes(1);
+    // Edit updates once; delete is a soft delete (update, no hard delete).
+    expect(repository.comment.update).toHaveBeenCalledTimes(2);
+    expect(repository.comment.delete).not.toHaveBeenCalled();
     expect(repository.post.findFirst).not.toHaveBeenCalled();
   });
   it('creates an ADMIN reply as APPROVED, a regular reply as PENDING', async () => {
@@ -413,7 +423,7 @@ describe('Published Post visibility across features', () => {
     });
     expect(repository.comment.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'parent-published', post: extraRule },
+        where: { id: 'parent-published', deletedAt: null, post: extraRule },
       }),
     );
     expect(repository.bookmark.findMany).toHaveBeenCalledWith(

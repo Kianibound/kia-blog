@@ -39,6 +39,7 @@ export async function loadAdminAuthors(
         email: user.email,
         username: user.username,
         disabledAt: user.disabledAt,
+        postStats: user.postStats,
       });
     }
     if (page >= result.page.meta.totalPages) break;

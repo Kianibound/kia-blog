@@ -44,7 +44,7 @@ export async function PublishedFeed({ query }: { query: PostsQuery }) {
       {featured && (
         <PostCard post={featured} featured />
       )}
-      <ul aria-label={messages.home.feedLabel} className="grid gap-4">
+      <ul aria-label={messages.home.feedLabel} className="grid gap-4 sm:grid-cols-2 sm:gap-5">
         {gridPosts.map((post, index) => (
           <li key={post.id} className="min-w-0"><PostCard post={post} index={index} /></li>
         ))}

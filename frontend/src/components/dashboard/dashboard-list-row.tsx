@@ -16,12 +16,16 @@ export function DashboardListRow({
   children,
   actions,
   className,
+  actionsAlign = "start",
   as: Tag = "li",
 }: {
   children: ReactNode;
   /** Action buttons, rendered opposite the content (left in RTL). */
   actions?: ReactNode;
   className?: string;
+  /** "center" vertically centres the actions opposite the content
+   *  (الف۱ author card: buttons centre-left, facing the name). */
+  actionsAlign?: "start" | "center";
   as?: "li" | "div" | "article";
 }) {
   return (
@@ -33,7 +37,12 @@ export function DashboardListRow({
     >
       <div className="min-w-0 flex-1">{children}</div>
       {actions ? (
-        <div className="ms-auto flex max-w-[62%] shrink-0 flex-wrap items-center justify-end gap-2 self-start sm:max-w-none">
+        <div
+          className={cn(
+            "ms-auto flex max-w-[62%] shrink-0 flex-wrap items-center justify-end gap-2 sm:max-w-none",
+            actionsAlign === "center" ? "self-center" : "self-start",
+          )}
+        >
           {actions}
         </div>
       ) : null}

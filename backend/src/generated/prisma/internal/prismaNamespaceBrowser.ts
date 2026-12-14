@@ -234,6 +234,8 @@ export const CommentScalarFieldEnum = {
   content: 'content',
   status: 'status',
   version: 'version',
+  deletedAt: 'deletedAt',
+  deletedBy: 'deletedBy',
   postId: 'postId',
   authorId: 'authorId',
   parentId: 'parentId',

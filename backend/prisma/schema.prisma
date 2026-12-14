@@ -123,6 +123,13 @@ enum CommentStatus {
   REJECTED
 }
 
+// Who soft-deleted a comment: an ADMIN moderating someone else's
+// comment, or the comment's own author. Null while not deleted.
+enum CommentDeletedBy {
+  ADMIN
+  AUTHOR
+}
+
 model Post {
   id              String      @id @default(uuid())
   title           String
@@ -176,10 +183,14 @@ model Tag {
 }
 
 model Comment {
-  id      String        @id @default(uuid())
-  content String
-  status  CommentStatus @default(PENDING)
-  version Int           @default(1)
+  id        String            @id @default(uuid())
+  content   String
+  status    CommentStatus     @default(PENDING)
+  version   Int               @default(1)
+  // Soft delete: the row stays for the owner/admin lists with its
+  // deleted-by status; public reads filter deletedAt out.
+  deletedAt DateTime?
+  deletedBy CommentDeletedBy?
 
   postId String
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)

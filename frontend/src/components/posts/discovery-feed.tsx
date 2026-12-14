@@ -60,7 +60,7 @@ export async function DiscoveryFeed({
           </Link>
         </div>
       ) : (
-        <ul aria-label={messages.home.feedLabel} className="grid gap-4">
+        <ul aria-label={messages.home.feedLabel} className="grid gap-4 sm:grid-cols-2 sm:gap-5">
           {posts.map((post, index) => (
             <li key={post.id} className="min-w-0">
               <PostCard post={post} index={index} />

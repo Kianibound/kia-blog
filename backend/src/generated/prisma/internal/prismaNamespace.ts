@@ -1878,6 +1878,8 @@ export const CommentScalarFieldEnum = {
   content: 'content',
   status: 'status',
   version: 'version',
+  deletedAt: 'deletedAt',
+  deletedBy: 'deletedBy',
   postId: 'postId',
   authorId: 'authorId',
   parentId: 'parentId',
@@ -2068,6 +2070,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CommentDeletedBy'
+ */
+export type EnumCommentDeletedByFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CommentDeletedBy'>
+    
+
+
+/**
+ * Reference to a field of type 'CommentDeletedBy[]'
+ */
+export type ListEnumCommentDeletedByFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CommentDeletedBy[]'>
     
 
 

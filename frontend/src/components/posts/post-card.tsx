@@ -10,9 +10,11 @@ import Link from "next/link";
 import { CardBookmarkButton } from "./production-bookmark-button";
 
 /**
- * Horizontal notebook card: fixed image frame with the whole image contained
- * on a soft blurred backdrop (never centre-cropped), one uniform height
- * regardless of image, title or categories — including no-image cards.
+ * Notebook card: a wide cover frame on top (featured: beside the
+ * text) with the whole image contained on a soft blurred backdrop —
+ * never cropped, stretched or zoomed — so the picture fills most of
+ * its frame instead of floating in an empty half. Uniform heights
+ * in a grid row regardless of image, title or categories.
  */
 export function PostCard({
   post,
@@ -76,8 +78,8 @@ export function PostCard({
       className={cn(
         "relative shrink-0 overflow-hidden bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         featured
-          ? "h-52 w-full rounded-ss-[13px] rounded-se-[13px] sm:h-auto sm:min-h-64 sm:w-1/2 sm:rounded-se-none sm:rounded-es-[13px]"
-          : "h-full w-28 rounded-ss-[13px] rounded-es-[13px] min-[420px]:w-36 sm:w-44",
+          ? "aspect-[16/10] w-full rounded-ss-[13px] rounded-se-[13px] sm:aspect-auto sm:min-h-80 sm:w-1/2 sm:rounded-se-none sm:rounded-es-[13px]"
+          : "aspect-[16/10] w-full rounded-ss-[13px] rounded-se-[13px]",
       )}
     >
       {post.coverImage ? (
@@ -102,7 +104,7 @@ export function PostCard({
             sizes={
               featured
                 ? "(min-width: 640px) 50vw, 100vw"
-                : "(min-width: 640px) 176px, (min-width: 420px) 144px, 112px"
+                : "(min-width: 640px) 50vw, 100vw"
             }
             alt=""
             width={800}
@@ -133,11 +135,11 @@ export function PostCard({
     />
   ));
   const body = (
-    <div className={cn("flex min-w-0 flex-1 flex-col gap-2", featured ? "px-6 pb-6 pt-3 sm:px-7 sm:pb-7 sm:pt-4" : "px-4 pb-4 pt-2 sm:px-5 sm:pb-5 sm:pt-2.5")}>
-      <div className="flex min-h-11 items-center gap-3">
+    <div className={cn("flex min-w-0 flex-1 flex-col gap-2", featured ? "px-6 pb-6 pt-3 sm:px-7 sm:pb-7 sm:pt-4" : "px-5 pb-5 pt-2")}>
+      <div className="flex min-h-13 items-center gap-3">
         {categories || <div className="min-w-0 flex-1" />}
         {ribbon && (
-          <div className={cn("shrink-0", featured ? "-ml-6 sm:-ml-7" : "-ml-4 sm:-ml-5")}>
+          <div className={cn("shrink-0", featured ? "-ml-6 sm:-ml-7" : "-ml-5")}>
             {ribbon}
           </div>
         )}
@@ -145,7 +147,7 @@ export function PostCard({
       {featured ? (
         <h2
           id={`post-${post.id}`}
-          className="text-2xl leading-snug font-extrabold wrap-anywhere"
+          className="text-3xl leading-snug font-extrabold wrap-anywhere sm:text-4xl"
         >
           <Link
             href={href}
@@ -157,7 +159,7 @@ export function PostCard({
       ) : (
         <h3
           id={`post-${post.id}`}
-          className="line-clamp-2 text-base leading-snug font-extrabold wrap-anywhere sm:text-lg"
+          className="line-clamp-2 text-lg leading-snug font-extrabold wrap-anywhere sm:text-xl"
         >
           <Link
             href={href}
@@ -176,8 +178,8 @@ export function PostCard({
       <Card
         style={{ animationDelay: `${Math.min(index, 9) * 50}ms` }}
         className={cn(
-          "nb-card relative flex bg-[var(--nb-card)]",
-          featured ? "flex-col sm:flex-row" : "min-h-40 flex-row sm:min-h-44",
+          "nb-card relative flex h-full bg-[var(--nb-card)]",
+          featured ? "flex-col sm:flex-row" : "flex-col",
         )}
       >
         {cover}

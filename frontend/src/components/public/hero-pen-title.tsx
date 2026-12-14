@@ -3,20 +3,28 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { PenLine } from "lucide-react";
 
-const SESSION_KEY = "kia-hero-pen-written";
 const useIsoLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
-/** Snappy typing: ~45ms per letter, line 1 done in roughly 1.2s. */
-const CHAR_MS = 45;
+/** Calm handwriting pace: ~100ms per letter, the 25-letter line lands
+ *  in about 2.5s — slow enough to actually watch it being written. */
+const CHAR_MS = 100;
+/** Brief settle after mount/fonts so the first letters are seen, not
+ *  typed away behind hydration or a font swap. */
+const START_DELAY_MS = 300;
+/** Never wait on fonts forever: typing starts by this deadline. */
+const FONT_WAIT_MS = 700;
 
 /**
- * Hero headline typed letter-by-letter right-to-left (mockup option ۱),
- * pen following the caret as each letter lands, underline drawn under
- * the keyword at the end, second line fading in after. SSR/first paint
- * shows the finished text (never a late/blank hero); the typing only
- * enhances after mount, once per session (refresh replays), and
- * reduced-motion keeps it finished instantly. The invisible remainder
- * reserves the full width/height, so nothing shifts while typing.
+ * Hero headline typed letter-by-letter right-to-left, pen following
+ * the caret as each letter lands, underline drawn under the keyword
+ * at the end, second line fading in after. SSR/no-JS shows the
+ * finished text (readable without JavaScript); on mount the layout
+ * effect resets to zero before the browser paints the hydrated tree,
+ * then typing starts once fonts are ready (capped wait) on every
+ * visit — no session gate, so it is reliably visible instead of
+ * sometimes already finished. Reduced-motion keeps it finished
+ * instantly. The invisible remainder reserves the full width/height,
+ * so nothing shifts while typing.
  */
 export function HeroPenTitle({
   line1,
@@ -34,28 +42,40 @@ export function HeroPenTitle({
 
   useIsoLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const navigation = performance.getEntriesByType("navigation")[0] as
-      | PerformanceNavigationTiming
-      | undefined;
-    try {
-      if (navigation?.type !== "reload" && sessionStorage.getItem(SESSION_KEY))
-        return;
-      sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      // Storage unavailable: just play.
-    }
+    // Reset before paint: the finished SSR text never flashes, then
+    // re-types from the first letter.
     setTyped(0);
-    setPlaying(true);
-    let count = 0;
-    const timer = window.setInterval(() => {
-      count += 1;
-      setTyped(count);
-      if (count >= letters.length) {
-        window.clearInterval(timer);
-        setPlaying(false);
-      }
-    }, CHAR_MS);
-    return () => window.clearInterval(timer);
+    let cancelled = false;
+    let interval: number | undefined;
+    let delay: number | undefined;
+    const start = () => {
+      if (cancelled) return;
+      delay = window.setTimeout(() => {
+        if (cancelled) return;
+        setPlaying(true);
+        let count = 0;
+        interval = window.setInterval(() => {
+          count += 1;
+          setTyped(count);
+          if (count >= letters.length) {
+            window.clearInterval(interval);
+            setPlaying(false);
+          }
+        }, CHAR_MS);
+      }, START_DELAY_MS);
+    };
+    const fontsReady =
+      document.fonts?.ready ?? Promise.resolve();
+    void Promise.race([
+      fontsReady,
+      new Promise((resolve) => window.setTimeout(resolve, FONT_WAIT_MS)),
+    ]).then(start);
+    return () => {
+      cancelled = true;
+      if (delay !== undefined) window.clearTimeout(delay);
+      if (interval !== undefined) window.clearInterval(interval);
+    };
+    // letters is derived from the static line1 prop.
   }, []);
 
   const visible = letters.slice(0, typed).join("");
@@ -93,7 +113,7 @@ export function HeroPenTitle({
           {playing && (
             <span className="pointer-events-none relative inline-block w-0 align-baseline text-brand">
               <PenLine
-                className="absolute -top-[0.9em] right-0 size-6 -rotate-[18deg]"
+                className="absolute -top-[0.9em] right-0 size-7 -rotate-[18deg]"
                 strokeWidth={2}
               />
             </span>
@@ -102,7 +122,7 @@ export function HeroPenTitle({
         </span>
         <span
           aria-hidden="true"
-          className="mx-auto mt-2 block max-w-xl text-base leading-relaxed font-bold text-muted-foreground transition-opacity duration-500 sm:text-lg"
+          className="mt-5 block max-w-2xl text-lg leading-relaxed font-bold text-muted-foreground transition-opacity duration-500 sm:mt-6 sm:text-xl"
           style={{ opacity: done ? 1 : 0 }}
         >
           {line2}

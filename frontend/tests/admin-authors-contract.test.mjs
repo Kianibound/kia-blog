@@ -37,6 +37,7 @@ test("admin author parsing accepts AUTHOR rows and rejects other roles", () => {
     email: "sara@example.test",
     username: "sara",
     disabledAt: null,
+    postStats: null,
   });
   assert.equal(parseAdminAuthor(adminUser), null);
   assert.equal(parseAdminAuthor({ ...author, id: "" }), null);
@@ -93,6 +94,7 @@ test("admin user rows carry avatar, role, status date and delete counts", () => 
     disabledAt: null,
     createdAt: "2026-01-01T10:00:00.000Z",
     counts: { comments: 2, bookmarks: 3, posts: 0, postLikes: 5, media: 1, repliesReceived: 4 },
+    postStats: null,
   });
   assert.equal(parseAdminUser({ ...userRow, role: null })?.role, null);
   assert.equal(parseAdminUser({ ...userRow, role: { name: "SUPERUSER" } }), null);
@@ -170,4 +172,35 @@ test("author fields are trimmed requirements, not credentials", () => {
     }),
     {},
   );
+});
+
+test("author postStats parse, tolerate absence, reject malformed values", () => {
+  const postStats = {
+    total: 13,
+    published: 9,
+    drafts: 3,
+    latestPost: {
+      title: "آخرین مقاله",
+      slug: "latest-post",
+      status: "DRAFT",
+      updatedAt: "2026-12-10T10:00:00.000Z",
+    },
+  };
+  assert.deepEqual(parseAdminAuthor({ ...author, postStats })?.postStats, postStats);
+  assert.deepEqual(
+    parseAdminUser({ ...userRow, postStats: { total: 0, published: 0, drafts: 0, latestPost: null } })
+      ?.postStats,
+    { total: 0, published: 0, drafts: 0, latestPost: null },
+  );
+  // Older backend without the field: stats are null, row still trusted.
+  assert.equal(parseAdminAuthor(author)?.postStats, null);
+  assert.equal(parseAdminUser(userRow)?.postStats, null);
+  // Present but malformed: reject the row.
+  assert.equal(parseAdminAuthor({ ...author, postStats: { total: -1, published: 0, drafts: 0, latestPost: null } }), null);
+  assert.equal(parseAdminAuthor({ ...author, postStats: { total: 1, published: 2, drafts: 0, latestPost: null } }), null);
+  assert.equal(
+    parseAdminAuthor({ ...author, postStats: { ...postStats, latestPost: { ...postStats.latestPost, status: "ARCHIVED" } } }),
+    null,
+  );
+  assert.equal(parseAdminUser({ ...userRow, postStats: "nope" }), null);
 });

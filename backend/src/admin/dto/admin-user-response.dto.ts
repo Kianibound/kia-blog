@@ -32,10 +32,37 @@ export class AdminUserCountsResponseDto {
   repliesReceived: number;
 }
 
+export class AdminAuthorLatestPostResponseDto {
+  @ApiProperty({ type: String })
+  title: string;
+  @ApiProperty({ type: String })
+  slug: string;
+  @ApiProperty({ enum: ['DRAFT', 'PUBLISHED', 'DEPRECATED'] })
+  status: 'DRAFT' | 'PUBLISHED' | 'DEPRECATED';
+  @ApiProperty({ type: String, format: 'date-time' })
+  updatedAt: Date;
+}
+
+// Per-author article stats for the ADMIN authors tab (الف۱ card):
+// totals by status plus the most recently touched article.
+export class AdminAuthorPostStatsResponseDto {
+  @ApiProperty({ type: 'integer', description: 'All articles, any status.' })
+  total: number;
+  @ApiProperty({ type: 'integer' })
+  published: number;
+  @ApiProperty({ type: 'integer' })
+  drafts: number;
+  @ApiProperty({ type: AdminAuthorLatestPostResponseDto, nullable: true })
+  latestPost: AdminAuthorLatestPostResponseDto | null;
+}
+
 // ADMIN users-tab row: admin fields plus the counts a hard delete cascades to.
 export class AdminUserListItemResponseDto extends AdminUserResponseDto {
   @ApiProperty({ type: AdminUserCountsResponseDto })
   _count: AdminUserCountsResponseDto;
+  // Present on GET /admin/users list rows; block/unblock responses omit it.
+  @ApiProperty({ type: AdminAuthorPostStatsResponseDto, required: false })
+  postStats?: AdminAuthorPostStatsResponseDto;
 }
 
 export class AdminUsersResponseDto {

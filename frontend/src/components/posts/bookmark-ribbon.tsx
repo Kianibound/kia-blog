@@ -84,22 +84,22 @@ export function BookmarkRibbonVisual({
   return (
     <>
       {phase !== "none" && (
-        <span aria-hidden="true" className="nb-bookmark-clip">
+        <span aria-hidden="true" className={`nb-bookmark-clip nb-bookmark-clip-${size}`}>
           <span
             aria-hidden="true"
-            className={`nb-bookmark-fold nb-bookmark-fold-${phase}`}
+            className={`nb-bookmark-fold nb-bookmark-fold-${size} nb-bookmark-fold-${phase}`}
           />
           <span
             aria-hidden="true"
-            className={`nb-bookmark-strip nb-bookmark-strip-${phase}`}
+            className={`nb-bookmark-strip nb-bookmark-strip-${size} nb-bookmark-strip-${phase}`}
           />
         </span>
       )}
       <Bookmark
         aria-hidden="true"
-        className={`nb-bookmark-glyph${saved ? " nb-bookmark-glyph-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
+        className={`nb-bookmark-glyph nb-bookmark-glyph-${size}${saved ? " nb-bookmark-glyph-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
         fill={saved ? "currentColor" : "none"}
-        strokeWidth={2}
+        strokeWidth={2.4}
       />
       <span
         aria-hidden="true"

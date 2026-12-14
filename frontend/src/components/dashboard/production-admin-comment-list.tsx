@@ -22,6 +22,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { commentErrorMessage, commentsMessages as copy } from "@/i18n/messages/comments.fa";
+import { CommentStatusChip } from "./comment-status-chip";
 import { dashboardMessages as dashboardCopy } from "@/i18n/messages/dashboard.fa";
 import type { AdminComment } from "@/lib/comments-contract";
 import { formatPublicationDate } from "@/lib/publication-date";
@@ -201,10 +202,15 @@ export function ProductionAdminCommentList({
     try {
       const result = await deleteCommentAction(target.id, csrfToken);
       if (result.state === "success") {
-        // Nest cascades replies; mirror that locally at once.
+        // Soft delete: rows stay with their deleted status. The
+        // admin deleting another user's comment reads «حذف شده توسط
+        // ادمین»; replies mirror the same deletion.
+        const deletedAt = new Date().toISOString();
         setComments((current) =>
-          current.filter(
-            (item) => item.id !== target.id && item.parentId !== target.id,
+          current.map((item) =>
+            item.id === target.id || item.parentId === target.id
+              ? { ...item, deletedAt, deletedBy: "ADMIN" as const }
+              : item,
           ),
         );
         setRemoving(null);
@@ -256,6 +262,7 @@ export function ProductionAdminCommentList({
                   variant="brand"
                   disabled={
                     busy ||
+                    comment.deletedAt !== null ||
                     comment.status !== "PENDING" ||
                     (failure?.id === comment.id && failure.stale)
                   }
@@ -268,6 +275,7 @@ export function ProductionAdminCommentList({
                   variant="warning-outline"
                   disabled={
                     busy ||
+                    comment.deletedAt !== null ||
                     comment.status !== "PENDING" ||
                     (failure?.id === comment.id && failure.stale)
                   }
@@ -279,7 +287,7 @@ export function ProductionAdminCommentList({
                 {!comment.parentId && (
                   <DashboardActionButton
                     variant="outline"
-                    disabled={busy || comment.status !== "APPROVED"}
+                    disabled={busy || comment.deletedAt !== null || comment.status !== "APPROVED"}
                     aria-expanded={replyingId === comment.id}
                     aria-describedby={
                       comment.status === "PENDING"
@@ -298,7 +306,7 @@ export function ProductionAdminCommentList({
                 )}
                 <DashboardActionButton
                   variant="destructive"
-                  disabled={busy}
+                  disabled={busy || comment.deletedAt !== null}
                   aria-haspopup="dialog"
                   onClick={() => {
                     setRemoving(comment);
@@ -320,22 +328,17 @@ export function ProductionAdminCommentList({
                     {copy.admin.replyBadge}
                   </DashboardChip>
                 )}
-                <DashboardChip
-                  variant={comment.status === "APPROVED" ? "ok" : "warn"}
-                  sticky={comment.status !== "APPROVED"}
-                >
-                  {comment.status === "PENDING"
-                    ? copy.admin.pending
-                    : comment.status === "REJECTED"
-                      ? copy.admin.rejected
-                      : copy.admin.approved}
-                </DashboardChip>
+                <CommentStatusChip
+                  status={comment.status}
+                  deletedAt={comment.deletedAt}
+                  deletedBy={comment.deletedBy}
+                />
               </div>
               <time dateTime={comment.createdAt} className="block text-sm text-muted-foreground">
                 {formatPublicationDate(comment.createdAt)}
               </time>
               <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-              {!comment.parentId && comment.status === "PENDING" && (
+              {!comment.parentId && comment.deletedAt === null && comment.status === "PENDING" && (
                 <p id={`reply-hint-${comment.id}`} className="text-sm text-muted-foreground">
                   {copy.admin.replyApproveFirst}
                 </p>

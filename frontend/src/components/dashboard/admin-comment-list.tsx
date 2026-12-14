@@ -39,7 +39,7 @@ export function AdminCommentList({ initialComments, action }: { initialComments:
 
   return <section className="min-h-64 space-y-6" aria-label="فهرست کامنت‌ها" aria-busy={busy}>
     {comments.length ? <ul className="space-y-4">{comments.map(comment => <li key={comment.id}><Card className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4"><p className="font-semibold wrap-anywhere">{fa(comment.name)}</p><span className="rounded-control bg-secondary px-4 py-2 text-sm text-secondary-foreground">{comment.status === "PENDING" ? "در انتظار تأیید" : "تأییدشده"}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-4"><p className="font-semibold wrap-anywhere">{fa(comment.name)}</p><span className="rounded-control bg-secondary px-4 py-2 text-sm text-secondary-foreground">{comment.status === "PENDING" ? "در انتظار تأیید" : "تأیید شده"}</span></div>
       <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.text)}</p>
       <div className="flex flex-wrap gap-4">
         {comment.status === "PENDING" && <Button size="lg" disabled={blocked} onClick={() => void run(comment, "approve")}>تأیید</Button>}

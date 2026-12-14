@@ -15,7 +15,7 @@ const ORIGINAL =
 test("card preset crops to 800x450 with smart gravity", () => {
   assert.equal(
     coverCardUrl(ORIGINAL),
-    "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/v1234/kia-blog/cover.jpg",
+    "https://res.cloudinary.com/demo/image/upload/w_800,c_limit,f_auto,q_auto/v1234/kia-blog/cover.jpg",
   );
 });
 
@@ -29,7 +29,7 @@ test("hero preset caps width at 1200 without cropping", () => {
 test("unversioned Cloudinary URLs are transformed too", () => {
   assert.equal(
     coverCardUrl("https://res.cloudinary.com/demo/image/upload/kia-blog/cover.jpg"),
-    "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/kia-blog/cover.jpg",
+    "https://res.cloudinary.com/demo/image/upload/w_800,c_limit,f_auto,q_auto/kia-blog/cover.jpg",
   );
 });
 
@@ -41,7 +41,7 @@ test("non-Cloudinary URLs pass through unchanged", () => {
 
 test("already-transformed URLs are not transformed again", () => {
   const transformed =
-    "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/v1234/kia-blog/cover.jpg";
+    "https://res.cloudinary.com/demo/image/upload/w_800,c_limit,f_auto,q_auto/v1234/kia-blog/cover.jpg";
   assert.equal(coverCardUrl(transformed), transformed);
 });
 
@@ -71,8 +71,8 @@ test("backdrop preset is a tiny 64px derivative", () => {
 test("card and hero srcSets list width candidates", () => {
   assert.equal(
     coverCardSrcSet(ORIGINAL),
-    "https://res.cloudinary.com/demo/image/upload/w_400,h_225,c_fill,g_auto,f_auto,q_auto/v1234/kia-blog/cover.jpg 400w, " +
-      "https://res.cloudinary.com/demo/image/upload/w_800,h_450,c_fill,g_auto,f_auto,q_auto/v1234/kia-blog/cover.jpg 800w",
+    "https://res.cloudinary.com/demo/image/upload/w_400,c_limit,f_auto,q_auto/v1234/kia-blog/cover.jpg 400w, " +
+      "https://res.cloudinary.com/demo/image/upload/w_800,c_limit,f_auto,q_auto/v1234/kia-blog/cover.jpg 800w",
   );
   assert.match(coverHeroSrcSet(ORIGINAL), /640w, .*960w, .*1200w$/);
 });

@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { Prisma } from '../generated/prisma/client';
 import type {
+  AdminAuthorPostStatsResponseDto,
   AdminUserListItemResponseDto,
   AdminUserResponseDto,
 } from '../admin/dto/admin-user-response.dto';
@@ -153,6 +154,57 @@ export class UsersService {
     };
   }
 
+  // Article stats for the ADMIN authors card (الف۱): totals by status
+  // plus the most recently touched article, for a page of user ids in
+  // two queries (grouped counts + one latest-per-author read).
+  private async postStatsFor(
+    ids: string[],
+  ): Promise<Map<string, AdminAuthorPostStatsResponseDto>> {
+    const stats = new Map<string, AdminAuthorPostStatsResponseDto>();
+    if (ids.length === 0) return stats;
+    for (const id of ids)
+      stats.set(id, { total: 0, published: 0, drafts: 0, latestPost: null });
+    const [grouped, latest] = await Promise.all([
+      this.prisma.post.groupBy({
+        by: ['authorId', 'status'],
+        where: { authorId: { in: ids } },
+        _count: { _all: true },
+      }),
+      this.prisma.post.findMany({
+        where: { authorId: { in: ids } },
+        // DISTINCT ON (authorId) keeps the first row per author, so the
+        // updatedAt-desc order makes it the latest article.
+        distinct: ['authorId'],
+        orderBy: [{ authorId: 'asc' }, { updatedAt: 'desc' }, { id: 'desc' }],
+        select: {
+          authorId: true,
+          title: true,
+          slug: true,
+          status: true,
+          updatedAt: true,
+        },
+      }),
+    ]);
+    for (const entry of grouped) {
+      const row = stats.get(entry.authorId);
+      if (!row) continue;
+      row.total += entry._count._all;
+      if (entry.status === 'PUBLISHED') row.published += entry._count._all;
+      if (entry.status === 'DRAFT') row.drafts += entry._count._all;
+    }
+    for (const post of latest) {
+      const row = stats.get(post.authorId);
+      if (!row) continue;
+      row.latestPost = {
+        title: post.title,
+        slug: post.slug,
+        status: post.status,
+        updatedAt: post.updatedAt,
+      };
+    }
+    return stats;
+  }
+
   // ADMIN users tab: paginated, optionally filtered by role and a
   // case-insensitive name/email/username search. Rows carry content counts
   // for the delete confirmation.
@@ -204,15 +256,22 @@ export class UsersService {
       }),
       this.prisma.user.count({ where }),
     ]);
-    const repliesReceived = await this.repliesReceivedFor(
-      this.prisma,
-      rows.map((row) => row.id),
-    );
+    const rowIds = rows.map((row) => row.id);
+    const [repliesReceived, postStats] = await Promise.all([
+      this.repliesReceivedFor(this.prisma, rowIds),
+      this.postStatsFor(rowIds),
+    ]);
     const data = rows.map((row) => ({
       ...row,
       _count: {
         ...row._count,
         repliesReceived: repliesReceived.get(row.id) ?? 0,
+      },
+      postStats: postStats.get(row.id) ?? {
+        total: 0,
+        published: 0,
+        drafts: 0,
+        latestPost: null,
       },
     }));
     return {

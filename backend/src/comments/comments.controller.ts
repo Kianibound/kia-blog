@@ -218,7 +218,7 @@ export class CommentsController {
   @ApiOperation({
     summary: "Get the current user's own comments",
     description:
-      "Paginated list of the authenticated user's comments in every status (PENDING and APPROVED), newest first. Never includes other users' comments.",
+      "Paginated list of the authenticated user's comments in every state (PENDING, APPROVED, REJECTED and soft-deleted with deletedBy), newest first. Never includes other users' comments.",
   })
   @ApiResponse({
     type: MyCommentsResponseDto,
@@ -385,7 +385,11 @@ export class CommentsController {
   }
 
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Delete a comment' })
+  @ApiOperation({
+    summary: 'Soft-delete a comment',
+    description:
+      'The row is kept with deletedAt/deletedBy (ADMIN when moderating another user, AUTHOR for the comment author) so owner/admin lists show the deleted status; public reads hide it. Replies are soft-deleted with it.',
+  })
   @ApiResponse({
     type: MessageResponseDto,
     status: 200,

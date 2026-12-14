@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { PencilLine } from "lucide-react";
 import { submitArticleCommentAction } from "@/app/comment-actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,8 +63,12 @@ export function ProductionCommentForm({
   }
 
   return (
-    <Card className="space-y-4 bg-[var(--nb-card)] p-6">
+    <Card className="nb-comment-form">
       <form noValidate onSubmit={submit} className="space-y-4" aria-busy={busy}>
+        <p className="flex items-center gap-2 text-lg leading-snug font-black">
+          <PencilLine aria-hidden="true" strokeWidth={2} className="size-5 shrink-0 text-brand" />
+          {copy.article.formTitle}
+        </p>
         <Field label={copy.article.label} htmlFor="article-comment-text" hint={copy.article.hint}>
           <Textarea
             id="article-comment-text"
@@ -84,9 +89,11 @@ export function ProductionCommentForm({
           />
         </Field>
         <p id="article-comment-error" className="min-h-6 text-sm text-destructive">{error}</p>
-        <Button size="md" type="submit" loading={busy} disabled={blocked} className="motion-reduce:transition-none">
-          {copy.article.submit}
-        </Button>
+        <div className="flex justify-end">
+          <Button size="md" type="submit" loading={busy} disabled={blocked} className="motion-reduce:transition-none">
+            {copy.article.submit}
+          </Button>
+        </div>
         <div className="min-h-12">
           <p role="status" aria-live="polite">
             {state === "submitted" ? copy.article.submitted : busy ? copy.article.submitting : ""}

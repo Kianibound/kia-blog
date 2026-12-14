@@ -161,3 +161,35 @@ test("write statuses map to distinct reasons, with 409 kept as conflict", () => 
   assert.equal(commentFailure(503), "unavailable");
   assert.equal(commentFailure(418), "protocol");
 });
+
+test("soft-deleted rows keep deletedBy in own/admin lists and never render publicly", () => {
+  const deletedOwn = {
+    ...ownRow,
+    status: "APPROVED",
+    deletedAt: "2026-03-02T10:00:00.000Z",
+    deletedBy: "ADMIN",
+  };
+  const page = parseOwnCommentPage(
+    { data: [deletedOwn], meta: meta(1, 10, 1) },
+    1,
+    10,
+  );
+  assert.equal(page?.data[0].deletedBy, "ADMIN");
+  assert.equal(page?.data[0].deletedAt, "2026-03-02T10:00:00.000Z");
+  // Malformed deletion fields invalidate the row.
+  assert.equal(
+    parseOwnCommentPage(
+      { data: [{ ...ownRow, deletedAt: "2026-03-02T10:00:00.000Z", deletedBy: "NOBODY" }], meta: meta(1, 10, 1) },
+      1,
+      10,
+    ),
+    null,
+  );
+  // A deleted APPROVED root invalidates the public payload.
+  assert.equal(
+    parsePublicComments([
+      { ...approvedRoot, deletedAt: "2026-03-02T10:00:00.000Z", deletedBy: "AUTHOR" },
+    ]),
+    null,
+  );
+});

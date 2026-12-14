@@ -2,6 +2,9 @@
 
 export type CommentStatus = "PENDING" | "APPROVED" | "REJECTED";
 
+/** Who soft-deleted a comment; null while it is alive. */
+export type CommentDeletedBy = "ADMIN" | "AUTHOR";
+
 export type CommentPageMeta = {
   page: number;
   limit: number;
@@ -26,6 +29,8 @@ export type OwnComment = {
   postId: string;
   content: string;
   status: CommentStatus;
+  deletedAt: string | null;
+  deletedBy: CommentDeletedBy | null;
   version: number;
   parentId: string | null;
   createdAt: string;
@@ -36,6 +41,8 @@ export type AdminComment = {
   id: string;
   content: string;
   status: CommentStatus;
+  deletedAt: string | null;
+  deletedBy: CommentDeletedBy | null;
   version: number;
   /** Parent comment id for replies; null for top-level comments. */
   parentId: string | null;
@@ -73,6 +80,26 @@ function parseAuthorName(value: unknown): string | null {
   return value.name?.trim() || value.username;
 }
 
+/**
+ * Soft-delete fields. Absent (older backend payload) reads as alive;
+ * present-but-malformed invalidates the row.
+ */
+function parseDeleted(
+  value: Record<string, unknown>,
+): { deletedAt: string | null; deletedBy: CommentDeletedBy | null } | null {
+  const { deletedAt, deletedBy } = value;
+  if (deletedAt === undefined && deletedBy === undefined)
+    return { deletedAt: null, deletedBy: null };
+  if (deletedAt === null && deletedBy === null)
+    return { deletedAt: null, deletedBy: null };
+  if (
+    nonEmpty(deletedAt) &&
+    (deletedBy === "ADMIN" || deletedBy === "AUTHOR")
+  )
+    return { deletedAt, deletedBy };
+  return null;
+}
+
 function parseStatus(value: unknown): CommentStatus | null {
   return value === "PENDING" || value === "APPROVED" || value === "REJECTED"
     ? value
@@ -81,6 +108,10 @@ function parseStatus(value: unknown): CommentStatus | null {
 
 function parsePublicReply(value: unknown): PublicReply | null {
   if (!isRecord(value) || value.status !== "APPROVED") return null;
+  // A soft-deleted comment must never render publicly, even if an
+  // older cached payload still carries it as APPROVED.
+  const deleted = parseDeleted(value);
+  if (!deleted || deleted.deletedAt !== null) return null;
   if (!nonEmpty(value.id) || !nonEmpty(value.content) || !nonEmpty(value.createdAt)) return null;
   const authorName = parseAuthorName(value.author);
   if (!authorName) return null;
@@ -111,8 +142,10 @@ export function parsePublicComments(value: unknown): PublicComment[] | null {
 export function parseOwnComment(value: unknown): OwnComment | null {
   if (!isRecord(value)) return null;
   const status = parseStatus(value.status);
+  const deleted = parseDeleted(value);
   if (
     !status ||
+    !deleted ||
     !nonEmpty(value.id) ||
     !nonEmpty(value.postId) ||
     !nonEmpty(value.content) ||
@@ -129,6 +162,8 @@ export function parseOwnComment(value: unknown): OwnComment | null {
     postId: value.postId,
     content: value.content,
     status,
+    deletedAt: deleted.deletedAt,
+    deletedBy: deleted.deletedBy,
     version: value.version,
     parentId: value.parentId,
     createdAt: value.createdAt,
@@ -139,9 +174,11 @@ export function parseOwnComment(value: unknown): OwnComment | null {
 export function parseAdminComment(value: unknown): AdminComment | null {
   if (!isRecord(value)) return null;
   const status = parseStatus(value.status);
+  const deleted = parseDeleted(value);
   const authorName = parseAuthorName(value.author);
   if (
     !status ||
+    !deleted ||
     !authorName ||
     !nonEmpty(value.id) ||
     !nonEmpty(value.content) ||
@@ -157,6 +194,8 @@ export function parseAdminComment(value: unknown): AdminComment | null {
     id: value.id,
     content: value.content,
     status,
+    deletedAt: deleted.deletedAt,
+    deletedBy: deleted.deletedBy,
     version: value.version,
     parentId: value.parentId,
     authorName,

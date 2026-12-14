@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ProductionArticleComments } from "@/components/comments/production-article-comments";
@@ -156,7 +157,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
   return (
     <>
     <article className="mx-auto max-w-3xl" aria-labelledby="article-title">
-      <Link href="/" className="nb-title-link inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">{messages.article.backToFeed}</Link>
+      <Link href="/" className="nb-back-button focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"><ArrowRight aria-hidden="true" className="size-5" strokeWidth={2.25} />{messages.article.backToFeed}</Link>
       <div className="mt-6 space-y-6">
         {post.coverImage && (
           // Covers are normalized server-side; only image URLs from the API payload are used.
@@ -198,7 +199,7 @@ export default async function ArticleDetail({ params, bookmark }: { params: Prom
               (.nb-article-ribbon-row) so the saved ribbon wraps the
               sheet itself and covers nothing — not the badges, title,
               cover, or the edit button down in the meta row. */}
-          <div className="nb-article-ribbon-row flex min-h-11 items-center gap-3">
+          <div className="nb-article-ribbon-row flex min-h-16 items-center gap-3">
             {post.categories.length > 0 ? (
               <ul aria-label={messages.home.categoriesLabel} className="-my-2.5 flex min-w-0 flex-1 flex-wrap gap-2 px-1 py-2.5">
                 {post.categories.map((category) => <li key={category.id} className="max-w-full wrap-anywhere"><Badge variant="category" className="nb-category nb-sticky shadow-sm">{fa(category.name)}</Badge></li>)}

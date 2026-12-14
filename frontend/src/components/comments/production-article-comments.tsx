@@ -37,6 +37,30 @@ export function ProductionArticleComments({
         )}
       </div>
 
+      {/* ب۳: the torn blue comment sheet sits ABOVE the comment list. */}
+      {viewer.status === "loading" ? (
+        // Reserved slot while the viewer resolves: no sign-in flash for
+        // signed-in readers, no layout shift when the form lands.
+        <Card aria-busy="true" className="nb-comment-form min-h-32" />
+      ) : viewer.status === "authenticated" ? (
+        <ProductionCommentForm postId={postId} csrfToken={viewer.account.csrfToken} />
+      ) : viewer.status === "guest" ? (
+        <Card className="nb-comment-form space-y-4">
+          <p>{copy.article.signInPrompt}</p>
+          <Link
+            href={signIn}
+            onClick={() => toast(copy.article.signInToast)}
+            className="inline-flex min-h-11 items-center justify-center rounded-[12px] bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            {copy.article.signIn}
+          </Link>
+        </Card>
+      ) : (
+        <Card role="alert" className="nb-comment-form">
+          <p>{copy.article.formUnavailable}</p>
+        </Card>
+      )}
+
       {comments.status === "success" ? (
         comments.comments.length ? (
           <ArticleCommentsList comments={comments.comments} />
@@ -48,29 +72,6 @@ export function ProductionArticleComments({
       ) : (
         <Card role="alert" className="nb-sticky min-h-32 border-0 p-6">
           <p>{copy.article.unavailable}</p>
-        </Card>
-      )}
-
-      {viewer.status === "loading" ? (
-        // Reserved slot while the viewer resolves: no sign-in flash for
-        // signed-in readers, no layout shift when the form lands.
-        <Card aria-busy="true" className="nb-sticky nb-sticky-note min-h-32 border-0 p-6" />
-      ) : viewer.status === "authenticated" ? (
-        <ProductionCommentForm postId={postId} csrfToken={viewer.account.csrfToken} />
-      ) : viewer.status === "guest" ? (
-        <Card className="nb-sticky nb-sticky-note space-y-4 border-0 p-6">
-          <p>{copy.article.signInPrompt}</p>
-          <Link
-            href={signIn}
-            onClick={() => toast(copy.article.signInToast)}
-            className="inline-flex min-h-11 items-center justify-center rounded-[12px] bg-brand px-6 font-bold text-brand-foreground hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {copy.article.signIn}
-          </Link>
-        </Card>
-      ) : (
-        <Card role="alert" className="p-6">
-          <p>{copy.article.formUnavailable}</p>
         </Card>
       )}
     </section>

@@ -91,7 +91,11 @@ export function ContactForm() {
 
   return (
     <form aria-label={messages.contact.title} noValidate onSubmit={onSubmit} className="space-y-6">
-      <p className="text-sm">{messages.contact.requiredHint}</p>
+      <div className="space-y-1">
+        <h2 className="text-xl leading-snug font-black">{messages.contact.formTitle}</h2>
+        <p className="text-sm opacity-80">{messages.contact.requiredHint}</p>
+      </div>
+      <div className="grid gap-6 sm:grid-cols-2">
       <Field label={messages.contact.name} htmlFor="contact-name">
         <Input {...fieldProps("name")} autoComplete="name" placeholder={messages.contact.namePlaceholder} className="motion-reduce:transition-none" />
         <p id="contact-name-error" aria-live="polite" className="text-sm text-destructive">{errors.name}</p>
@@ -100,6 +104,7 @@ export function ContactForm() {
         <Input {...fieldProps("email")} type="email" dir="ltr" autoComplete="email" placeholder={messages.contact.emailPlaceholder} className="motion-reduce:transition-none" />
         <p id="contact-email-error" aria-live="polite" className="text-sm text-destructive">{errors.email}</p>
       </Field>
+      </div>
       <Field label={messages.contact.message} htmlFor="contact-message">
         <Textarea {...fieldProps("message")} rows={6} placeholder={messages.contact.messagePlaceholder} className="nb-ruled motion-reduce:transition-none" />
         <p id="contact-message-error" aria-live="polite" className="text-sm text-destructive">{errors.message}</p>
@@ -114,7 +119,7 @@ export function ContactForm() {
           {messages.contact.error}
         </p>
       ) : null}
-      <Button type="submit" size="md" disabled={sending} className="w-full motion-reduce:transition-none sm:w-auto">
+      <Button type="submit" size="md" disabled={sending} className="w-full motion-reduce:transition-none sm:ms-auto sm:flex sm:w-auto">
         {sending ? messages.contact.sending : messages.contact.send}
       </Button>
     </form>

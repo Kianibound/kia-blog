@@ -234,6 +234,13 @@ export type IntFilter<$PrismaModel = never> = {
   not?: Prisma.NestedIntFilter<$PrismaModel> | number
 }
 
+export type EnumCommentDeletedByNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommentDeletedBy | Prisma.EnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCommentDeletedByNullableFilter<$PrismaModel> | $Enums.CommentDeletedBy | null
+}
+
 export type EnumCommentStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.CommentStatus | Prisma.EnumCommentStatusFieldRefInput<$PrismaModel>
   in?: $Enums.CommentStatus[] | Prisma.ListEnumCommentStatusFieldRefInput<$PrismaModel>
@@ -258,6 +265,16 @@ export type IntWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedIntFilter<$PrismaModel>
   _max?: Prisma.NestedIntFilter<$PrismaModel>
+}
+
+export type EnumCommentDeletedByNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommentDeletedBy | Prisma.EnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCommentDeletedByNullableWithAggregatesFilter<$PrismaModel> | $Enums.CommentDeletedBy | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommentDeletedByNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommentDeletedByNullableFilter<$PrismaModel>
 }
 
 export type IntNullableFilter<$PrismaModel = never> = {
@@ -482,6 +499,13 @@ export type NestedEnumCommentStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumCommentStatusFilter<$PrismaModel> | $Enums.CommentStatus
 }
 
+export type NestedEnumCommentDeletedByNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommentDeletedBy | Prisma.EnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCommentDeletedByNullableFilter<$PrismaModel> | $Enums.CommentDeletedBy | null
+}
+
 export type NestedEnumCommentStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.CommentStatus | Prisma.EnumCommentStatusFieldRefInput<$PrismaModel>
   in?: $Enums.CommentStatus[] | Prisma.ListEnumCommentStatusFieldRefInput<$PrismaModel>
@@ -517,6 +541,16 @@ export type NestedFloatFilter<$PrismaModel = never> = {
   gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   not?: Prisma.NestedFloatFilter<$PrismaModel> | number
+}
+
+export type NestedEnumCommentDeletedByNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CommentDeletedBy | Prisma.EnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CommentDeletedBy[] | Prisma.ListEnumCommentDeletedByFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCommentDeletedByNullableWithAggregatesFilter<$PrismaModel> | $Enums.CommentDeletedBy | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCommentDeletedByNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCommentDeletedByNullableFilter<$PrismaModel>
 }
 
 export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {

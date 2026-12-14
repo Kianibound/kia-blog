@@ -231,14 +231,29 @@
   --nb-sticky-4: #2b3448;
   --nb-sticky-ink: #f3e5b8;
   --nb-tape: rgb(243 229 184 / 22%);
+  --nb-tape-film:
+    linear-gradient(102deg, transparent 18%, rgb(255 255 255 / 42%) 42%, rgb(255 255 255 / 10%) 58%, transparent 78%),
+    repeating-linear-gradient(93deg, rgb(255 255 255 / 7%) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, rgb(255 255 255 / 26%), transparent 45%, rgb(120 100 40 / 10%)),
+    var(--nb-tape);
   --nb-hole: #141b24;
   --nb-ring: #5b7a99;
   --nb-line: rgb(237 242 246 / 5%);
   --nb-margin: rgb(255 122 89 / 35%);
+  /* Mockup round الف۱ ب۳ ج۲ د۲ surfaces */
+  --nb-comment-form: #1c3448;
+  --nb-comment-form-border: #2e4d68;
+  --nb-comment-pink: #4a2b36;
+  --nb-comment-pink-border: #7a4758;
+  --nb-comment-pink-muted: #d9b8c4;
+  --nb-contact-green: #1a4030;
+  --nb-contact-green-border: #2c6b4f;
+  --nb-tape-ink: rgb(120 100 40 / 45%);
   --ribbon: #ff7a59;
   --bookmark: #159a68;
   --bookmark-deep: #0b6b47;
   --bookmark-ink: #ffffff;
+  --bookmark-glyph: #3ddc97;
   background: var(--nb-page);
   color: var(--nb-ink);
 }
@@ -268,14 +283,29 @@
   --nb-sticky-4: #e2ecf7;
   --nb-sticky-ink: #5a4a12;
   --nb-tape: rgb(214 188 110 / 35%);
+  --nb-tape-film:
+    linear-gradient(102deg, transparent 18%, rgb(255 255 255 / 42%) 42%, rgb(255 255 255 / 10%) 58%, transparent 78%),
+    repeating-linear-gradient(93deg, rgb(255 255 255 / 7%) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, rgb(255 255 255 / 26%), transparent 45%, rgb(120 100 40 / 10%)),
+    var(--nb-tape);
   --nb-hole: #f4eddd;
   --nb-ring: #b39b5e;
   --nb-line: rgb(34 48 60 / 6%);
   --nb-margin: rgb(228 87 46 / 30%);
+  /* Mockup round الف۱ ب۳ ج۲ د۲ surfaces */
+  --nb-comment-form: #dcebf2;
+  --nb-comment-form-border: #b9d2e0;
+  --nb-comment-pink: #f7d3dc;
+  --nb-comment-pink-border: #e8aebd;
+  --nb-comment-pink-muted: #6b4a55;
+  --nb-contact-green: #d8eedb;
+  --nb-contact-green-border: #a9d3b4;
+  --nb-tape-ink: rgb(120 100 40 / 35%);
   --ribbon: #e4572e;
   --bookmark: #0d7a4e;
   --bookmark-deep: #085c39;
   --bookmark-ink: #ffffff;
+  --bookmark-glyph: #065f46;
 }
 
 /* Perforated sheet: punched holes + spiral rings on the RTL start (right) edge,
@@ -323,8 +353,12 @@ html, body { overflow-x: clip; }
   width: 72px;
   height: 20px;
   transform: translateX(50%) rotate(-2deg);
-  background: var(--nb-tape);
-  border-radius: 2px;
+  background: var(--nb-tape-film);
+  clip-path: polygon(2% 14%, 5% 0, 95% 4%, 99% 16%, 97% 55%, 100% 85%, 94% 100%, 4% 96%, 0 82%, 2% 48%);
+  box-shadow: 0 2px 5px rgb(60 45 15 / 18%);
+  backdrop-filter: blur(1px) saturate(1.15);
+  -webkit-backdrop-filter: blur(1px) saturate(1.15);
+  opacity: 0.92;
   pointer-events: none;
 }
 [dir="rtl"] .nb-sticky-note::before { transform: translateX(50%) rotate(-2deg); }
@@ -475,7 +509,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 .nb-bookmark-btn {
   position: relative;
   display: inline-flex;
-  height: 44px;
+  height: 52px;
   align-items: center;
   padding: 0;
   border: 0;
@@ -484,22 +518,22 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   color: var(--muted-foreground);
   cursor: pointer;
 }
-.nb-bookmark-btn-article { width: 132px; }
-.nb-bookmark-btn-featured { width: 116px; }
-.nb-bookmark-btn-card { width: 96px; }
+.nb-bookmark-btn-article { width: 156px; height: 64px; }
+.nb-bookmark-btn-featured { width: 132px; height: 56px; }
+.nb-bookmark-btn-card { width: 112px; }
 @media (max-width: 639px) {
-  .nb-bookmark-btn-article { width: 116px; }
-  .nb-bookmark-btn-featured { width: 76px; }
-  /* 56px slot: the ribbon still slides in to the icon and the fold
+  .nb-bookmark-btn-article { width: 128px; }
+  .nb-bookmark-btn-featured { width: 96px; }
+  /* 72px slot: the ribbon still slides in to the icon and the fold
      wraps the card edge, but categories keep readable width. */
-  .nb-bookmark-btn-card { width: 56px; }
+  .nb-bookmark-btn-card { width: 72px; }
 }
 .nb-bookmark-clip {
   position: absolute;
   left: -15px;
   right: 0;
   top: 50%;
-  height: 64px;
+  height: 72px;
   translate: 0 -50%;
   overflow: hidden;
   pointer-events: none;
@@ -510,7 +544,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   left: 3px;
   right: 0;
   top: 10px;
-  height: 44px;
+  height: 52px;
   clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
   background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 84%, white), var(--bookmark, #0d7a4e) 45%, color-mix(in srgb, var(--bookmark, #0d7a4e) 84%, black));
   filter: drop-shadow(0 5px 8px rgb(7 69 44 / 35%));
@@ -542,6 +576,15 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   transform: skewY(22deg);
   transform-origin: top right;
 }
+/* Ribbon proportions per slot: article biggest, then featured, then
+   card — strip, fold and glyph all scale together. */
+.nb-bookmark-clip-featured { height: 76px; }
+.nb-bookmark-clip-article { height: 88px; }
+.nb-bookmark-strip-featured { height: 56px; }
+.nb-bookmark-strip-article { height: 64px; top: 12px; }
+.nb-bookmark-fold-featured { height: 42px; top: 24px; }
+.nb-bookmark-fold-article { height: 48px; top: 28px; width: 22px; }
+
 /* Enter: elastic slide-in from the left (method ۲ keyframes) with the
    wrap squash from the edge (method ۱ scaleX + origin); the fold
    flips in behind the edge as the strip arrives. ~600ms total. */
@@ -588,18 +631,21 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 }
 .nb-bookmark-glyph {
   position: absolute;
-  right: 16px;
+  right: 14px;
   top: 50%;
   z-index: 1;
-  width: 18px;
-  height: 18px;
-  color: var(--bookmark, #0d7a4e);
+  width: 26px;
+  height: 26px;
+  color: var(--bookmark-glyph, #065f46);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 28%));
   transform: translateY(-50%);
   transition: color 160ms ease-out, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* The icon is the ribbon head: it turns white/filled as the incoming
    ribbon reaches it (~half the 600ms slide); on unsave it reverts at
    once, since the ribbon leaves the icon first. */
+.nb-bookmark-glyph-featured { width: 30px; height: 30px; }
+.nb-bookmark-glyph-article { width: 34px; height: 34px; right: 16px; }
 .nb-bookmark-glyph-saved {
   color: var(--bookmark-ink, #fff);
   transition-delay: 280ms, 0ms;
@@ -679,8 +725,9 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 }
 /* Hero pen title: one nowrap line each, fluid size so the longer line
    fits a 320px sheet without wrapping. */
-.nb-hero-title { font-size: clamp(0.9375rem, 4.6vw, 1.875rem); }
-@media (min-width: 640px) { .nb-hero-title { font-size: 2.25rem; } }
+.nb-hero-title { font-size: clamp(1.25rem, 5.6vw, 2.5rem); }
+@media (min-width: 640px) { .nb-hero-title { font-size: 2.375rem; } }
+@media (min-width: 1024px) { .nb-hero-title { font-size: 2.75rem; } }
 .nb-hero-line { white-space: nowrap; overflow: hidden; }
 
 /* Notebook loading: ruled lines being written, one after another. */
@@ -728,6 +775,67 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   .nb-hero-categories li .nb-hero-category:hover { transform: rotate(-0.8deg); }
   .nb-hero-categories li:nth-child(even) .nb-hero-category:hover { transform: rotate(0.7deg); }
   .nb-card:hover .nb-category, .nb-category:hover { transform: rotate(-1deg); }
+}
+
+/* «بازگشت به مقاله‌ها»: a real notebook button — sticky-note paper,
+   tape shadow, lifts on hover — not a bare text link. */
+.nb-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 4px 4px 14px 4px;
+  background: var(--nb-sticky);
+  color: var(--nb-sticky-ink);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+  transform: rotate(-0.6deg);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nb-back-button:hover {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow: 0 10px 22px rgb(0 0 0 / 20%);
+  }
+}
+.nb-back-button:active { transform: rotate(0deg) translateY(0) scale(0.99); transition-duration: 90ms; }
+
+/* Back-to-top: a green bookmark ribbon tab fixed at the viewport
+   edge, outside the notebook sheet, big enough to hit easily. */
+.nb-back-to-top {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-end: 16px;
+  z-index: 40;
+  display: inline-flex;
+  width: 56px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px 14px 4px 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 84%, white), var(--bookmark, #0d7a4e) 45%, color-mix(in srgb, var(--bookmark, #0d7a4e) 84%, black));
+  color: var(--bookmark-ink, #fff);
+  box-shadow: 0 10px 24px rgb(7 69 44 / 38%);
+  opacity: 0;
+  transform: translateY(12px) rotate(-2deg);
+  pointer-events: none;
+  transition: opacity 220ms ease-out, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-back-to-top-visible {
+  opacity: 1;
+  transform: translateY(0) rotate(-2deg);
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nb-back-to-top-visible:hover { transform: translateY(-3px) rotate(0deg); }
+}
+.nb-back-to-top:active { transform: translateY(0) scale(0.96); transition-duration: 90ms; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-back-button, .nb-back-to-top { transition: none; }
 }
 
 /* --- Dashboard notebook identity --- */
@@ -935,8 +1043,12 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   width: 64px;
   height: 18px;
   transform: translateX(50%) rotate(-2deg);
-  background: var(--nb-tape);
-  border-radius: 2px;
+  background: var(--nb-tape-film);
+  clip-path: polygon(2% 14%, 5% 0, 95% 4%, 99% 16%, 97% 55%, 100% 85%, 94% 100%, 4% 96%, 0 82%, 2% 48%);
+  box-shadow: 0 2px 5px rgb(60 45 15 / 18%);
+  backdrop-filter: blur(1px) saturate(1.15);
+  -webkit-backdrop-filter: blur(1px) saturate(1.15);
+  opacity: 0.92;
   pointer-events: none;
 }
 [dir="ltr"] .db-stat::before {
@@ -1152,5 +1264,248 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   .db-row:hover,
   .db-row:active {
     transform: none;
+  }
+}
+
+/* --- Mockup round الف۱ ب۳ ج۲ د۲: shared paper craft --- */
+/* Real tape, not a coloured rectangle: translucent warm film with a
+   diagonal light streak, fine fibre texture, torn irregular ends
+   (clip-path), a soft shadow and a slight rotation. Rendered as an
+   aria-hidden span so it can sit above card borders. */
+.nb-tape-strip {
+  position: absolute;
+  top: -13px;
+  inset-inline-start: 50%;
+  z-index: 3;
+  width: 112px;
+  height: 27px;
+  pointer-events: none;
+  transform: translateX(50%) rotate(-2deg);
+  background: var(--nb-tape-film);
+  clip-path: polygon(1.5% 12%, 4% 0, 96% 3%, 99% 14%, 97.5% 52%, 100% 86%, 95% 100%, 3% 97%, 0 84%, 2% 48%);
+  box-shadow: 0 2px 5px rgb(60 45 15 / 18%);
+  backdrop-filter: blur(1px) saturate(1.15);
+  -webkit-backdrop-filter: blur(1px) saturate(1.15);
+  opacity: 0.92;
+}
+/* Corner tape: shorter, angled across the top-start corner. */
+.nb-tape-strip-corner {
+  top: -11px;
+  inset-inline-start: 22px;
+  width: 76px;
+  height: 23px;
+  transform: rotate(38deg);
+}
+/* Push-pin: glossy head with an off-centre highlight, rim shading and
+   a cast shadow, plus the tiny dark puncture under it. */
+.nb-pin {
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 26px;
+  z-index: 3;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 95%) 0 12%, rgb(255 255 255 / 25%) 26%, transparent 42%),
+    radial-gradient(circle at 50% 55%, #ff9d8a 0%, var(--ribbon) 58%, color-mix(in srgb, var(--ribbon) 62%, black) 100%);
+  box-shadow:
+    inset -2px -3px 5px rgb(0 0 0 / 32%),
+    inset 1px 2px 3px rgb(255 255 255 / 45%),
+    0 4px 7px rgb(0 0 0 / 34%);
+}
+.nb-pin::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: -5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translateX(50%);
+  background: rgb(0 0 0 / 28%);
+  filter: blur(1px);
+}
+/* Sticker label: printed-paper pill with a sheen sweep, faint fibre
+   texture, dashed inner stitch line, soft shadow, slight tilt. */
+.nb-sticker-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.7;
+  white-space: nowrap;
+  transform: rotate(-1.2deg);
+  background:
+    linear-gradient(105deg, rgb(255 255 255 / 38%), transparent 46%, rgb(0 0 0 / 5%)),
+    repeating-linear-gradient(94deg, rgb(255 255 255 / 6%) 0 2px, transparent 2px 5px),
+    var(--accent);
+  color: var(--accent-foreground);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, currentColor 38%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 3px 7px rgb(60 45 15 / 20%);
+}
+.nb-sticker-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 55%), 0 1px 2px rgb(0 0 0 / 25%);
+}
+
+/* الف۱ author card: lined notebook sheet with punched holes down the
+   start edge. Overrides .db-row (later in file, same specificity). */
+.nb-author-card {
+  position: relative;
+  padding-inline-start: 44px;
+  background-color: var(--nb-card);
+  background-image:
+    radial-gradient(circle 5px at 18px 20px, var(--nb-hole) 5px, rgb(0 0 0 / 14%) 6px, transparent 7px),
+    repeating-linear-gradient(to bottom, transparent 0 33px, var(--nb-line) 33px 34px);
+  background-size: 36px 34px, 100% 34px;
+  background-repeat: repeat-y, repeat;
+  background-position: right top, right top;
+}
+.nb-author-stat {
+  min-width: 88px;
+  padding: 6px 14px;
+  text-align: center;
+  background: color-mix(in srgb, var(--nb-page) 72%, var(--nb-card));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.nb-author-stat b {
+  display: block;
+  font-size: 1.3125rem;
+  font-weight: 900;
+  line-height: 1.4;
+}
+.nb-author-stat span {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.nb-author-stat-published b { color: var(--brand); }
+
+/* ب۳ comment form: torn blue sheet with the red margin line. The torn
+   top edge is a clip-path, so the shadow is a drop-shadow filter that
+   follows the tear instead of a clipped box-shadow. */
+.nb-comment-form {
+  position: relative;
+  padding: 36px 24px 24px;
+  padding-inline-start: 52px;
+  border: 1.5px solid var(--nb-comment-form-border);
+  border-radius: 0 0 14px 14px;
+  background: var(--nb-comment-form);
+  color: var(--nb-ink);
+  clip-path: polygon(0 10px, 3% 2px, 6% 9px, 9% 3px, 12% 10px, 15% 2px, 18% 9px, 21% 3px, 24% 10px, 27% 2px, 30% 9px, 33% 3px, 36% 10px, 39% 2px, 42% 9px, 45% 3px, 48% 10px, 51% 2px, 54% 9px, 57% 3px, 60% 10px, 63% 2px, 66% 9px, 69% 3px, 72% 10px, 75% 2px, 78% 9px, 81% 3px, 84% 10px, 87% 2px, 90% 9px, 93% 3px, 96% 10px, 100% 2px, 100% 100%, 0 100%);
+  filter: drop-shadow(0 10px 18px rgb(60 45 15 / 16%));
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-comment-form::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 14px;
+  inset-inline-start: 34px;
+  width: 2px;
+  background: var(--nb-margin);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nb-comment-form:hover { transform: translateY(-2px); }
+}
+
+/* ج۲ comment item: pinned pink note, lighter pink spectrum in both
+   themes (tokens above), slight tilt that straightens on hover. */
+.nb-comment-note {
+  position: relative;
+  margin-top: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--nb-comment-pink-border);
+  border-radius: 4px 4px 18px 4px;
+  background:
+    linear-gradient(168deg, rgb(255 255 255 / 22%), transparent 42%, rgb(0 0 0 / 4%)),
+    var(--nb-comment-pink);
+  color: var(--nb-ink);
+  box-shadow: 0 8px 20px rgb(60 45 15 / 15%);
+  transform: rotate(0.5deg);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-comment-note .nb-comment-muted { color: var(--nb-comment-pink-muted); }
+.nb-comment-note:nth-child(even) { transform: rotate(-0.5deg); }
+@media (hover: hover) and (pointer: fine) {
+  .nb-comment-note:hover,
+  .nb-comment-note:nth-child(even):hover {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow: 0 14px 28px rgb(60 45 15 / 20%);
+  }
+}
+
+/* د۲ contact form: large green sticky note. */
+.nb-contact-note {
+  position: relative;
+  margin-top: 10px;
+  border: 1.5px solid var(--nb-contact-green-border);
+  border-radius: 4px 4px 22px 4px;
+  background:
+    linear-gradient(168deg, rgb(255 255 255 / 20%), transparent 40%, rgb(0 0 0 / 4%)),
+    var(--nb-contact-green);
+  color: var(--nb-ink);
+  box-shadow: 0 12px 28px rgb(60 45 15 / 16%);
+  transform: rotate(-0.4deg);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nb-contact-note:hover {
+    transform: rotate(0deg) translateY(-2px);
+    box-shadow: 0 18px 36px rgb(60 45 15 / 20%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-comment-form,
+  .nb-comment-note,
+  .nb-contact-note {
+    transition: none;
+  }
+  .nb-comment-form:hover,
+  .nb-comment-note:hover,
+  .nb-contact-note:hover {
+    transform: rotate(0deg);
+  }
+  .nb-comment-note { transform: none; }
+  .nb-contact-note { transform: none; }
+}
+
+/* الف۱ on phones: stats keep three readable columns and the action
+   drops to its own full-width row (mockup mobile layout) instead of
+   squeezing the name column. */
+@media (max-width: 639px) {
+  .nb-author-card {
+    flex-wrap: wrap;
+    padding-inline-start: 36px;
+  }
+  .nb-author-card > div:first-child {
+    flex: 1 1 230px;
+  }
+  .nb-author-card > div:last-child {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .nb-author-card > div:last-child > button {
+    flex: 1;
+  }
+  .nb-author-stat {
+    min-width: 0;
+    padding: 6px 4px;
   }
 }

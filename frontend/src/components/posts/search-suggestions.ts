@@ -1,23 +1,29 @@
 "use server";
 
 import { getPublishedPosts } from "@/lib/posts";
+import { normalizeSearchText } from "@/lib/search-normalize";
 
 export type SearchSuggestion = { title: string; slug: string };
 
-/** Fold Arabic ي/ك and ZWNJ so Persian typing matches stored titles. */
-function normalize(value: string) {
-  return value
-    .replace(/ي/g, "ی")
-    .replace(/ك/g, "ک")
-    .replace(/‌/g, " ")
-    .trim()
-    .toLowerCase();
+/**
+ * Titles of the newest published articles, prefetched by the search
+ * box so autocomplete can answer instantly on the client. The read
+ * underneath is data-cached (300s in lib/posts), so this is cheap.
+ */
+export async function searchTitlesAction(): Promise<SearchSuggestion[]> {
+  try {
+    const feed = await getPublishedPosts({ page: 1, limit: 50, sort: "newest" });
+    return feed.data.map((post) => ({ title: post.title, slug: post.slug }));
+  } catch {
+    return [];
+  }
 }
 
 /**
- * Home search autocomplete: suggestions from existing published
- * articles only. Title matches rank before body-only matches; at
- * most 6, and nothing for queries shorter than 2 characters.
+ * Home search autocomplete fallback for matches beyond the prefetched
+ * newest titles: suggestions from existing published articles only.
+ * Title matches rank before body-only matches; at most 6, and nothing
+ * for queries shorter than 2 characters.
  */
 export async function searchSuggestionsAction(
   rawQuery: string,
@@ -25,22 +31,18 @@ export async function searchSuggestionsAction(
   const query = rawQuery.trim().slice(0, 100);
   if (query.length < 2) return [];
   try {
-    // Send the normalized query (Arabic ي/ك folded to Persian ی/ک,
-    // ZWNJ to space) so the backend search matches stored titles, and
-    // pull the largest candidate page (backend max 50) before ranking
-    // title matches first — a title hit beyond 20 body hits still wins.
     const feed = await getPublishedPosts({
       page: 1,
       limit: 50,
       sort: "newest",
-      search: normalize(query),
+      search: normalizeSearchText(query),
     });
-    const needle = normalize(query);
+    const needle = normalizeSearchText(query);
     const ranked = feed.data
       .map((post, index) => ({
         post,
         index,
-        titleMatch: normalize(post.title).includes(needle) ? 0 : 1,
+        titleMatch: normalizeSearchText(post.title).includes(needle) ? 0 : 1,
       }))
       .sort((a, b) => a.titleMatch - b.titleMatch || a.index - b.index);
     return ranked

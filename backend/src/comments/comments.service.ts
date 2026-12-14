@@ -13,7 +13,10 @@ import { ROLE } from '../roles/constants/role.constants';
 import type { RoleName } from '../roles/constants/role.constants';
 import type { UpdateCommentDto } from './dto/update-comment.dto';
 import { PublishedPosts } from '../published-posts/published-posts';
-import { CommentStatus } from '../generated/prisma/client';
+import {
+  CommentDeletedBy,
+  CommentStatus,
+} from '../generated/prisma/client';
 
 // Comment content is trimmed; blank or whitespace-only input is rejected before
 // any write, and the stored value is the trimmed text.
@@ -29,6 +32,8 @@ function normalizeCommentContent(content: unknown): string {
 const adminCommentSelect = {
   id: true,
   status: true,
+  deletedAt: true,
+  deletedBy: true,
   content: true,
   version: true,
   parentId: true,
@@ -49,6 +54,8 @@ const myCommentSelect = {
   id: true,
   content: true,
   status: true,
+  deletedAt: true,
+  deletedBy: true,
   version: true,
   postId: true,
   authorId: true,
@@ -103,6 +110,7 @@ export class CommentsService {
         postId,
         parentId: null,
         status: CommentStatus.APPROVED,
+        deletedAt: null,
       },
       orderBy: {
         createdAt: 'asc',
@@ -121,6 +129,7 @@ export class CommentsService {
         replies: {
           where: {
             status: CommentStatus.APPROVED,
+            deletedAt: null,
           },
           orderBy: {
             createdAt: 'asc',
@@ -167,6 +176,7 @@ export class CommentsService {
       where: {
         id: commentId,
         status: CommentStatus.PENDING,
+        deletedAt: null,
         version,
       },
       data: {
@@ -207,6 +217,7 @@ export class CommentsService {
       where: {
         id: commentId,
         status: CommentStatus.PENDING,
+        deletedAt: null,
         version,
       },
       data: {
@@ -316,6 +327,7 @@ export class CommentsService {
     const parentComment = await this.prisma.comment.findFirst({
       where: {
         id: parentCommentId,
+        deletedAt: null,
         post: this.publishedPosts.where(),
         ...(isAdmin
           ? { parentId: null, status: CommentStatus.APPROVED }
@@ -393,6 +405,9 @@ export class CommentsService {
       throw new NotFoundException('Comment not found.');
     }
 
+    if (comment.deletedAt)
+      throw new ConflictException('A deleted comment cannot be edited.');
+
     const isOwner = comment.authorId === currentUserId;
     const isAdmin = currentUserRole === ROLE.ADMIN;
 
@@ -451,12 +466,27 @@ export class CommentsService {
       );
     }
 
-    // Replies are also deleted because of onDelete: Cascade
-    await this.prisma.comment.delete({
-      where: {
-        id: commentId,
-      },
-    });
+    if (comment.deletedAt)
+      throw new ConflictException('Comment is already deleted.');
+
+    // Soft delete: the row stays so the owner/admin lists can show
+    // who deleted it (ADMIN moderating another's comment, or the
+    // comment's own author); public reads filter deletedAt out.
+    // Replies are soft-deleted with it, mirroring the old cascade,
+    // so no approved reply survives under a deleted parent.
+    const deletedBy =
+      isAdmin && !isOwner ? CommentDeletedBy.ADMIN : CommentDeletedBy.AUTHOR;
+    const deletedAt = new Date();
+    await this.prisma.$transaction([
+      this.prisma.comment.updateMany({
+        where: { parentId: commentId, deletedAt: null },
+        data: { deletedAt, deletedBy, version: { increment: 1 } },
+      }),
+      this.prisma.comment.update({
+        where: { id: commentId },
+        data: { deletedAt, deletedBy, version: { increment: 1 } },
+      }),
+    ]);
 
     this.logger.log({
       action: 'comment.deleted',

@@ -53,7 +53,9 @@ export function ProductionAuthorList({
       if (result.state === "success") {
         setAuthors((current) =>
           current.map((item) =>
-            item.id === result.author.id ? result.author : item,
+            item.id === result.author.id
+              ? { ...result.author, postStats: result.author.postStats ?? item.postStats }
+              : item,
           ),
         );
         setSelected(null);
@@ -86,6 +88,8 @@ export function ProductionAuthorList({
             return (
               <DashboardListRow
                 key={item.id}
+                className="nb-author-card"
+                actionsAlign="center"
                 actions={
                   <DashboardActionButton
                     variant={item.disabledAt ? "brand" : "destructive-outline"}
@@ -105,25 +109,60 @@ export function ProductionAuthorList({
                   </DashboardActionButton>
                 }
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="nb-sticky flex size-11 shrink-0 items-center justify-center rounded-full text-base font-extrabold shadow-sm"
-                  >
-                    {fa(shownName.slice(0, 1))}
-                  </span>
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-bold">{fa(shownName)}</p>
-                    <p className="text-sm text-muted-foreground">
-                      <bdi dir="ltr">{item.email}</bdi>
-                    </p>
-                    <DashboardChip
-                      variant={item.disabledAt ? "warn" : "ok"}
-                      sticky={Boolean(item.disabledAt)}
+                <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:gap-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[var(--nb-sheet)] bg-brand text-xl font-black text-brand-foreground shadow-[0_0_0_1.5px_var(--border)]"
                     >
-                      {item.disabledAt ? copy.disabled : copy.active}
-                    </DashboardChip>
+                      {fa(shownName.slice(0, 2))}
+                    </span>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="flex flex-wrap items-center gap-2 text-lg leading-snug font-black">
+                        {fa(shownName)}
+                        <DashboardChip
+                          variant={item.disabledAt ? "warn" : "ok"}
+                          sticky={Boolean(item.disabledAt)}
+                          className={item.disabledAt ? undefined : "nb-sticker-label"}
+                        >
+                          {item.disabledAt ? copy.disabled : copy.active}
+                        </DashboardChip>
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        <bdi dir="ltr">{item.email}</bdi>
+                      </p>
+                      {item.postStats ? (
+                        <p className="truncate text-[13px] text-muted-foreground">
+                          {item.postStats.latestPost ? (
+                            <>
+                              {copy.latestArticle}:{" "}
+                              <b className="font-bold text-foreground">
+                                {fa(item.postStats.latestPost.title)}
+                              </b>
+                              {item.postStats.latestPost.status === "DRAFT"
+                                ? ` (${copy.latestArticleDraft})`
+                                : ""}
+                            </>
+                          ) : (
+                            copy.noArticleYet
+                          )}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
+                  {item.postStats ? (
+                    <div className="grid max-w-md grid-cols-3 gap-2.5 xl:ms-auto xl:w-auto xl:max-w-none">
+                      <div className="nb-author-stat">
+                        <p><b>{fa(String(item.postStats.total))}</b><span>{copy.statsTotal}</span></p>
+                      </div>
+                      <div className="nb-author-stat nb-author-stat-published">
+                        <p><b>{fa(String(item.postStats.published))}</b><span>{copy.statsPublished}</span></p>
+                      </div>
+                      <div className="nb-author-stat">
+                        <p><b>{fa(String(item.postStats.drafts))}</b><span>{copy.statsDrafts}</span></p>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </DashboardListRow>
             );

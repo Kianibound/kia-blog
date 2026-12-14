@@ -39,6 +39,8 @@ export type CommentMinAggregateOutputType = {
   content: string | null
   status: $Enums.CommentStatus | null
   version: number | null
+  deletedAt: Date | null
+  deletedBy: $Enums.CommentDeletedBy | null
   postId: string | null
   authorId: string | null
   parentId: string | null
@@ -51,6 +53,8 @@ export type CommentMaxAggregateOutputType = {
   content: string | null
   status: $Enums.CommentStatus | null
   version: number | null
+  deletedAt: Date | null
+  deletedBy: $Enums.CommentDeletedBy | null
   postId: string | null
   authorId: string | null
   parentId: string | null
@@ -63,6 +67,8 @@ export type CommentCountAggregateOutputType = {
   content: number
   status: number
   version: number
+  deletedAt: number
+  deletedBy: number
   postId: number
   authorId: number
   parentId: number
@@ -85,6 +91,8 @@ export type CommentMinAggregateInputType = {
   content?: true
   status?: true
   version?: true
+  deletedAt?: true
+  deletedBy?: true
   postId?: true
   authorId?: true
   parentId?: true
@@ -97,6 +105,8 @@ export type CommentMaxAggregateInputType = {
   content?: true
   status?: true
   version?: true
+  deletedAt?: true
+  deletedBy?: true
   postId?: true
   authorId?: true
   parentId?: true
@@ -109,6 +119,8 @@ export type CommentCountAggregateInputType = {
   content?: true
   status?: true
   version?: true
+  deletedAt?: true
+  deletedBy?: true
   postId?: true
   authorId?: true
   parentId?: true
@@ -208,6 +220,8 @@ export type CommentGroupByOutputType = {
   content: string
   status: $Enums.CommentStatus
   version: number
+  deletedAt: Date | null
+  deletedBy: $Enums.CommentDeletedBy | null
   postId: string
   authorId: string
   parentId: string | null
@@ -243,6 +257,8 @@ export type CommentWhereInput = {
   content?: Prisma.StringFilter<"Comment"> | string
   status?: Prisma.EnumCommentStatusFilter<"Comment"> | $Enums.CommentStatus
   version?: Prisma.IntFilter<"Comment"> | number
+  deletedAt?: Prisma.DateTimeNullableFilter<"Comment"> | Date | string | null
+  deletedBy?: Prisma.EnumCommentDeletedByNullableFilter<"Comment"> | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFilter<"Comment"> | string
   authorId?: Prisma.StringFilter<"Comment"> | string
   parentId?: Prisma.StringNullableFilter<"Comment"> | string | null
@@ -259,6 +275,8 @@ export type CommentOrderByWithRelationInput = {
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deletedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   postId?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   parentId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -278,6 +296,8 @@ export type CommentWhereUniqueInput = Prisma.AtLeast<{
   content?: Prisma.StringFilter<"Comment"> | string
   status?: Prisma.EnumCommentStatusFilter<"Comment"> | $Enums.CommentStatus
   version?: Prisma.IntFilter<"Comment"> | number
+  deletedAt?: Prisma.DateTimeNullableFilter<"Comment"> | Date | string | null
+  deletedBy?: Prisma.EnumCommentDeletedByNullableFilter<"Comment"> | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFilter<"Comment"> | string
   authorId?: Prisma.StringFilter<"Comment"> | string
   parentId?: Prisma.StringNullableFilter<"Comment"> | string | null
@@ -294,6 +314,8 @@ export type CommentOrderByWithAggregationInput = {
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deletedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   postId?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   parentId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -314,6 +336,8 @@ export type CommentScalarWhereWithAggregatesInput = {
   content?: Prisma.StringWithAggregatesFilter<"Comment"> | string
   status?: Prisma.EnumCommentStatusWithAggregatesFilter<"Comment"> | $Enums.CommentStatus
   version?: Prisma.IntWithAggregatesFilter<"Comment"> | number
+  deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Comment"> | Date | string | null
+  deletedBy?: Prisma.EnumCommentDeletedByNullableWithAggregatesFilter<"Comment"> | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringWithAggregatesFilter<"Comment"> | string
   authorId?: Prisma.StringWithAggregatesFilter<"Comment"> | string
   parentId?: Prisma.StringNullableWithAggregatesFilter<"Comment"> | string | null
@@ -326,6 +350,8 @@ export type CommentCreateInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   createdAt?: Date | string
   updatedAt?: Date | string
   post: Prisma.PostCreateNestedOneWithoutCommentsInput
@@ -339,6 +365,8 @@ export type CommentUncheckedCreateInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   authorId: string
   parentId?: string | null
@@ -352,6 +380,8 @@ export type CommentUpdateInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   post?: Prisma.PostUpdateOneRequiredWithoutCommentsNestedInput
@@ -365,6 +395,8 @@ export type CommentUncheckedUpdateInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -378,6 +410,8 @@ export type CommentCreateManyInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   authorId: string
   parentId?: string | null
@@ -390,6 +424,8 @@ export type CommentUpdateManyMutationInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -399,6 +435,8 @@ export type CommentUncheckedUpdateManyInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -426,6 +464,8 @@ export type CommentCountOrderByAggregateInput = {
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrder
+  deletedBy?: Prisma.SortOrder
   postId?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   parentId?: Prisma.SortOrder
@@ -442,6 +482,8 @@ export type CommentMaxOrderByAggregateInput = {
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrder
+  deletedBy?: Prisma.SortOrder
   postId?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   parentId?: Prisma.SortOrder
@@ -454,6 +496,8 @@ export type CommentMinOrderByAggregateInput = {
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
   version?: Prisma.SortOrder
+  deletedAt?: Prisma.SortOrder
+  deletedBy?: Prisma.SortOrder
   postId?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   parentId?: Prisma.SortOrder
@@ -581,6 +625,10 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type NullableEnumCommentDeletedByFieldUpdateOperationsInput = {
+  set?: $Enums.CommentDeletedBy | null
+}
+
 export type CommentUpdateOneWithoutRepliesNestedInput = {
   create?: Prisma.XOR<Prisma.CommentCreateWithoutRepliesInput, Prisma.CommentUncheckedCreateWithoutRepliesInput>
   connectOrCreate?: Prisma.CommentCreateOrConnectWithoutRepliesInput
@@ -624,6 +672,8 @@ export type CommentCreateWithoutAuthorInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   createdAt?: Date | string
   updatedAt?: Date | string
   post: Prisma.PostCreateNestedOneWithoutCommentsInput
@@ -636,6 +686,8 @@ export type CommentUncheckedCreateWithoutAuthorInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   parentId?: string | null
   createdAt?: Date | string
@@ -677,6 +729,8 @@ export type CommentScalarWhereInput = {
   content?: Prisma.StringFilter<"Comment"> | string
   status?: Prisma.EnumCommentStatusFilter<"Comment"> | $Enums.CommentStatus
   version?: Prisma.IntFilter<"Comment"> | number
+  deletedAt?: Prisma.DateTimeNullableFilter<"Comment"> | Date | string | null
+  deletedBy?: Prisma.EnumCommentDeletedByNullableFilter<"Comment"> | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFilter<"Comment"> | string
   authorId?: Prisma.StringFilter<"Comment"> | string
   parentId?: Prisma.StringNullableFilter<"Comment"> | string | null
@@ -689,6 +743,8 @@ export type CommentCreateWithoutPostInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   createdAt?: Date | string
   updatedAt?: Date | string
   author: Prisma.UserCreateNestedOneWithoutCommentsInput
@@ -701,6 +757,8 @@ export type CommentUncheckedCreateWithoutPostInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   authorId: string
   parentId?: string | null
   createdAt?: Date | string
@@ -739,6 +797,8 @@ export type CommentCreateWithoutRepliesInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   createdAt?: Date | string
   updatedAt?: Date | string
   post: Prisma.PostCreateNestedOneWithoutCommentsInput
@@ -751,6 +811,8 @@ export type CommentUncheckedCreateWithoutRepliesInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   authorId: string
   parentId?: string | null
@@ -768,6 +830,8 @@ export type CommentCreateWithoutParentInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   createdAt?: Date | string
   updatedAt?: Date | string
   post: Prisma.PostCreateNestedOneWithoutCommentsInput
@@ -780,6 +844,8 @@ export type CommentUncheckedCreateWithoutParentInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   authorId: string
   createdAt?: Date | string
@@ -813,6 +879,8 @@ export type CommentUpdateWithoutRepliesInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   post?: Prisma.PostUpdateOneRequiredWithoutCommentsNestedInput
@@ -825,6 +893,8 @@ export type CommentUncheckedUpdateWithoutRepliesInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -853,6 +923,8 @@ export type CommentCreateManyAuthorInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   parentId?: string | null
   createdAt?: Date | string
@@ -864,6 +936,8 @@ export type CommentUpdateWithoutAuthorInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   post?: Prisma.PostUpdateOneRequiredWithoutCommentsNestedInput
@@ -876,6 +950,8 @@ export type CommentUncheckedUpdateWithoutAuthorInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -888,6 +964,8 @@ export type CommentUncheckedUpdateManyWithoutAuthorInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -899,6 +977,8 @@ export type CommentCreateManyPostInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   authorId: string
   parentId?: string | null
   createdAt?: Date | string
@@ -910,6 +990,8 @@ export type CommentUpdateWithoutPostInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   author?: Prisma.UserUpdateOneRequiredWithoutCommentsNestedInput
@@ -922,6 +1004,8 @@ export type CommentUncheckedUpdateWithoutPostInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -934,6 +1018,8 @@ export type CommentUncheckedUpdateManyWithoutPostInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -945,6 +1031,8 @@ export type CommentCreateManyParentInput = {
   content: string
   status?: $Enums.CommentStatus
   version?: number
+  deletedAt?: Date | string | null
+  deletedBy?: $Enums.CommentDeletedBy | null
   postId: string
   authorId: string
   createdAt?: Date | string
@@ -956,6 +1044,8 @@ export type CommentUpdateWithoutParentInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   post?: Prisma.PostUpdateOneRequiredWithoutCommentsNestedInput
@@ -968,6 +1058,8 @@ export type CommentUncheckedUpdateWithoutParentInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -980,6 +1072,8 @@ export type CommentUncheckedUpdateManyWithoutParentInput = {
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumCommentStatusFieldUpdateOperationsInput | $Enums.CommentStatus
   version?: Prisma.IntFieldUpdateOperationsInput | number
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletedBy?: Prisma.NullableEnumCommentDeletedByFieldUpdateOperationsInput | $Enums.CommentDeletedBy | null
   postId?: Prisma.StringFieldUpdateOperationsInput | string
   authorId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1022,6 +1116,8 @@ export type CommentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   content?: boolean
   status?: boolean
   version?: boolean
+  deletedAt?: boolean
+  deletedBy?: boolean
   postId?: boolean
   authorId?: boolean
   parentId?: boolean
@@ -1039,6 +1135,8 @@ export type CommentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   content?: boolean
   status?: boolean
   version?: boolean
+  deletedAt?: boolean
+  deletedBy?: boolean
   postId?: boolean
   authorId?: boolean
   parentId?: boolean
@@ -1054,6 +1152,8 @@ export type CommentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   content?: boolean
   status?: boolean
   version?: boolean
+  deletedAt?: boolean
+  deletedBy?: boolean
   postId?: boolean
   authorId?: boolean
   parentId?: boolean
@@ -1069,6 +1169,8 @@ export type CommentSelectScalar = {
   content?: boolean
   status?: boolean
   version?: boolean
+  deletedAt?: boolean
+  deletedBy?: boolean
   postId?: boolean
   authorId?: boolean
   parentId?: boolean
@@ -1076,7 +1178,7 @@ export type CommentSelectScalar = {
   updatedAt?: boolean
 }
 
-export type CommentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "content" | "status" | "version" | "postId" | "authorId" | "parentId" | "createdAt" | "updatedAt", ExtArgs["result"]["comment"]>
+export type CommentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "content" | "status" | "version" | "deletedAt" | "deletedBy" | "postId" | "authorId" | "parentId" | "createdAt" | "updatedAt", ExtArgs["result"]["comment"]>
 export type CommentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   post?: boolean | Prisma.PostDefaultArgs<ExtArgs>
   author?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1108,6 +1210,8 @@ export type $CommentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     content: string
     status: $Enums.CommentStatus
     version: number
+    deletedAt: Date | null
+    deletedBy: $Enums.CommentDeletedBy | null
     postId: string
     authorId: string
     parentId: string | null
@@ -1544,6 +1648,8 @@ export interface CommentFieldRefs {
   readonly content: Prisma.FieldRef<"Comment", 'String'>
   readonly status: Prisma.FieldRef<"Comment", 'CommentStatus'>
   readonly version: Prisma.FieldRef<"Comment", 'Int'>
+  readonly deletedAt: Prisma.FieldRef<"Comment", 'DateTime'>
+  readonly deletedBy: Prisma.FieldRef<"Comment", 'CommentDeletedBy'>
   readonly postId: Prisma.FieldRef<"Comment", 'String'>
   readonly authorId: Prisma.FieldRef<"Comment", 'String'>
   readonly parentId: Prisma.FieldRef<"Comment", 'String'>

@@ -9,11 +9,27 @@ import { fa } from "@/lib/utils";
 
 const PAGE_SIZE = 5;
 
-function CommentMeta({ reply }: { reply: PublicReply }) {
+function CommentAvatar({ name, small = false }: { name: string; small?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-      <p className="font-semibold text-foreground wrap-anywhere">{fa(reply.authorName)}</p>
-      <time dateTime={reply.createdAt}>{formatPublicationDate(reply.createdAt)}</time>
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full border-[3px] border-[var(--nb-sheet)] bg-brand font-black text-brand-foreground shadow-[0_0_0_1.5px_var(--border)] ${small ? "size-9 text-sm" : "size-11 text-base"}`}
+    >
+      {fa(name.trim().slice(0, 1) || "؟")}
+    </span>
+  );
+}
+
+function CommentMeta({ reply, small = false }: { reply: PublicReply; small?: boolean }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <CommentAvatar name={reply.authorName} small={small} />
+      <div className="min-w-0">
+        <p className="leading-snug font-black wrap-anywhere">{fa(reply.authorName)}</p>
+        <time dateTime={reply.createdAt} className="nb-comment-muted text-[13px]">
+          {formatPublicationDate(reply.createdAt)}
+        </time>
+      </div>
     </div>
   );
 }
@@ -50,18 +66,26 @@ export function ArticleCommentsList({ comments }: { comments: PublicComment[] })
         {copy.article.showing} {fa(String(shown.length))} {copy.article.of}{" "}
         {fa(String(comments.length))} {copy.article.commentsCount}
       </p>
-      <ul aria-label={copy.article.title} className="divide-y divide-border overflow-hidden rounded-[12px] border border-border bg-[var(--nb-card)]">
+      <ul aria-label={copy.article.title} className="space-y-6">
         {shown.map((comment) => (
-          <li key={comment.id} className="space-y-4 p-4 px-4.5">
+          <li key={comment.id} className="nb-comment-note">
+            <span aria-hidden="true" className="nb-tape-strip" />
+            <span aria-hidden="true" className="nb-pin" />
             <div className="space-y-3">
-              <CommentMeta reply={comment} />
+              <div className="flex flex-wrap items-center gap-3">
+                <CommentMeta reply={comment} />
+                <span className="nb-sticker-label ms-auto">{copy.status.approved}</span>
+              </div>
               <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
             </div>
             {comment.replies.length > 0 && (
-              <ul aria-label={copy.article.replies} className="ms-4 space-y-4 rounded-[12px] border-s-4 border-brand bg-secondary/50 p-4 sm:ms-6">
+              <ul
+                aria-label={copy.article.replies}
+                className="mt-4 ms-2 space-y-4 rounded-[12px] border-s-4 border-brand bg-[color-mix(in_srgb,var(--nb-sheet)_55%,transparent)] p-4 sm:ms-6"
+              >
                 {comment.replies.map((reply) => (
-                  <li key={reply.id} className="space-y-3">
-                    <CommentMeta reply={reply} />
+                  <li key={reply.id} className="space-y-2">
+                    <CommentMeta reply={reply} small />
                     <p className="whitespace-pre-wrap wrap-anywhere">{fa(reply.content)}</p>
                   </li>
                 ))}

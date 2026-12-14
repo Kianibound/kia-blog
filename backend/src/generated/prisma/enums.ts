@@ -25,3 +25,11 @@ export const CommentStatus = {
 } as const
 
 export type CommentStatus = (typeof CommentStatus)[keyof typeof CommentStatus]
+
+
+export const CommentDeletedBy = {
+  ADMIN: 'ADMIN',
+  AUTHOR: 'AUTHOR'
+} as const
+
+export type CommentDeletedBy = (typeof CommentDeletedBy)[keyof typeof CommentDeletedBy]

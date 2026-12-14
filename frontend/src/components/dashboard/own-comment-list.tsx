@@ -53,7 +53,7 @@ export function OwnCommentList({ initialComments, saveAction, deleteAction }: {
   return <section aria-label="فهرست کامنت‌های من" aria-busy={busy} className="min-h-160 space-y-6">
     {comments.length ? <ul className="space-y-4">{comments.map(comment => <li key={comment.id}><Card className="space-y-4 p-6">
       <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.text)}</p>
-      <p><span className="rounded-control bg-secondary px-4 py-2 text-sm text-secondary-foreground">{comment.status === "PENDING" ? "در انتظار تأیید" : "تأییدشده"}</span></p>
+      <p><span className="rounded-control bg-secondary px-4 py-2 text-sm text-secondary-foreground">{comment.status === "PENDING" ? "در انتظار تأیید" : "تأیید شده"}</span></p>
       <div className="flex flex-wrap gap-4"><Button size="lg" disabled={blocked} onClick={() => open(comment, "edit")}>ویرایش</Button><Button size="lg" variant="destructive" disabled={blocked} aria-haspopup="dialog" onClick={() => open(comment, "delete")}>حذف کامنت</Button></div>
     </Card></li>)}</ul> : <Card className="min-h-64 p-6"><p>هنوز کامنتی ثبت نکرده‌اید.</p></Card>}
     <p ref={feedback} tabIndex={-1} role={!selected && message ? failed ? "alert" : "status" : undefined} aria-live="polite" className="min-h-24">{!selected ? message : ""}</p>

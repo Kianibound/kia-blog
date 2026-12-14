@@ -40,10 +40,15 @@ describe('UsersService admin account guards', () => {
   const refreshToken = {
     updateMany: jest.fn<(args: unknown) => Promise<unknown>>(),
   };
+  const post = {
+    groupBy: jest.fn<(args: unknown) => Promise<unknown[]>>(),
+    findMany: jest.fn<(args: unknown) => Promise<unknown[]>>(),
+  };
   const prisma = {
     user,
     refreshToken,
     comment,
+    post,
     $transaction: jest.fn(
       async (run: (tx: unknown) => Promise<unknown>) =>
         run({ user, refreshToken, comment }),
@@ -66,6 +71,8 @@ describe('UsersService admin account guards', () => {
     user.deleteMany.mockResolvedValue({ count: 1 });
     comment.groupBy.mockResolvedValue([]);
     comment.findMany.mockResolvedValue([]);
+    post.groupBy.mockResolvedValue([]);
+    post.findMany.mockResolvedValue([]);
   });
 
   describe('activateAuthor', () => {
@@ -154,6 +161,61 @@ describe('UsersService admin account guards', () => {
       });
       expect(user.count).toHaveBeenCalledWith(
         expect.objectContaining({ where: expect.anything() }),
+      );
+      // No articles: zeroed stats, no latest post.
+      expect(result.data[0].postStats).toEqual({
+        total: 0,
+        published: 0,
+        drafts: 0,
+        latestPost: null,
+      });
+    });
+
+    it('adds per-author article stats and the latest article', async () => {
+      user.findMany.mockResolvedValue([row('AUTHOR')]);
+      user.count.mockResolvedValue(1);
+      post.groupBy.mockResolvedValue([
+        { authorId: 'target-1', status: 'PUBLISHED', _count: { _all: 9 } },
+        { authorId: 'target-1', status: 'DRAFT', _count: { _all: 3 } },
+        { authorId: 'target-1', status: 'DEPRECATED', _count: { _all: 1 } },
+      ]);
+      const updatedAt = new Date('2026-12-10T10:00:00.000Z');
+      post.findMany.mockResolvedValue([
+        {
+          authorId: 'target-1',
+          title: 'آخرین مقاله',
+          slug: 'latest-post',
+          status: 'DRAFT',
+          updatedAt,
+        },
+      ]);
+      const result = await service.findAdminUsers({
+        page: 1,
+        limit: 100,
+        role: 'AUTHOR',
+      });
+      expect(result.data[0].postStats).toEqual({
+        total: 13,
+        published: 9,
+        drafts: 3,
+        latestPost: {
+          title: 'آخرین مقاله',
+          slug: 'latest-post',
+          status: 'DRAFT',
+          updatedAt,
+        },
+      });
+      expect(post.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['authorId', 'status'],
+          where: { authorId: { in: ['target-1'] } },
+        }),
+      );
+      expect(post.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          distinct: ['authorId'],
+          where: { authorId: { in: ['target-1'] } },
+        }),
       );
     });
   });

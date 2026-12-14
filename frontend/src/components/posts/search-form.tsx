@@ -12,8 +12,10 @@ import { toast } from "@/components/ui/toast";
 import { fa } from "@/lib/utils";
 import { postsHref, type PostsQuery } from "@/lib/posts-query";
 import { SortDropdown, type SortValue } from "./sort-dropdown";
+import { normalizeSearchText } from "@/lib/search-normalize";
 import {
   searchSuggestionsAction,
+  searchTitlesAction,
   type SearchSuggestion,
 } from "./search-suggestions";
 
@@ -27,6 +29,42 @@ export function SearchForm({ query }: { query: PostsQuery }) {
   const listId = useId();
   const debounce = useRef<number | null>(null);
   const sequence = useRef(0);
+  // Prefetched newest titles: autocomplete answers from these
+  // instantly; the server search only fills in older matches.
+  const titles = useRef<SearchSuggestion[] | null>(null);
+  const titlesLoading = useRef(false);
+  const resultCache = useRef(new Map<string, SearchSuggestion[]>());
+
+  function prefetchTitles() {
+    if (titles.current !== null || titlesLoading.current) return;
+    titlesLoading.current = true;
+    void searchTitlesAction()
+      .then((loaded) => {
+        titles.current = loaded;
+      })
+      .catch(() => {
+        titles.current = [];
+      })
+      .finally(() => {
+        titlesLoading.current = false;
+      });
+  }
+
+  // Warm the title cache when the browser is idle, so the first
+  // keystroke already has local suggestions.
+  useEffect(() => {
+    const idle = window.requestIdleCallback?.(() => prefetchTitles(), {
+      timeout: 2000,
+    });
+    const fallback =
+      idle === undefined
+        ? window.setTimeout(prefetchTitles, 1200)
+        : undefined;
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback?.(idle);
+      if (fallback !== undefined) window.clearTimeout(fallback);
+    };
+  }, []);
 
   useEffect(() => {
     const form = formRef.current;
@@ -60,32 +98,63 @@ export function SearchForm({ query }: { query: PostsQuery }) {
     setActive(-1);
   }
 
+  function localSuggestions(value: string): SearchSuggestion[] {
+    if (!titles.current) return [];
+    const needle = normalizeSearchText(value);
+    return titles.current
+      .filter((item) => normalizeSearchText(item.title).includes(needle))
+      .slice(0, 6);
+  }
+
+  function showSuggestions(results: SearchSuggestion[]) {
+    setSuggestions(results);
+    setActive(-1);
+    setOpen(results.length > 0);
+  }
+
   function handleChange(value: string) {
     if (debounce.current !== null) window.clearTimeout(debounce.current);
     const ticket = ++sequence.current;
-    // Stale suggestions never stay open/highlighted for new input.
-    closeSuggestions();
     if (value.trim().length < 2) {
       setSuggestions([]);
       closeSuggestions();
       return;
     }
+    const cacheKey = normalizeSearchText(value);
+    const cached = resultCache.current.get(cacheKey);
+    if (cached) {
+      showSuggestions(cached);
+      return;
+    }
+    // Instant local answer from the prefetched titles; no waiting
+    // for a server round-trip on every keystroke.
+    const local = localSuggestions(value);
+    if (local.length > 0) showSuggestions(local);
+    else closeSuggestions();
+    // Short debounce, then the server search fills in matches older
+    // than the prefetched titles. The sequence guard drops stale
+    // responses (the abort for server actions: ignore, never render).
     debounce.current = window.setTimeout(() => {
       void searchSuggestionsAction(value)
         .then((results) => {
-          // Sequence guard: a slow earlier response never overwrites
-          // suggestions for the current input.
           if (sequence.current !== ticket) return;
-          setSuggestions(results);
-          setActive(-1);
-          setOpen(results.length > 0);
+          const merged = [...local];
+          for (const item of results) {
+            if (!merged.some((seen) => seen.slug === item.slug))
+              merged.push(item);
+          }
+          const final = merged.slice(0, 6);
+          resultCache.current.set(cacheKey, final);
+          showSuggestions(final);
         })
         .catch(() => {
           if (sequence.current !== ticket) return;
-          setSuggestions([]);
-          closeSuggestions();
+          if (local.length === 0) {
+            setSuggestions([]);
+            closeSuggestions();
+          }
         });
-    }, 250);
+    }, 120);
   }
 
   function goToArticle(suggestion: SearchSuggestion) {
@@ -116,8 +185,31 @@ export function SearchForm({ query }: { query: PostsQuery }) {
     }
   }
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    // Client-side search: never a full page refresh. Navigate with
+    // the router (results stay on this page) and bring the results
+    // into view, since they sit below the hero/search box.
+    event.preventDefault();
+    closeSuggestions();
+    const data = new FormData(event.currentTarget);
+    const value = String(data.get("search") ?? "").trim();
+    const href = postsHref({
+      ...query,
+      search: value || undefined,
+      sort,
+      page: 1,
+    });
+    router.push(href, { scroll: false });
+    const scrollToResults = () =>
+      document
+        .getElementById("published-posts")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(scrollToResults);
+    window.setTimeout(scrollToResults, 350);
+  }
+
   return (
-    <Form ref={formRef} action="/" prefetch={false} role="search" aria-label={messages.search.form} className="grid gap-4 sm:grid-cols-3">
+    <Form ref={formRef} action="/" prefetch={false} onSubmit={handleSubmit} role="search" aria-label={messages.search.form} className="grid gap-4 sm:grid-cols-3">
       <Field label={messages.search.label} htmlFor="article-search" className="min-w-0 sm:col-span-2">
         <div
           className="relative"
@@ -147,6 +239,7 @@ export function SearchForm({ query }: { query: PostsQuery }) {
             onChange={(event) => handleChange(event.target.value)}
             onKeyDown={handleKeyDown}
             onFocus={(event) => {
+              prefetchTitles();
               if (suggestions.length > 0 && event.target.value.trim().length >= 2)
                 setOpen(true);
             }}

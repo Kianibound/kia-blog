@@ -1,7 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { AuthorResponseDto } from '../../common/dto/response.dto';
 import { PaginationMetaResponseDto } from '../../posts/dto/post-response.dto';
-import { CommentStatus } from '../../generated/prisma/client';
+import {
+  CommentDeletedBy,
+  CommentStatus,
+} from '../../generated/prisma/client';
 
 export class CommentResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -14,6 +17,21 @@ export class CommentResponseDto {
       'PENDING comments are hidden from public reads; APPROVED are publicly visible.',
   })
   status: CommentStatus;
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'Soft-delete time; null while the comment is alive. Deleted comments stay in owner/admin lists and are hidden from public reads.',
+  })
+  deletedAt: Date | null;
+  @ApiProperty({
+    enum: CommentDeletedBy,
+    nullable: true,
+    description:
+      'Who soft-deleted it: ADMIN (moderating another user) or AUTHOR (the comment author). Null while alive.',
+  })
+  deletedBy: CommentDeletedBy | null;
   @ApiProperty({
     type: 'integer',
     description:
@@ -49,6 +67,10 @@ export class AdminCommentSummaryResponseDto {
   id: string;
   @ApiProperty({ enum: CommentStatus })
   status: CommentStatus;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  deletedAt: Date | null;
+  @ApiProperty({ enum: CommentDeletedBy, nullable: true })
+  deletedBy: CommentDeletedBy | null;
   @ApiProperty()
   content: string;
   @ApiProperty({
@@ -79,7 +101,8 @@ export class AdminCommentsResponseDto {
   meta: PaginationMetaResponseDto;
 }
 
-// The authenticated user's own comments (PENDING and APPROVED), newest first.
+// The authenticated user's own comments in every state (PENDING,
+// APPROVED, REJECTED and soft-deleted), newest first.
 export class MyCommentsResponseDto {
   @ApiProperty({ type: [CommentResponseDto] })
   data: CommentResponseDto[];

@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { messages } from "@/i18n/messages/fa";
 
-const SHOW_AFTER_PX = 400;
+/** Appears after a short scroll — not only at the very end. */
+const SHOW_AFTER_PX = 600;
 
+/**
+ * Notebook bookmark tab fixed at the viewport edge, outside the
+ * paper sheet, so it is reachable anywhere on a long article.
+ */
 export function BackToTop() {
   const [visible, setVisible] = useState(false);
 
@@ -23,20 +27,15 @@ export function BackToTop() {
   };
 
   return (
-    <Button
-      variant="outline"
-      size="icon"
-      className={
-        visible
-          ? "nb-sticky fixed bottom-4 end-4 z-40 min-h-11 min-w-11 border-0 shadow-lg motion-reduce:transition-none"
-          : "nb-sticky pointer-events-none fixed bottom-4 end-4 z-40 min-h-11 min-w-11 border-0 opacity-0 shadow-lg motion-reduce:transition-none"
-      }
+    <button
+      type="button"
+      className={`nb-back-to-top${visible ? " nb-back-to-top-visible" : ""} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}
       aria-label={messages.public.backToTop}
       aria-hidden={!visible}
       tabIndex={visible ? undefined : -1}
       onClick={scrollToTop}
     >
-      <ArrowUp aria-hidden="true" />
-    </Button>
+      <ArrowUp aria-hidden="true" className="size-7" strokeWidth={2.5} />
+    </button>
   );
 }

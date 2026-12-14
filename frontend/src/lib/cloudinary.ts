@@ -1,8 +1,9 @@
 const CLOUDINARY_HOST = "res.cloudinary.com";
 const UPLOAD_PREFIX = /^(\/[^/]+\/image\/upload\/)(.*)$/;
 
-/** Card cover: 800×450 (16:9), smart crop keeps the subject in frame, never distorts. */
-export const CARD_TRANSFORMATION = "w_800,h_450,c_fill,g_auto,f_auto,q_auto";
+/** Card cover: at most 800px wide, no crop — the whole image keeps
+ *  its own ratio and is contained on a soft backdrop in the card. */
+export const CARD_TRANSFORMATION = "w_800,c_limit,f_auto,q_auto";
 /** Detail hero: at most 1200px wide, no crop — the full image keeps its own ratio. */
 export const HERO_TRANSFORMATION = "w_1200,c_limit,f_auto,q_auto";
 /** Author/account avatar: rendered at most 56px, so 112px covers retina. */
@@ -76,10 +77,10 @@ function srcSet(
   return candidates.join(", ");
 }
 
-/** Card cover candidates: 400w for the narrow list frame, 800w for featured/retina. */
+/** Card cover candidates: 400w for grid cards, 800w for featured/retina. */
 export function coverCardSrcSet(src: string): string | undefined {
   return srcSet(src, [
-    { width: 400, transformation: "w_400,h_225,c_fill,g_auto,f_auto,q_auto" },
+    { width: 400, transformation: "w_400,c_limit,f_auto,q_auto" },
     { width: 800, transformation: CARD_TRANSFORMATION },
   ]);
 }
