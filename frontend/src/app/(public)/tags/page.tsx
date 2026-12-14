@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { DiscoveryLoading } from "@/components/posts/discovery-loading";
 import { TaxonomyIndex } from "@/components/posts/taxonomy-index";
 import { messages } from "@/i18n/messages/fa";
-import { getEditorTaxonomy } from "@/lib/taxonomy";
+import { getPublicTags } from "@/lib/taxonomy";
 
 // ISR: public data is cached (lib fetches revalidate 300s) and article/
 // taxonomy actions revalidatePath("/", "layout") on publish/edit, so
@@ -18,8 +18,9 @@ export const metadata: Metadata = {
 };
 
 async function TagsContent() {
-  const taxonomy = await getEditorTaxonomy();
-  if (!taxonomy)
+  // Tags only — this page never pays for the categories read.
+  const tags = await getPublicTags();
+  if (!tags)
     return (
       <div className="space-y-8">
         <h1 className="text-3xl leading-tight font-black">
@@ -28,7 +29,7 @@ async function TagsContent() {
         <p role="alert">{messages.discovery.taxonomyUnavailable}</p>
       </div>
     );
-  return <TaxonomyIndex kind="tags" items={taxonomy.tags} />;
+  return <TaxonomyIndex kind="tags" items={tags} />;
 }
 
 export default function TagsPage() {

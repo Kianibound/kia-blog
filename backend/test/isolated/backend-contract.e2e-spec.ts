@@ -16,7 +16,7 @@ import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/database/prisma.service';
 import { MailService } from '../../src/mail/mail.service';
 import { CloudinaryService } from '../../src/media/cloudinary.service';
-import { userAdminSelect, userPublicSelect } from '../../src/users/user.select';
+import { userAdminListSelect, userAdminSelect, userPublicSelect } from '../../src/users/user.select';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { Prisma } from '../../src/generated/prisma/client';
 import { setupSwagger, setupSwaggerForEnvironment } from '../../src/swagger';
@@ -70,6 +70,7 @@ describe('Backend contracts with isolated I/O', () => {
       findFirst: query(),
       findUnique: query(),
       findMany: query(),
+      count: query(),
       create: query(),
       update: query(),
     },
@@ -283,6 +284,7 @@ describe('Backend contracts with isolated I/O', () => {
         : { ...safeUser, passwordHash },
     );
     persistence.user.findMany.mockResolvedValue([safeUser]);
+    persistence.user.count.mockResolvedValue(1);
     persistence.user.create.mockResolvedValue(safeUser);
     persistence.user.update.mockResolvedValue(safeUser);
     persistence.role.findUnique.mockImplementation(async (args) => ({
@@ -1459,6 +1461,9 @@ describe('Backend contracts with isolated I/O', () => {
         .expect([]);
       expect(delegate().findMany).toHaveBeenCalledWith({
         orderBy: { name: 'asc' },
+        include: {
+          _count: { select: { posts: { where: { status: 'PUBLISHED' } } } },
+        },
       });
     });
     it('requires admin rights for writes', async () => {
@@ -5247,7 +5252,7 @@ describe('Backend contracts with isolated I/O', () => {
         .auth(admin, { type: 'bearer' })
         .expect(200);
       expect(detail.body.disabledAt).toBe(disabled.body.disabledAt);
-      expect(list.body[0].disabledAt).toBe(disabled.body.disabledAt);
+      expect(list.body.data[0].disabledAt).toBe(disabled.body.disabledAt);
       expect(detail.body).not.toHaveProperty('passwordHash');
     });
 
@@ -5456,8 +5461,12 @@ describe('Backend contracts with isolated I/O', () => {
       const publicSchema = document.components!.schemas!
         .UserResponseDto as SchemaObject;
       expect(publicSchema.properties).not.toHaveProperty('disabledAt');
+      expect(
+        JSON.stringify(
+          document.paths['/admin/users'].get!.responses['200'],
+        ),
+      ).toContain('#/components/schemas/AdminUsersResponseDto');
       for (const [path, verb, status] of [
-        ['/admin/users', 'get', '200'],
         ['/admin/users/{id}', 'get', '200'],
         ['/admin/users/{id}/role', 'patch', '200'],
         ['/admin/authors', 'post', '201'],
@@ -5767,11 +5776,15 @@ describe('Backend contracts with isolated I/O', () => {
         .get('/admin/users/user-1')
         .auth(auth(), { type: 'bearer' })
         .expect(200);
-      expect(list.body[0].passwordHash).toBeUndefined();
+      expect(list.body.data[0].passwordHash).toBeUndefined();
+      expect(list.body.meta).toMatchObject({ page: 1, limit: 10, total: 1 });
       expect(detail.body.passwordHash).toBeUndefined();
       expect(persistence.user.findMany).toHaveBeenCalledWith({
-        select: userAdminSelect,
-        orderBy: { createdAt: 'desc' },
+        where: {},
+        select: userAdminListSelect,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: 0,
+        take: 10,
       });
       expect(persistence.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },

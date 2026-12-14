@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import {
   deleteCommentAction,
@@ -44,6 +45,7 @@ export function ProductionOwnCommentList({
   const [removeState, setRemoveState] = useState<RemoveState>("idle");
   const [removeFailure, setRemoveFailure] = useState("");
   const pending = useRef(false);
+  const router = useRouter();
 
   const busy = editState === "saving" || removeState === "pending";
 
@@ -108,8 +110,14 @@ export function ProductionOwnCommentList({
     try {
       const result = await deleteCommentAction(target.id, csrfToken);
       if (result.state === "success") {
-        setComments((current) => current.filter((item) => item.id !== target.id));
+        // Nest cascades replies; mirror that locally at once.
+        setComments((current) =>
+          current.filter(
+            (item) => item.id !== target.id && item.parentId !== target.id,
+          ),
+        );
         setRemoving(null);
+        router.refresh();
         setRemoveState("idle");
         setNotice(copy.own.removed);
         toast(dashboardCopy.commentToasts.removed);

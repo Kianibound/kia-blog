@@ -1,33 +1,18 @@
-import { Suspense } from "react";
 import { SiteHeader } from "@/components/public/site-header";
 import { SiteFooter } from "@/components/public/site-footer";
-import { AccountEntry } from "@/components/public/account-entry";
-import { getPublicAccount } from "@/lib/auth/current-user";
-import { getPublicCategories, type Category } from "@/lib/categories";
+import { AccountHeader } from "@/components/public/account-header";
+import { PublicPrefetch } from "@/components/public/public-prefetch";
+import { getPublicCategories } from "@/lib/categories";
 
 /**
- * The signed-in identity is the one private, uncacheable read on public
- * pages: it needs the session cookie plus a no-store backend hop
- * (~1s on Faable). It therefore streams in behind Suspense instead of
- * blocking the whole HTML shell — page content paints immediately and
- * only the account corner of the header waits for the session check.
- * Anonymous visitors resolve instantly (no cookie, no backend call).
+ * Public shell with no per-request private reads: the signed-in identity
+ * (session cookie + no-store backend hop) used to opt this whole tree
+ * out of static/ISR rendering. It now resolves in the AccountHeader
+ * client island via the shared viewer context, so about/contact/
+ * categories/tags/articles prerender and home/category/tag/search keep
+ * only their searchParams dynamism on cached data. No account, CSRF or
+ * bookmark data ever enters the static HTML.
  */
-async function AccountHeader({ categories }: { categories: Category[] | null }) {
-  const account = await getPublicAccount();
-  return (
-    <SiteHeader
-      categories={categories}
-      mobileAccount={
-        account
-          ? { canWrite: account.user.role === "AUTHOR" || account.user.role === "ADMIN" }
-          : null
-      }
-      accountEntry={account ? <AccountEntry account={account} /> : undefined}
-    />
-  );
-}
-
 export default async function PublicLayout({
   children,
   accountEntry,
@@ -41,7 +26,7 @@ export default async function PublicLayout({
 }) {
   // Public taxonomy is data-cached (300s, stale-while-revalidate), so
   // awaiting it here is ~free when warm and keeps the header complete
-  // in the first paint. Only the account read streams.
+  // in the first paint.
   const categories = await getPublicCategories();
   return (
     <div className="notebook-scope flex min-h-svh flex-col">
@@ -52,21 +37,7 @@ export default async function PublicLayout({
           accountEntry={accountEntry}
         />
       ) : (
-        <Suspense
-          fallback={
-            <SiteHeader
-              categories={categories}
-              mobileAccount={null}
-              accountEntry={
-                // Reserve the account corner's space (zero layout shift)
-                // without flashing login/register at signed-in users.
-                <div aria-hidden="true" className="min-h-11 w-28 sm:w-40" />
-              }
-            />
-          }
-        >
-          <AccountHeader categories={categories} />
-        </Suspense>
+        <AccountHeader categories={categories} />
       )}
       <main
         id="main-content"
@@ -76,6 +47,7 @@ export default async function PublicLayout({
         <div className="nb-sheet min-h-96 py-7 pe-5 ps-12 sm:py-10 sm:pe-8 sm:ps-16">{children}</div>
       </main>
       <SiteFooter />
+      <PublicPrefetch />
     </div>
   );
 }

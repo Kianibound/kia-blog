@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Bookmark } from "lucide-react";
 import { setBookmarkAction } from "@/app/bookmark-actions";
-import { loadBookmarkContextAction } from "./bookmark-state";
+import {
+  bookmarkOverride,
+  noteBookmarkToggled,
+  useViewerContext,
+} from "@/components/public/viewer-context";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
@@ -31,75 +35,6 @@ type State = "idle" | "pending" | "success" | "failed" | "uncertain";
 /** Ribbon widths: article header slot, featured card, regular card. */
 export type BookmarkRibbonSize = "article" | "featured" | "card";
 
-/* ------------------------------------------------------------------ */
-/* Shared bookmark context: one request per page, however many cards. */
-/* ------------------------------------------------------------------ */
-
-type BookmarkContextState =
-  | { status: "loading" }
-  | { status: "guest" }
-  | { status: "unavailable" }
-  | { status: "authenticated"; csrfToken: string; ids: ReadonlySet<string> };
-
-let contextState: BookmarkContextState = { status: "loading" };
-let contextRequested = false;
-const contextListeners = new Set<() => void>();
-/** Toggles made on this page win over the loaded snapshot. */
-const toggleOverrides = new Map<string, boolean>();
-
-function emitContext() {
-  contextListeners.forEach((listener) => listener());
-}
-
-function ensureBookmarkContext() {
-  if (contextRequested) return;
-  contextRequested = true;
-  loadBookmarkContextAction()
-    .then((result) => {
-      if (result.status === "authenticated") {
-        const ids = new Set(result.bookmarkedIds);
-        toggleOverrides.forEach((saved, postId) => {
-          if (saved) ids.add(postId);
-          else ids.delete(postId);
-        });
-        contextState = { status: "authenticated", csrfToken: result.csrfToken, ids };
-      } else {
-        contextState = result;
-      }
-    })
-    .catch(() => {
-      contextState = { status: "unavailable" };
-    })
-    .finally(emitContext);
-}
-
-/** Keep every ribbon of the same article on the page in sync after a toggle. */
-function noteBookmarkToggled(postId: string, saved: boolean) {
-  toggleOverrides.set(postId, saved);
-  if (contextState.status === "authenticated") {
-    const ids = new Set(contextState.ids);
-    if (saved) ids.add(postId);
-    else ids.delete(postId);
-    contextState = { ...contextState, ids };
-  }
-  emitContext();
-}
-
-function useBookmarkContext(): BookmarkContextState {
-  const state = useSyncExternalStore(
-    (listener) => {
-      contextListeners.add(listener);
-      return () => {
-        contextListeners.delete(listener);
-      };
-    },
-    () => contextState,
-    () => contextState,
-  );
-  useEffect(ensureBookmarkContext, []);
-  return state;
-}
-
 /* ------------------------------------------------------------- */
 /* Ribbon visual: horizontal emerald strip, fold at the paper     */
 /* edge (physical left), stitched edges, notch tail, icon head.   */
@@ -116,18 +51,24 @@ function RibbonVisual({
 }) {
   return (
     <>
-      <span
-        aria-hidden="true"
-        className={`nb-bookmark-strip${saved ? " nb-bookmark-strip-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
-      >
-        <span aria-hidden="true" className="nb-bookmark-fold" />
-        <Bookmark
+      {/* Clip window: the emerald ribbon slides in from the paper/card
+          edge and reaches the icon; inactive it is fully out of view,
+          so only the icon shows. Initial-saved renders already in
+          place (no entrance animation on page load). */}
+      <span aria-hidden="true" className="nb-bookmark-clip">
+        <span
           aria-hidden="true"
-          className="nb-bookmark-glyph"
-          fill={saved ? "currentColor" : "none"}
-          strokeWidth={2}
-        />
+          className={`nb-bookmark-strip${saved ? " nb-bookmark-strip-saved" : ""}`}
+        >
+          <span aria-hidden="true" className="nb-bookmark-fold" />
+        </span>
       </span>
+      <Bookmark
+        aria-hidden="true"
+        className={`nb-bookmark-glyph${saved ? " nb-bookmark-glyph-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
+        fill={saved ? "currentColor" : "none"}
+        strokeWidth={2}
+      />
       <span
         aria-hidden="true"
         className={`nb-bookmark-tip${size === "article" ? "" : " nb-bookmark-tip-below"}`}
@@ -344,12 +285,13 @@ export function ProductionBookmarkGuestLink({
 }
 
 /**
- * Card ribbon (home/list/category/related): resolves the viewer's bookmark
- * state through the shared one-request context above. Guests get the login
- * link returning to this article; an unverifiable state hides the ribbon
- * rather than showing a wrong one. `initialBookmarked` (when a caller
- * already knows it server-side) paints the right state before the context
- * lands; the context still supplies the CSRF token for toggling.
+ * Ribbon (article header, home/list/category/related cards): resolves the
+ * viewer's bookmark state through the shared one-request viewer context.
+ * Guests — and an unverifiable/unavailable state — get the icon-only
+ * login link returning to this article; the bookmark affordance never
+ * disappears. Loading is icon-only too. `initialBookmarked` is accepted
+ * for callers that know the state server-side; the context still
+ * supplies the CSRF token.
  */
 export function CardBookmarkButton({
   postId,
@@ -362,10 +304,14 @@ export function CardBookmarkButton({
   size?: BookmarkRibbonSize;
   initialBookmarked?: boolean;
 }) {
-  const context = useBookmarkContext();
+  const context = useViewerContext();
+  void initialBookmarked;
 
-  if (context.status === "unavailable") return null;
-  if (context.status === "guest") {
+  if (
+    context.status === "guest" ||
+    context.status === "unavailable" ||
+    (context.status === "authenticated" && context.bookmarkedIds === null)
+  ) {
     return (
       <ProductionBookmarkGuestLink
         href={`/login?next=${encodeURIComponent(`/posts/${encodeURIComponent(slug)}`)}`}
@@ -374,8 +320,8 @@ export function CardBookmarkButton({
     );
   }
   if (context.status === "loading") {
-    // Reserve the slot with the quiet unsaved ribbon; no layout shift when
-    // the real state lands, and nothing tappable until it is known.
+    // Reserve the slot with the icon only; no layout shift when the
+    // real state lands, and nothing tappable until it is known.
     return (
       <button
         type="button"
@@ -384,19 +330,32 @@ export function CardBookmarkButton({
         aria-label={saveTip}
         className={`nb-bookmark-btn nb-bookmark-btn-${size} cursor-wait`}
       >
-        <RibbonVisual saved={initialBookmarked ?? false} size={size} />
+        <RibbonVisual saved={false} size={size} />
       </button>
     );
   }
-  const saved = toggleOverrides.get(postId) ?? context.ids.has(postId);
+  const saved =
+    bookmarkOverride(postId) ?? context.bookmarkedIds!.has(postId);
   return (
     <ProductionBookmarkButton
       postId={postId}
       initialSaved={saved}
-      csrfToken={context.csrfToken}
+      csrfToken={context.account.csrfToken}
       hideNote
       ribbon
       size={size}
     />
   );
+}
+
+/**
+ * Article-page note under the prose, shown only when the viewer's
+ * bookmark state is verified (signed in and the list loaded) — the same
+ * condition the server-rendered page used before the ISR split.
+ */
+export function BookmarkDashboardNote() {
+  const context = useViewerContext();
+  if (context.status !== "authenticated" || context.bookmarkedIds === null)
+    return null;
+  return <p className="text-sm text-muted-foreground">{dashboardNote}</p>;
 }

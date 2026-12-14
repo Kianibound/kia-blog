@@ -47,10 +47,19 @@ export class TagsService {
   }
 
   async findAll() {
-    // Tags are public and can be used for navigation/filtering
+    // Tags are public and can be used for navigation/filtering.
+    // The published-post count rides along so the frontend never needs a
+    // per-tag feed-total lookup to render counts.
     return this.prisma.tag.findMany({
       orderBy: {
         name: 'asc',
+      },
+      include: {
+        _count: {
+          select: {
+            posts: { where: { status: 'PUBLISHED' } },
+          },
+        },
       },
     });
   }

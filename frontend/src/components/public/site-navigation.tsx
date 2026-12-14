@@ -90,6 +90,7 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
         <li>
           <Link
             href={destinations[0].href}
+            prefetch={true}
             aria-current={pathname === destinations[0].href ? "page" : undefined}
             className={desktopLinkClass(destinations[0].href)}
           >
@@ -101,6 +102,7 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
           <li key={href}>
             <Link
               href={href}
+              prefetch={true}
               aria-current={pathname === href ? "page" : undefined}
               className={desktopLinkClass(href)}
             >
@@ -123,6 +125,7 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
         <li>
           <Link
             href={destinations[0].href}
+            prefetch={true}
             aria-current={pathname === destinations[0].href ? "page" : undefined}
             className={mobileLinkClass(destinations[0].href)}
           >
@@ -137,6 +140,7 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
                 <Link
                   key={category.id}
                   href={categoryHref(category.slug)}
+                  prefetch={true}
                   className="nb-sticky inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-bold shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
                   {fa(category.name)}
@@ -149,6 +153,7 @@ export function SiteNavigation({ children, categories, accountEntry, mobileAccou
           <li key={href}>
             <Link
               href={href}
+              prefetch={true}
               aria-current={pathname === href ? "page" : undefined}
               className={mobileLinkClass(href)}
             >

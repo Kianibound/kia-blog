@@ -2,8 +2,11 @@
 import { displayName } from "@/lib/display-name";
 
 import { useRef, useState } from "react";
-import { UserX } from "lucide-react";
-import { deactivateAuthorAction } from "@/app/dashboard/author-actions";
+import { UserCheck, UserX } from "lucide-react";
+import {
+  activateAuthorAction,
+  deactivateAuthorAction,
+} from "@/app/dashboard/author-actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
@@ -24,8 +27,9 @@ export function ProductionAuthorList({
   const [authors, setAuthors] = useState(initialAuthors);
   const [selected, setSelected] = useState<AdminAuthorRecord | null>(null);
   const [state, setState] = useState<
-    "idle" | "pending" | "deactivated" | "failed" | "uncertain"
+    "idle" | "pending" | "done" | "failed" | "uncertain"
   >("idle");
+  const [doneMessage, setDoneMessage] = useState("");
   const [failure, setFailure] = useState("");
   const pending = useRef(false);
   const feedback = useRef<HTMLParagraphElement>(null);
@@ -35,8 +39,11 @@ export function ProductionAuthorList({
     pending.current = true;
     setState("pending");
     setFailure("");
+    const activating = Boolean(selected.disabledAt);
     try {
-      const result = await deactivateAuthorAction(selected.id, csrfToken);
+      const result = activating
+        ? await activateAuthorAction(selected.id, csrfToken)
+        : await deactivateAuthorAction(selected.id, csrfToken);
       if (result.state === "success") {
         setAuthors((current) =>
           current.map((item) =>
@@ -44,8 +51,9 @@ export function ProductionAuthorList({
           ),
         );
         setSelected(null);
-        setState("deactivated");
-        toast(copy.deactivatedToast);
+        setState("done");
+        setDoneMessage(activating ? copy.activated : copy.deactivated);
+        toast(activating ? copy.activatedToast : copy.deactivatedToast);
         requestAnimationFrame(() => feedback.current?.focus());
       } else if (result.state === "failure") {
         setState("failed");
@@ -94,21 +102,26 @@ export function ProductionAuthorList({
                     </Badge>
                   </div>
                 </div>
-                {!item.disabledAt && (
-                  <Button
-                    size="md"
-                    variant="destructive-outline"
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      setSelected(item);
-                      setState("idle");
-                      setFailure("");
-                    }}
-                  >
+                {/* Always rendered in the same spot: the label flips with
+                    the account state instead of the button disappearing. */}
+                <Button
+                  size="md"
+                  variant={item.disabledAt ? "brand" : "destructive-outline"}
+                  className="shrink-0 self-center"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setSelected(item);
+                    setState("idle");
+                    setFailure("");
+                  }}
+                >
+                  {item.disabledAt ? (
+                    <UserCheck aria-hidden="true" strokeWidth={2} />
+                  ) : (
                     <UserX aria-hidden="true" strokeWidth={2} />
-                    {copy.deactivate}
-                  </Button>
-                )}
+                  )}
+                  {item.disabledAt ? copy.activate : copy.deactivate}
+                </Button>
               </li>
             );
           })}
@@ -121,17 +134,18 @@ export function ProductionAuthorList({
         tabIndex={-1}
         role="status"
         aria-live="polite"
-        className={state === "deactivated" ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
+        className={state === "done" ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
       >
-        {state === "deactivated" ? copy.deactivated : ""}
+        {state === "done" ? doneMessage : ""}
       </p>
       <Dialog
         open={Boolean(selected)}
-        title={copy.deactivateTitle}
+        title={selected?.disabledAt ? copy.activateTitle : copy.deactivateTitle}
         description={
           <>
-            آیا «{fa(displayName(selected?.name, selected?.email, selected?.username ?? "") || "")}» غیرفعال شود؟{" "}
-            {copy.deactivateDescription}
+            آیا «{fa(displayName(selected?.name, selected?.email, selected?.username ?? "") || "")}»{" "}
+            {selected?.disabledAt ? "فعال" : "غیرفعال"} شود؟{" "}
+            {selected?.disabledAt ? copy.activateDescription : copy.deactivateDescription}
           </>
         }
         dismissible={state !== "pending"}
@@ -151,17 +165,17 @@ export function ProductionAuthorList({
             </Button>
             <Button
               size="md"
-              variant="destructive"
-              className={ribbonClass}
+              variant={selected?.disabledAt ? "brand" : "destructive"}
+              className={selected?.disabledAt ? undefined : ribbonClass}
               loading={state === "pending"} disabled={state === "pending" || state === "uncertain"}
               onClick={confirm}
             >
-              {copy.deactivateConfirm}
+              {selected?.disabledAt ? copy.activateConfirm : copy.deactivateConfirm}
             </Button>
           </>
         }
       >
-        {state === "pending" && <p role="status">{copy.deactivating}</p>}
+        {state === "pending" && <p role="status">{selected?.disabledAt ? copy.activating : copy.deactivating}</p>}
         {state === "failed" && <p role="alert" className="text-sm text-destructive">{failure}</p>}
         {state === "uncertain" && <p role="alert" className="text-sm text-destructive">{copy.uncertain}</p>}
       </Dialog>

@@ -70,18 +70,34 @@ export function PublicationControls({ article, action, busy, dirty, blocked, onP
     finally { pending.current = false; onPending(false); }
   }
 
+  const hints = !article
+    ? [messages.saveFirst]
+    : [
+        ...(dirty ? [copy.dirty] : []),
+        ...(categoryMissing ? [messages.category] : []),
+      ];
+
   return <>
-    <div role="group" aria-label={copy.actions} className="sticky bottom-0 z-10 -mx-6 mt-6 flex flex-wrap gap-2 border-t border-border bg-card px-6 pt-4 pb-2 sm:-mx-8 sm:gap-4 sm:px-8">
+    {/* Sticky action bar: hints sit on the same row at the inline-start
+        (right in RTL); save/publish stay at the opposite end. */}
+    <div role="group" aria-label={copy.actions} className="sticky bottom-0 z-10 -mx-6 mt-6 flex flex-wrap items-center gap-2 border-t border-border bg-card px-4 pt-3 pb-2 sm:-mx-8 sm:gap-4 sm:px-8 sm:pt-4">
+      {/* Hint slot is always reserved (one line minimum, flex-1 on
+          desktop) so appearing/disappearing hints never shift the
+          buttons horizontally; on mobile it is one compact line. */}
+      <div
+        id="publication-hint"
+        aria-hidden={hints.length === 0}
+        className="min-h-5 min-w-0 basis-full space-y-1 sm:min-h-6 sm:basis-auto sm:flex-1"
+      >
+        {hints.map((hint) => (
+          <p key={hint} className="text-xs leading-5 text-muted-foreground sm:text-sm sm:leading-6">{hint}</p>
+        ))}
+      </div>
       {deleteControl}
-      <span aria-hidden="true" className="hidden flex-1 sm:block" />
       {saveControl}
-      <Button size="md" className="min-h-11 w-full sm:w-auto" disabled={Boolean(disabled)} aria-haspopup="dialog" aria-expanded={confirming} onClick={event => { trigger.current = event.currentTarget; setFeedback("idle"); setConfirming(true); }}>{publishing ? copy.publish : copy.unpublish}</Button>
+      <Button size="md" className="min-h-11 flex-1 sm:flex-none" disabled={Boolean(disabled)} aria-haspopup="dialog" aria-expanded={confirming} aria-describedby={hints.length > 0 ? "publication-hint" : undefined} onClick={event => { trigger.current = event.currentTarget; setFeedback("idle"); setConfirming(true); }}>{publishing ? copy.publish : copy.unpublish}</Button>
     </div>
     {article?.status === "PUBLISHED" && readingHref && <p><Link prefetch={false} href={readingHref(article.slug)} className="inline-flex min-h-11 items-center gap-2 rounded-control px-4 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"><Eye aria-hidden="true" className="size-[18px]" strokeWidth={2} />{messages.read}</Link></p>}
-    {!article ? <p className="text-sm text-muted-foreground">{messages.saveFirst}</p> : <>
-      {dirty && <p className="text-sm text-muted-foreground">{copy.dirty}</p>}
-      {categoryMissing && <p className="text-sm text-muted-foreground">{messages.category}</p>}
-    </>}
     <Dialog open={confirming} onOpenChange={open => { if (!open && feedback !== "pending") cancel(); }} title={messages.confirmTitle} description={publishing ? messages.publishHelp : messages.unpublishHelp} dismissible={feedback !== "pending"}
       footer={<><Button data-autofocus="" size="md" variant={publishing ? "default" : "destructive"} style={publishing ? undefined : { backgroundColor: "var(--ribbon)" }} loading={feedback === "pending"} disabled={Boolean(disabled)} onClick={confirm}>{publishing ? messages.confirmPublish : messages.confirmUnpublish}</Button><Button size="md" variant="outline" disabled={feedback === "pending"} onClick={cancel}>{copy.cancel}</Button></>}>
       {feedback === "failed" && <p role="alert">{failureMessage || messages.failed}</p>}

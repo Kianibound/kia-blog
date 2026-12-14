@@ -1,13 +1,13 @@
-import { DiscoveryLoading } from "@/components/posts/discovery-loading";
+import { NotebookLoading } from "@/components/posts/notebook-loading";
 
 /**
  * Instant navigation shell for every public route without its own
- * loading boundary (home, categories, tags, search, authors, about,
- * contact). Link prefetch fetches this shell ahead of the click, so
- * navigation paints immediately while the page streams in; the header
- * and footer from the layout stay put. Article pages keep their own
- * loading.tsx.
+ * loading boundary (home, tags, search, authors, about, contact).
+ * Generic notebook state — never article-feed copy — so non-feed
+ * pages don't claim articles are loading. Feed sections keep their
+ * own skeleton with a single status; category and article pages
+ * have dedicated loading.tsx boundaries.
  */
 export default function PublicLoading() {
-  return <DiscoveryLoading />;
+  return <NotebookLoading />;
 }

@@ -11,13 +11,13 @@ import { HeroPenTitle } from "@/components/public/hero-pen-title";
 import { normalizePostsQuery, postsHref, type PostsQuery, type PostsSearchParams } from "@/lib/posts-query";
 import { categoryHref, pagedHref, tagHref } from "@/lib/discovery";
 import { getEditorTaxonomy } from "@/lib/taxonomy";
+import { getPublicCategories } from "@/lib/categories";
 import { fa } from "@/lib/utils";
 
-// ISR shell: public reads are data-cached for 300s (lib/posts.ts) and
-// article/taxonomy actions revalidatePath("/", "layout") on publish/edit,
-// so changes still appear immediately. searchParams variants (search,
-// filters, pagination) render dynamically on top of the cached data.
-export const revalidate = 300;
+// Dynamic render (searchParams): no route-level ISR to declare —
+// the public reads underneath are data-cached for 300s in lib,
+// and article/taxonomy actions revalidatePath("/", "layout")
+// on publish/edit, so changes still appear immediately.
 
 /** Filtered home URLs point at the canonical discovery routes. */
 export async function generateMetadata({
@@ -39,19 +39,20 @@ export async function generateMetadata({
 /**
  * Taxonomy streams in behind Suspense so it never blocks the feed: the
  * hero categories and filter names resolve in parallel with the posts
- * instead of serialising a backend hop in front of them. getEditorTaxonomy
- * is React-cached, so both readers share one read.
+ * instead of serialising a backend hop in front of them. The reads are
+ * React-cached, so readers share one read per request.
  */
 async function HeroCategories() {
-  const taxonomy = await getEditorTaxonomy();
-  if (!taxonomy || taxonomy.categories.length === 0) return null;
+  const categories = await getPublicCategories();
+  if (!categories || categories.length === 0) return null;
   return (
     <nav aria-label={messages.public.categories} className="md:pt-2">
       <ul className="nb-hero-categories grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-1 md:gap-y-3.5">
-        {taxonomy.categories.map((category, index) => (
+        {categories.map((category, index) => (
           <li key={category.id}>
             <Link
               href={categoryHref(category.slug)}
+              prefetch={true}
               className="nb-hero-category focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               style={{ animationDelay: `${index * 60}ms` }}
             >
@@ -94,6 +95,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
             <HeroPenTitle
               line1={messages.home.heroTitleLine1}
               line2={messages.home.heroTitleLine2}
+              keyword={messages.home.heroKeyword}
             />
             <p className="text-muted-foreground">{messages.home.description}</p>
           </div>

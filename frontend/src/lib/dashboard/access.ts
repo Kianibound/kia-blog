@@ -56,6 +56,10 @@ const sections: Record<
     roles: new Set(["ADMIN"]),
     meta: copy.sections.authors,
   },
+  users: {
+    roles: new Set(["ADMIN"]),
+    meta: copy.sections.users,
+  },
   avatar: {
     roles: new Set(["USER", "AUTHOR", "ADMIN"]),
     meta: copy.sections.avatar,
@@ -88,6 +92,7 @@ const destinations: Record<DashboardRole, DashboardDestination[]> = {
     { href: "/dashboard/posts/new", label: copy.nav.newArticle },
     { href: "/dashboard/comments", label: copy.nav.comments },
     { href: "/dashboard/authors", label: copy.nav.authors },
+    { href: "/dashboard/users", label: copy.nav.users },
     { href: "/dashboard/categories", label: copy.nav.taxonomy },
     { href: "/dashboard/bookmarks", label: copy.nav.bookmarks },
     { href: "/dashboard/my-comments", label: copy.nav.myComments },

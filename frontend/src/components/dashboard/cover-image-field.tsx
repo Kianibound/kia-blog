@@ -63,8 +63,8 @@ export function CoverImageField({ value, disabled, uploadImage, onChange, onPend
   }
 
   return <>
-    <fieldset disabled={disabled} className="min-w-0 space-y-4 rounded-surface border border-dashed border-border bg-muted p-5 sm:p-6">
-      <legend className="text-sm font-bold">{copy.cover}</legend>
+    <section aria-labelledby="cover-heading" aria-describedby="cover-help" className="min-w-0 space-y-4 rounded-surface border border-dashed border-border bg-muted p-5 sm:p-6">
+      <h3 id="cover-heading" className="text-sm font-bold">{copy.cover}</h3>
       <div className="flex flex-wrap items-start gap-4">
         {/* Selected bytes are served by the supplied fixture adapter, without image optimization. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -75,10 +75,10 @@ export function CoverImageField({ value, disabled, uploadImage, onChange, onPend
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="md" aria-haspopup="dialog" disabled={uploading} onClick={() => setOpen(true)} className="motion-reduce:transition-none"><ImagePlus aria-hidden="true" className="size-[18px]" strokeWidth={2} />{value ? copy.coverChoose : copy.coverChooseEmpty}</Button>
-        {value && <Button size="md" variant="destructive-outline" aria-haspopup="dialog" onClick={() => setRemoveOpen(true)} className="motion-reduce:transition-none"><Trash2 aria-hidden="true" className="size-[18px]" strokeWidth={2} />{copy.coverRemove}</Button>}
+        <Button size="md" aria-haspopup="dialog" disabled={disabled || uploading} onClick={() => setOpen(true)} className="motion-reduce:transition-none"><ImagePlus aria-hidden="true" className="size-[18px]" strokeWidth={2} />{value ? copy.coverChoose : copy.coverChooseEmpty}</Button>
+        {value && <Button size="md" variant="destructive-outline" aria-haspopup="dialog" disabled={disabled} onClick={() => setRemoveOpen(true)} className="motion-reduce:transition-none"><Trash2 aria-hidden="true" className="size-[18px]" strokeWidth={2} />{copy.coverRemove}</Button>}
       </div>
-    </fieldset>
+    </section>
     <Dialog open={open} onOpenChange={next => { if (!next && !uploading) cancel(); }} title={value ? copy.coverChoose : copy.coverChooseEmpty} description={`${copy.coverHelp} ${editorMessages.imageHelp}`} dismissible={!uploading}
       footer={<><Button size="md" loading={uploading} disabled={uploading} onClick={() => void choose()} className="motion-reduce:transition-none">{value ? copy.coverChoose : copy.coverChooseEmpty}</Button><Button size="md" variant="outline" onClick={cancel} className="motion-reduce:transition-none">{copy.coverCancel}</Button></>}>
       <div className="space-y-4">

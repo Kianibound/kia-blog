@@ -56,6 +56,13 @@ export class AdminCommentSummaryResponseDto {
     description: 'Version required by the approval action.',
   })
   version: number;
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Parent comment id when this row is a reply; null for roots.',
+  })
+  parentId: string | null;
   @ApiProperty({ type: AuthorResponseDto })
   author: AuthorResponseDto;
   @ApiProperty({ type: String, format: 'date-time' })

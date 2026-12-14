@@ -1,3 +1,4 @@
+import { avatarUrl } from "@/lib/cloudinary";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -13,9 +14,9 @@ import type { DashboardIdentity } from "./types";
 export function DashboardPageHeading({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-4">
         <h1 id="dashboard-heading" className="text-3xl leading-tight font-black wrap-anywhere">
-          <span className="db-title">{title}</span>
+          <span className="db-title inline-block">{title}</span>
         </h1>
         {description && <p className="text-muted-foreground wrap-anywhere">{description}</p>}
       </div>
@@ -61,7 +62,7 @@ function SidebarIdentity({ identity, pending }: { identity?: DashboardIdentity; 
         // User-uploaded avatar URL; next/image cannot optimize remote user content.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={identity.avatarUrl}
+          src={avatarUrl(identity.avatarUrl)}
           alt=""
           width={44}
           height={44}

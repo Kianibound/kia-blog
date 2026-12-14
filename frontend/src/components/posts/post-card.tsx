@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { messages } from "@/i18n/messages/fa";
 import type { PostSummary } from "@/lib/posts-contract";
-import { coverCardUrl } from "@/lib/cloudinary";
+import { coverBackdropUrl, coverCardSrcSet, coverCardUrl } from "@/lib/cloudinary";
 import { cn, fa } from "@/lib/utils";
 import { formatPublicationDate } from "@/lib/publication-date";
 import Link from "next/link";
@@ -37,11 +37,11 @@ export function PostCard({
   const categories = post.categories.length > 0 && (
     <ul
       aria-label={messages.home.categoriesLabel}
-      className="flex max-h-7 min-w-0 flex-1 flex-wrap gap-1.5 overflow-hidden"
+      className="-my-2.5 flex max-h-12 min-w-0 flex-1 flex-wrap gap-1.5 overflow-hidden px-1 py-2.5"
     >
       {post.categories.map((category) => (
         <li key={category.id} className="max-w-full wrap-anywhere">
-          <Badge variant="category" className="nb-category nb-sticky -rotate-1 shadow-sm">
+          <Badge variant="category" className="nb-category nb-sticky max-w-full overflow-hidden text-ellipsis shadow-sm">
             {fa(category.name)}
           </Badge>
         </li>
@@ -49,14 +49,14 @@ export function PostCard({
     </ul>
   );
   const meta = (
-    <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm text-muted-foreground">
-      <p className="min-w-0 font-bold text-secondary-foreground wrap-anywhere">
+    <div className="mt-auto flex min-w-0 flex-nowrap items-center gap-x-2 pt-1 text-sm text-muted-foreground">
+      <p className="min-w-0 truncate font-bold text-secondary-foreground">
         {fa(post.authorName)}
       </p>
       {post.publishedAt !== null && (
         <>
           <span aria-hidden="true" className="size-1 rounded-full bg-muted-foreground" />
-          <time dateTime={post.publishedAt}>
+          <time dateTime={post.publishedAt} className="shrink-0 whitespace-nowrap">
             {formatPublicationDate(post.publishedAt)}
           </time>
         </>
@@ -64,13 +64,20 @@ export function PostCard({
     </div>
   );
 
+  // The cover (image or no-image placeholder) is its own link to the
+  // article — not a stretched link, so the bookmark and title links
+  // stay independent. The image alt is empty inside it: the link's
+  // aria-label already names the article.
   const cover = (
-    <div
+    <Link
+      href={href}
+      tabIndex={-1}
+      aria-hidden="true"
       className={cn(
-        "relative shrink-0 overflow-hidden bg-secondary",
+        "relative shrink-0 overflow-hidden bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         featured
-          ? "h-52 w-full sm:h-auto sm:min-h-64 sm:w-1/2"
-          : "h-full w-28 min-[420px]:w-36 sm:w-44",
+          ? "h-52 w-full rounded-ss-[13px] rounded-se-[13px] sm:h-auto sm:min-h-64 sm:w-1/2 sm:rounded-se-none sm:rounded-es-[13px]"
+          : "h-full w-28 rounded-ss-[13px] rounded-es-[13px] min-[420px]:w-36 sm:w-44",
       )}
     >
       {post.coverImage ? (
@@ -79,7 +86,7 @@ export function PostCard({
               sits contained on top, whole and uncropped. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={coverCardUrl(post.coverImage.src)}
+            src={coverBackdropUrl(post.coverImage.src)}
             alt=""
             aria-hidden="true"
             width={800}
@@ -91,7 +98,13 @@ export function PostCard({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={coverCardUrl(post.coverImage.src)}
-            alt={post.coverImage.alt}
+            srcSet={coverCardSrcSet(post.coverImage.src)}
+            sizes={
+              featured
+                ? "(min-width: 640px) 50vw, 100vw"
+                : "(min-width: 640px) 176px, (min-width: 420px) 144px, 112px"
+            }
+            alt=""
             width={800}
             height={450}
             loading={featured ? "eager" : "lazy"}
@@ -108,7 +121,7 @@ export function PostCard({
           <BookOpen className="size-8 opacity-70" strokeWidth={1.75} />
         </div>
       )}
-    </div>
+    </Link>
   );
 
   const ribbon = bookmark ?? (!hideBookmark && (
@@ -163,8 +176,8 @@ export function PostCard({
       <Card
         style={{ animationDelay: `${Math.min(index, 9) * 50}ms` }}
         className={cn(
-          "nb-card relative flex overflow-hidden bg-[var(--nb-card)]",
-          featured ? "flex-col sm:flex-row" : "h-40 flex-row sm:h-44",
+          "nb-card relative flex bg-[var(--nb-card)]",
+          featured ? "flex-col sm:flex-row" : "min-h-40 flex-row sm:min-h-44",
         )}
       >
         {cover}

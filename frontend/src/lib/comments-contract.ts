@@ -37,6 +37,8 @@ export type AdminComment = {
   content: string;
   status: CommentStatus;
   version: number;
+  /** Parent comment id for replies; null for top-level comments. */
+  parentId: string | null;
   authorName: string;
   createdAt: string;
   updatedAt: string;
@@ -145,7 +147,8 @@ export function parseAdminComment(value: unknown): AdminComment | null {
     !nonEmpty(value.updatedAt) ||
     typeof value.version !== "number" ||
     !Number.isSafeInteger(value.version) ||
-    value.version < 1
+    value.version < 1 ||
+    !(value.parentId === null || nonEmpty(value.parentId))
   )
     return null;
   return {
@@ -153,6 +156,7 @@ export function parseAdminComment(value: unknown): AdminComment | null {
     content: value.content,
     status,
     version: value.version,
+    parentId: value.parentId,
     authorName,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,

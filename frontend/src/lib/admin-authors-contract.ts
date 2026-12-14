@@ -8,14 +8,32 @@ export type AdminAuthorRecord = {
   disabledAt: string | null;
 };
 
-/** Any account row from GET /admin/users, with its role attached. */
+export type AdminUserRole = "USER" | "AUTHOR" | "ADMIN";
+
+/** Any account row from GET /admin/users, with its role and content counts. */
 export type AdminUserRecord = {
   id: string;
   name: string | null;
   email: string;
   username: string;
-  role: "USER" | "AUTHOR" | "ADMIN";
+  avatarUrl: string | null;
+  /** Null only for legacy rows without a role; treated as a regular user. */
+  role: AdminUserRole | null;
   disabledAt: string | null;
+  createdAt: string;
+  counts: {
+    comments: number;
+    bookmarks: number;
+    posts: number;
+    postLikes: number;
+    media: number;
+    repliesReceived: number;
+  };
+};
+
+export type AdminUserPage = {
+  data: AdminUserRecord[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
 };
 
 export type AuthorFailureReason =
@@ -30,6 +48,18 @@ export type AuthorFailureReason =
 
 export type AuthorMutationOutcome =
   | { state: "success"; author: AdminAuthorRecord }
+  | { state: "failure"; reason: AuthorFailureReason }
+  | { state: "csrf" }
+  | { state: "uncertain" };
+
+export type AdminUserMutationOutcome =
+  | { state: "success"; user: AdminUserRecord }
+  | { state: "failure"; reason: AuthorFailureReason }
+  | { state: "csrf" }
+  | { state: "uncertain" };
+
+export type AdminUserDeleteOutcome =
+  | { state: "success" }
   | { state: "failure"; reason: AuthorFailureReason }
   | { state: "csrf" }
   | { state: "uncertain" };
@@ -61,15 +91,16 @@ export function parseAdminAuthor(value: unknown): AdminAuthorRecord | null {
 }
 
 /**
- * GET /admin/users also returns USER and ADMIN accounts; only AUTHOR rows are
- * exposed by this module. Any malformed AUTHOR row rejects the whole payload.
+ * GET /admin/users?role=AUTHOR returns the paginated wrapper. Every row
+ * must actually be an AUTHOR: a non-AUTHOR row means the filter contract
+ * broke, so the whole payload is rejected rather than silently filtered.
  */
 export function parseAdminAuthorList(value: unknown): AdminAuthorRecord[] | null {
-  if (!Array.isArray(value)) return null;
+  if (!isRecord(value) || !Array.isArray(value.data)) return null;
   const authors: AdminAuthorRecord[] = [];
-  for (const item of value) {
+  for (const item of value.data) {
     if (!isRecord(item) || !isRecord(item.role)) return null;
-    if (item.role.name !== "AUTHOR") continue;
+    if (item.role.name !== "AUTHOR") return null;
     const author = parseAdminAuthor(item);
     if (!author) return null;
     authors.push(author);
@@ -77,36 +108,80 @@ export function parseAdminAuthorList(value: unknown): AdminAuthorRecord[] | null
   return authors;
 }
 
+function nonNegativeInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** One GET /admin/users row; any malformed field rejects the row. */
+export function parseAdminUser(value: unknown): AdminUserRecord | null {
+  if (!isRecord(value)) return null;
+  if (!(value.role === null || isRecord(value.role))) return null;
+  const role = value.role === null ? null : value.role.name;
+  if (role !== null && role !== "USER" && role !== "AUTHOR" && role !== "ADMIN")
+    return null;
+  if (!nonEmpty(value.id) || !nonEmpty(value.email) || !nonEmpty(value.username))
+    return null;
+  if (!(value.name === null || typeof value.name === "string")) return null;
+  if (!(value.avatarUrl === null || typeof value.avatarUrl === "string"))
+    return null;
+  if (!(value.disabledAt === null || typeof value.disabledAt === "string"))
+    return null;
+  if (!nonEmpty(value.createdAt)) return null;
+  if (!isRecord(value._count)) return null;
+  const { comments, bookmarks, posts, postLikes, media, repliesReceived } =
+    value._count;
+  if (
+    !nonNegativeInt(comments) ||
+    !nonNegativeInt(bookmarks) ||
+    !nonNegativeInt(posts) ||
+    !nonNegativeInt(postLikes) ||
+    !nonNegativeInt(media) ||
+    !nonNegativeInt(repliesReceived)
+  )
+    return null;
+  return {
+    id: value.id,
+    name: value.name,
+    email: value.email,
+    username: value.username,
+    avatarUrl: value.avatarUrl,
+    role,
+    disabledAt: value.disabledAt,
+    createdAt: value.createdAt,
+    counts: { comments, bookmarks, posts, postLikes, media, repliesReceived },
+  };
+}
+
 /**
- * Every account row from GET /admin/users, with its role. Any malformed row
- * rejects the whole payload.
+ * Paginated GET /admin/users payload. Meta must echo the requested page and
+ * limit; any malformed row rejects the whole payload.
  */
-export function parseAdminUserList(value: unknown): AdminUserRecord[] | null {
-  if (!Array.isArray(value)) return null;
-  const users: AdminUserRecord[] = [];
-  for (const item of value) {
-    if (!isRecord(item) || !isRecord(item.role)) return null;
-    if (
-      item.role.name !== "USER" &&
-      item.role.name !== "AUTHOR" &&
-      item.role.name !== "ADMIN"
-    )
-      return null;
-    if (!nonEmpty(item.id) || !nonEmpty(item.email) || !nonEmpty(item.username))
-      return null;
-    if (!(item.name === null || typeof item.name === "string")) return null;
-    if (!(item.disabledAt === null || typeof item.disabledAt === "string"))
-      return null;
-    users.push({
-      id: item.id,
-      name: item.name,
-      email: item.email,
-      username: item.username,
-      role: item.role.name,
-      disabledAt: item.disabledAt,
-    });
+export function parseAdminUserPage(
+  value: unknown,
+  page: number,
+  limit: number,
+): AdminUserPage | null {
+  if (!isRecord(value) || !Array.isArray(value.data) || !isRecord(value.meta))
+    return null;
+  const meta = value.meta;
+  if (
+    meta.page !== page ||
+    meta.limit !== limit ||
+    !nonNegativeInt(meta.total) ||
+    meta.totalPages !== Math.ceil(meta.total / limit) ||
+    value.data.length > limit
+  )
+    return null;
+  const data: AdminUserRecord[] = [];
+  for (const item of value.data) {
+    const user = parseAdminUser(item);
+    if (!user) return null;
+    data.push(user);
   }
-  return users;
+  return {
+    data,
+    meta: { page, limit, total: meta.total, totalPages: meta.totalPages },
+  };
 }
 
 /** POST /admin/authors status mapping; 409 is a duplicate email or username. */
@@ -120,8 +195,8 @@ export function createAuthorFailure(status: number): AuthorFailureReason {
   return "protocol";
 }
 
-/** PATCH /admin/authors/:id/deactivate status mapping. */
-export function deactivateAuthorFailure(status: number): AuthorFailureReason {
+/** PATCH activate/deactivate and block/unblock/delete status mapping. */
+export function adminAccountFailure(status: number): AuthorFailureReason {
   if (status === 404) return "not-found";
   if (status === 409) return "conflict";
   if (status === 401) return "unauthorized";
@@ -130,3 +205,7 @@ export function deactivateAuthorFailure(status: number): AuthorFailureReason {
   if (status >= 500) return "unavailable";
   return "protocol";
 }
+
+export const deactivateAuthorFailure = adminAccountFailure;
+export const activateAuthorFailure = adminAccountFailure;
+export const adminUserFailure = adminAccountFailure;

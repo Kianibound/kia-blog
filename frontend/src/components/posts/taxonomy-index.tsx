@@ -44,6 +44,7 @@ export function TaxonomyIndex({
             <li key={item.id}>
               <Link
                 href={categories ? categoryHref(item.slug) : tagHref(item.slug)}
+                prefetch={true}
                 className={linkClass}
               >
                 {fa(item.name)}

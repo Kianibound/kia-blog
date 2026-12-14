@@ -72,12 +72,17 @@ export function parseBookmarks(value: unknown): SavedBookmark[] | null {
   if (!Array.isArray(value)) return null;
   const bookmarks: SavedBookmark[] = [];
   for (const item of value) {
+    // Skip a malformed item instead of failing the whole list: one bad
+    // row must not hide every bookmark ribbon on the page.
     if (!isRecord(item) || !isText(item.id) || !isText(item.postId) || !isText(item.createdAt))
-      return null;
+      continue;
     const post = parseBookmarkedPost(item.post);
-    if (!post || post.id !== item.postId) return null;
+    if (!post || post.id !== item.postId) continue;
     bookmarks.push({ id: item.id, postId: item.postId, createdAt: item.createdAt, post });
   }
+  // A non-empty payload where nothing parsed is a protocol failure,
+  // not an empty bookmark list.
+  if (value.length > 0 && bookmarks.length === 0) return null;
   return bookmarks;
 }
 

@@ -107,6 +107,7 @@ test("admin rows expose safe author identity and the version needed to approve",
     status: "PENDING",
     content: "در انتظار",
     version: 3,
+    parentId: null,
     author,
     createdAt: "2026-04-01T10:00:00.000Z",
     updatedAt: "2026-04-01T10:00:00.000Z",
@@ -114,6 +115,23 @@ test("admin rows expose safe author identity and the version needed to approve",
   const page = parseAdminCommentPage({ data: [row], meta: meta(1, 10, 1) }, 1, 10);
   assert.equal(page?.data[0].version, 3);
   assert.equal(page?.data[0].authorName, "سارا");
+  assert.equal(page?.data[0].parentId, null);
+  const replyPage = parseAdminCommentPage(
+    { data: [{ ...row, id: "c-10", status: "APPROVED", parentId: "c-9" }], meta: meta(1, 10, 1) },
+    1,
+    10,
+  );
+  assert.equal(replyPage?.data[0].parentId, "c-9");
+  assert.equal(
+    parseAdminCommentPage({ data: [{ ...row, parentId: 12 }], meta: meta(1, 10, 1) }, 1, 10),
+    null,
+  );
+  const withoutParent = { ...row };
+  delete withoutParent.parentId;
+  assert.equal(
+    parseAdminCommentPage({ data: [withoutParent], meta: meta(1, 10, 1) }, 1, 10),
+    null,
+  );
   assert.equal(parseAdminCommentPage({ data: [{ ...row, version: 0 }], meta: meta(1, 10, 1) }, 1, 10), null);
   assert.equal(parseAdminCommentPage({ data: [{ ...row, author: null }], meta: meta(1, 10, 1) }, 1, 10), null);
 });

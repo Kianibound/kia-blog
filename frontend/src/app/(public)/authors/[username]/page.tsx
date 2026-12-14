@@ -15,11 +15,10 @@ import {
 } from "@/lib/discovery";
 import type { PostsSearchParams } from "@/lib/posts-query";
 
-// ISR: public data is cached (lib fetches revalidate 300s) and article/
-// taxonomy actions revalidatePath("/", "layout") on publish/edit, so
-// changes still appear immediately. Search/filter params render
-// dynamically on top of the cached data.
-export const revalidate = 300;
+// Dynamic render (searchParams): no route-level ISR to declare —
+// the public reads underneath are data-cached for 300s in lib,
+// and article/taxonomy actions revalidatePath("/", "layout")
+// on publish/edit, so changes still appear immediately.
 
 export async function generateMetadata({
   params,

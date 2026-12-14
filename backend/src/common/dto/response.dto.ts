@@ -36,8 +36,15 @@ export class TaxonomySummaryResponseDto {
   slug: string;
 }
 
+export class TaxonomyPostCountResponseDto {
+  @ApiProperty({ type: 'integer', description: 'Published post count.' })
+  posts: number;
+}
+
 // Category and Tag have the same scalar response fields.
 export class TaxonomyResponseDto extends TaxonomySummaryResponseDto {
+  @ApiProperty({ type: TaxonomyPostCountResponseDto })
+  _count: TaxonomyPostCountResponseDto;
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt: Date;
   @ApiProperty({ type: String, format: 'date-time' })

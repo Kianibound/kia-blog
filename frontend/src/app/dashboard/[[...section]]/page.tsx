@@ -21,6 +21,11 @@ import {
   ProductionTaxonomyLoading,
 } from "@/components/dashboard/production-taxonomy";
 import {
+  ProductionAdminUsers,
+  ProductionAdminUsersLoading,
+} from "@/components/dashboard/production-admin-users";
+import type { AdminUserRole } from "@/lib/admin-authors-contract";
+import {
   ProductionMyComments,
   ProductionMyCommentsLoading,
 } from "@/components/dashboard/production-own-comments";
@@ -65,7 +70,7 @@ export const metadata = { title: copy.title };
 // Identity and role are request-scoped; never cache protected dashboard HTML.
 export const dynamic = "force-dynamic";
 // Dashboard-only router-cache lifetime: prefetched tabs stay reusable for
-// 60s while DashboardPrefetch revalidates them in the background, so tab
+// 60s (DashboardPrefetch warms on mount and after mutations), so tab
 // switches render from cache instead of paying the ~1s backend hop.
 // Server actions still revalidate their paths after mutations.
 export const unstable_dynamicStaleTime = 60;
@@ -144,6 +149,7 @@ export default async function DashboardPage({
   searchParams: Promise<{
     page?: string | string[];
     status?: string | string[];
+    role?: string | string[];
   }>;
 }) {
   const { section = [] } = await params;
@@ -199,6 +205,11 @@ export default async function DashboardPage({
   // of range.
   const postsPage = isHome || sectionName === "posts" ? page : 1;
   const commentsPage = sectionName === "comments" ? page : 1;
+  const usersPage = sectionName === "users" ? page : 1;
+  const usersRole: AdminUserRole | undefined =
+    query.role === "ADMIN" || query.role === "AUTHOR" || query.role === "USER"
+      ? query.role
+      : undefined;
   const myCommentsPage = sectionName === "my-comments" ? page : 1;
 
   const signOut = <AccountEntry account={account} showIdentity={false} />;
@@ -321,6 +332,25 @@ export default async function DashboardPage({
       children: (
         <Suspense fallback={<ProductionAuthorsLoading />}>
           <ProductionAuthors account={account} heading={false} />
+        </Suspense>
+      ),
+    });
+  }
+
+  if (sectionName === "users") {
+    return shell({
+      title: meta.title,
+      description: meta.description,
+      children: (
+        <Suspense
+          key={`${usersPage}-${usersRole ?? "all"}`}
+          fallback={<ProductionAdminUsersLoading />}
+        >
+          <ProductionAdminUsers
+            account={account}
+            page={usersPage}
+            role={usersRole}
+          />
         </Suspense>
       ),
     });

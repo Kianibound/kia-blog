@@ -6,23 +6,23 @@ import { ArticleCommentsList } from "@/components/comments/article-comments-list
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import { commentsMessages as copy } from "@/i18n/messages/comments.fa";
-import type { AccountLookup } from "@/lib/auth/current-user";
 import type { ArticleCommentsResult } from "@/lib/comments";
+import { useViewerContext } from "@/components/public/viewer-context";
 import { fa } from "@/lib/utils";
 
-// Client component only so a signed-out reader tapping "sign in" gets the
-// toast; comments and account are still loaded server-side in the page.
+// Approved comments arrive in the ISR payload; only the form's auth
+// state resolves client-side through the shared viewer context, so no
+// account/CSRF data is baked into the static article HTML.
 export function ProductionArticleComments({
   postId,
   slug,
   comments,
-  account,
 }: {
   postId: string;
   slug: string;
   comments: ArticleCommentsResult;
-  account: AccountLookup;
 }) {
+  const viewer = useViewerContext();
   const signIn = `/login?next=${encodeURIComponent(`/posts/${encodeURIComponent(slug)}`)}`;
   const count = comments.status === "success" ? comments.comments.length : null;
   return (
@@ -51,9 +51,13 @@ export function ProductionArticleComments({
         </Card>
       )}
 
-      {account.status === "authenticated" ? (
-        <ProductionCommentForm postId={postId} csrfToken={account.account.csrfToken} />
-      ) : account.status === "unauthenticated" ? (
+      {viewer.status === "loading" ? (
+        // Reserved slot while the viewer resolves: no sign-in flash for
+        // signed-in readers, no layout shift when the form lands.
+        <Card aria-busy="true" className="nb-sticky nb-sticky-note min-h-32 border-0 p-6" />
+      ) : viewer.status === "authenticated" ? (
+        <ProductionCommentForm postId={postId} csrfToken={viewer.account.csrfToken} />
+      ) : viewer.status === "guest" ? (
         <Card className="nb-sticky nb-sticky-note space-y-4 border-0 p-6">
           <p>{copy.article.signInPrompt}</p>
           <Link

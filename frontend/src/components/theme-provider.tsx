@@ -11,7 +11,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       storageKey={themeStorageKey}
       defaultTheme="system"
       enableSystem
-      disableTransitionOnChange
+      // No disableTransitionOnChange: ThemeToggle adds a scoped
+      // .theme-transition class so colors crossfade ~300ms.
     >
       {children}
     </NextThemeProvider>

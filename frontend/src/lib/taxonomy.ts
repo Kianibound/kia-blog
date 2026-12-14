@@ -1,6 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { getPublicCategories, type Category } from "./categories";
+import {
+  getPublicCategories,
+  parseEmbeddedPostCount,
+  type Category,
+} from "./categories";
 import { loadApiBaseUrl } from "./session/config";
 
 export type EditorTaxonomy = {
@@ -8,7 +12,11 @@ export type EditorTaxonomy = {
   tags: Category[];
 };
 
-async function getPublicTags(): Promise<Category[] | null> {
+/**
+ * Tags only — split from getEditorTaxonomy so tag pages never pay for the
+ * categories read (and vice versa). Deduplicated per request.
+ */
+export const getPublicTags = cache(async (): Promise<Category[] | null> => {
   try {
     const response = await fetch(new URL("/tags", loadApiBaseUrl()), {
       headers: { Accept: "application/json" },
@@ -34,12 +42,15 @@ async function getPublicTags(): Promise<Category[] | null> {
         typeof slug !== "string"
       )
         throw new Error("Invalid tag");
-      return { id, name, slug };
+      const postCount = parseEmbeddedPostCount(tag);
+      return postCount === undefined
+        ? { id, name, slug }
+        : { id, name, slug, postCount };
     });
   } catch {
     return null;
   }
-}
+});
 
 /** Deduplicated per request (metadata + page share one read). */
 export const getEditorTaxonomy = cache(

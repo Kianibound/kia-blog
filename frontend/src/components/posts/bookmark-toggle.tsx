@@ -3,9 +3,9 @@ import { useRef, useState } from "react";
 import { Bookmark } from "lucide-react";
 import type { BookmarkWriteResult } from "@/lib/posts-contract";
 
-/** Legacy saved-list ribbon: same horizontal emerald strip as the card
- *  ribbon (fold at the card edge, stitched, icon head, notch tail),
- *  sitting in PostCard's reserved slot so it covers no text. */
+/** Legacy saved-list ribbon: same icon-first ribbon as the card ribbon
+ *  (emerald strip slides in from the card edge when saved, fold past
+ *  the edge), sitting in PostCard's reserved slot so it covers no text. */
 export function BookmarkToggle({ initialSaved, action, onChange }: { initialSaved: boolean; action: (saved: boolean) => Promise<BookmarkWriteResult>; onChange?: (saved: boolean) => void }) {
   const [saved, setSaved] = useState(initialSaved);
   const [state, setState] = useState<"idle" | "pending" | "success" | "error" | "uncertain">("idle");
@@ -25,10 +25,12 @@ export function BookmarkToggle({ initialSaved, action, onChange }: { initialSave
       } catch { setState("uncertain"); }
       finally { locked.current = false; }
     }}>
-      <span aria-hidden="true" className={`nb-bookmark-strip${saved ? " nb-bookmark-strip-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}>
-        <span aria-hidden="true" className="nb-bookmark-fold" />
-        <Bookmark aria-hidden="true" className="nb-bookmark-glyph" fill={saved ? "currentColor" : "none"} strokeWidth={2} />
+      <span aria-hidden="true" className="nb-bookmark-clip">
+        <span aria-hidden="true" className={`nb-bookmark-strip${saved ? " nb-bookmark-strip-saved" : ""}`}>
+          <span aria-hidden="true" className="nb-bookmark-fold" />
+        </span>
       </span>
+      <Bookmark aria-hidden="true" className={`nb-bookmark-glyph${saved ? " nb-bookmark-glyph-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`} fill={saved ? "currentColor" : "none"} strokeWidth={2} />
       <span aria-hidden="true" className="nb-bookmark-tip nb-bookmark-tip-below">{saved ? "حذف از بوکمارک‌ها" : "ذخیره در بوکمارک‌ها"}</span>
     </button>
     <p role={message ? state === "error" || state === "uncertain" ? "alert" : "status" : undefined} aria-live="polite" aria-atomic="true" className={state === "error" || state === "uncertain" ? "absolute end-0 top-full z-10 mt-2 w-56 rounded-surface border border-border bg-card p-3 text-sm shadow" : "sr-only"}>{message}</p>

@@ -50,6 +50,8 @@ describe('Published Post visibility across features', () => {
   const parentRows = postRows.map((post) => ({
     id: `parent-${post.id}`,
     postId: post.id,
+    parentId: null as string | null,
+    status: CommentStatus.APPROVED as CommentStatus,
     post,
   }));
   const bookmarkRows = postRows.map((post) => ({
@@ -81,7 +83,12 @@ describe('Published Post visibility across features', () => {
           ({
             where,
           }: {
-            where: { id: string; post: Prisma.PostWhereInput };
+            where: {
+              id: string;
+              post: Prisma.PostWhereInput;
+              parentId?: string | null;
+              status?: CommentStatus;
+            };
           }) => Promise<unknown>
         >(),
       findMany: jest.fn<(args: unknown) => Promise<unknown[]>>(),
@@ -155,7 +162,11 @@ describe('Published Post visibility across features', () => {
       async ({ where }) =>
         parentRows.find(
           (parent) =>
-            parent.id === where.id && parent.post.status === where.post.status,
+            parent.id === where.id &&
+            parent.post.status === where.post.status &&
+            (where.parentId === undefined ||
+              parent.parentId === where.parentId) &&
+            (where.status === undefined || parent.status === where.status),
         ) ?? null,
     );
     repository.comment.create.mockResolvedValue({ id: 'new-comment' });
@@ -191,7 +202,7 @@ describe('Published Post visibility across features', () => {
     {
       name: 'comment reply',
       run: (id: string) =>
-        comments.reply(`parent-${id}`, 'reader', { content: 'Reply' }),
+        comments.reply(`parent-${id}`, 'reader', ROLE.USER, { content: 'Reply' }),
       downstream: () => repository.comment.create,
     },
     {
@@ -244,12 +255,17 @@ describe('Published Post visibility across features', () => {
     });
   });
   it('keeps replies a single relational lookup with the original parent error', async () => {
-    await comments.reply('parent-published', 'reader', { content: 'Reply' });
+    await comments.reply('parent-published', 'reader', ROLE.USER, { content: 'Reply' });
     expect(repository.post.findFirst).not.toHaveBeenCalled();
-    expect(repository.comment.findFirst).toHaveBeenCalledWith({
-      where: { id: 'parent-published', post: { status: PostStatus.PUBLISHED } },
-      select: { id: true, postId: true },
-    });
+    expect(repository.comment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'parent-published',
+          post: { status: PostStatus.PUBLISHED },
+        }),
+        select: { id: true, postId: true },
+      }),
+    );
     expect(repository.comment.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: {
@@ -286,12 +302,14 @@ describe('Published Post visibility across features', () => {
         expect.objectContaining({ id }),
       );
       await posts.findMine('owner', 1, 10);
-      expect(repository.post.findMany).toHaveBeenCalledWith({
-        where: { authorId: 'owner' },
-        orderBy: { createdAt: 'desc' },
-        skip: 0,
-        take: 10,
-      });
+      expect(repository.post.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { authorId: 'owner' },
+          orderBy: { createdAt: 'desc' },
+          skip: 0,
+          take: 10,
+        }),
+      );
     },
   );
   it.each(['bookmark', 'like'] as const)(
@@ -334,6 +352,43 @@ describe('Published Post visibility across features', () => {
     expect(repository.comment.delete).toHaveBeenCalledTimes(1);
     expect(repository.post.findFirst).not.toHaveBeenCalled();
   });
+  it('creates an ADMIN reply as APPROVED, a regular reply as PENDING', async () => {
+    await comments.reply('parent-published', 'admin', ROLE.ADMIN, {
+      content: 'Admin reply',
+    });
+    expect(repository.comment.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: CommentStatus.APPROVED }),
+      }),
+    );
+    await comments.reply('parent-published', 'reader', ROLE.AUTHOR, {
+      content: 'Author reply',
+    });
+    expect(repository.comment.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: CommentStatus.PENDING }),
+      }),
+    );
+  });
+  it('refuses an ADMIN reply to a PENDING root or to a reply (approve first)', async () => {
+    const published = parentRows.find((row) => row.id === 'parent-published')!;
+    published.status = CommentStatus.PENDING;
+    await expect(
+      comments.reply('parent-published', 'admin', ROLE.ADMIN, {
+        content: 'Admin reply',
+      }),
+    ).rejects.toThrow(/Approve the top-level comment/);
+    expect(repository.comment.create).not.toHaveBeenCalled();
+    published.status = CommentStatus.APPROVED;
+    published.parentId = 'some-root';
+    await expect(
+      comments.reply('parent-published', 'admin', ROLE.ADMIN, {
+        content: 'Admin reply',
+      }),
+    ).rejects.toThrow(/Approve the top-level comment/);
+    expect(repository.comment.create).not.toHaveBeenCalled();
+    published.parentId = null;
+  });
   it('uses the same shared rule in feed results/count, detail, replies and bookmarks', async () => {
     const extraRule: Prisma.PostWhereInput = {
       status: PostStatus.PUBLISHED,
@@ -342,7 +397,7 @@ describe('Published Post visibility across features', () => {
     jest.spyOn(policy, 'where').mockReturnValue(extraRule);
     await posts.findAll(1, 10);
     await posts.findBySlug('published');
-    await comments.reply('parent-published', 'reader', { content: 'Reply' });
+    await comments.reply('parent-published', 'reader', ROLE.USER, { content: 'Reply' });
     await bookmarks.findMine('reader');
     await likes.count('published');
     expect(repository.post.findMany).toHaveBeenCalledWith(

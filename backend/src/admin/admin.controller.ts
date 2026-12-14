@@ -2,17 +2,25 @@ import { ErrorResponseDto } from '../common/dto/response.dto';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Logger,
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { CreateAuthorDto } from './dto/create-author.dto';
-import { AdminUserResponseDto } from './dto/admin-user-response.dto';
+import {
+  AdminUserDeletedResponseDto,
+  AdminUserListItemResponseDto,
+  AdminUserResponseDto,
+  AdminUsersResponseDto,
+} from './dto/admin-user-response.dto';
+import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
 
 import { JwtAuthGuard } from '../access-control/guards/jwt-auth.guard';
 import { RolesGuard } from '../access-control/guards/roles.guard';
@@ -46,7 +54,7 @@ export class AdminController {
   @ApiOperation({
     summary: 'Deactivate an AUTHOR (admin only)',
     description:
-      'Atomically disables the AUTHOR and revokes sessions. Repeats preserve the disabled timestamp. Does not delete the User, posts, comments, media or ownership. No reactivation is provided.',
+      'Atomically disables the AUTHOR and revokes sessions. Repeats preserve the disabled timestamp. Does not delete the User, posts, comments, media or ownership. Reactivation is PATCH /admin/authors/:id/activate.',
   })
   @ApiResponse({
     status: 200,
@@ -81,6 +89,51 @@ export class AdminController {
     const result = await this.usersService.deactivateAuthor(id);
     this.logger.log({
       action: 'admin.author.deactivated',
+      actor: admin.sub,
+      target: id,
+    });
+    return result;
+  }
+
+
+  @Patch('authors/:id/activate')
+  @ApiOperation({
+    summary: 'Reactivate a deactivated AUTHOR (admin only)',
+    description:
+      'Clears the AUTHOR disabled timestamp so the account can log in again. Idempotent for already-active authors; sessions revoked at deactivation stay revoked.',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AdminUserResponseDto,
+    description: 'Enabled AUTHOR account with disabledAt null.',
+  })
+  @ApiResponse({
+    status: 401,
+    type: ErrorResponseDto,
+    description: 'Valid authenticated session required.',
+  })
+  @ApiResponse({
+    status: 403,
+    type: ErrorResponseDto,
+    description: 'ADMIN required.',
+  })
+  @ApiResponse({
+    status: 404,
+    type: ErrorResponseDto,
+    description: 'User not found.',
+  })
+  @ApiResponse({
+    status: 409,
+    type: ErrorResponseDto,
+    description: 'Target is not AUTHOR or changed concurrently.',
+  })
+  async activateAuthor(
+    @Param('id') id: string,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.activateAuthor(id);
+    this.logger.log({
+      action: 'admin.author.activated',
       actor: admin.sub,
       target: id,
     });
@@ -134,11 +187,20 @@ export class AdminController {
     return result;
   }
 
-  @ApiOperation({ summary: 'Get all users (admin only)' })
+  @ApiOperation({
+    summary: 'List users (admin only)',
+    description:
+      'Paginated account inventory, newest first. Optional role filter and case-insensitive name/email/username search. Rows carry comment/bookmark/post counts for the delete confirmation.',
+  })
   @ApiResponse({
-    type: [AdminUserResponseDto],
+    type: AdminUsersResponseDto,
     status: 200,
-    description: 'Users returned successfully.',
+    description: 'Paginated users returned successfully.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 400,
+    description: 'Invalid pagination, role or unsupported query fields.',
   })
   @ApiResponse({
     type: ErrorResponseDto,
@@ -146,8 +208,101 @@ export class AdminController {
     description: 'Admin access required.',
   })
   @Get('users')
-  findUsers() {
-    return this.usersService.findAll();
+  findUsers(@Query() query: AdminUsersQueryDto) {
+    return this.usersService.findAdminUsers(query);
+  }
+
+  @Patch('users/:id/block')
+  @ApiOperation({
+    summary: 'Block a regular USER (admin only)',
+    description:
+      'Sets disabledAt and revokes sessions atomically. ADMIN/AUTHOR targets and the acting admin are refused. Idempotent; repeats preserve the first blocked timestamp.',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AdminUserListItemResponseDto,
+    description: 'Blocked USER account.',
+  })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'ADMIN required.' })
+  @ApiResponse({ status: 404, type: ErrorResponseDto, description: 'User not found.' })
+  @ApiResponse({
+    status: 409,
+    type: ErrorResponseDto,
+    description: 'Target is not a USER, is the acting admin, or changed concurrently.',
+  })
+  async blockUser(
+    @Param('id') id: string,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.blockUser(id, admin.sub);
+    this.logger.log({
+      action: 'admin.user.blocked',
+      actor: admin.sub,
+      target: id,
+    });
+    return result;
+  }
+
+  @Patch('users/:id/unblock')
+  @ApiOperation({
+    summary: 'Unblock a regular USER (admin only)',
+    description:
+      'Clears disabledAt so the account can log in again. Idempotent for already-active users.',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AdminUserListItemResponseDto,
+    description: 'Unblocked USER account.',
+  })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'ADMIN required.' })
+  @ApiResponse({ status: 404, type: ErrorResponseDto, description: 'User not found.' })
+  @ApiResponse({
+    status: 409,
+    type: ErrorResponseDto,
+    description: 'Target is not a USER, is the acting admin, or changed concurrently.',
+  })
+  async unblockUser(
+    @Param('id') id: string,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.unblockUser(id, admin.sub);
+    this.logger.log({
+      action: 'admin.user.unblocked',
+      actor: admin.sub,
+      target: id,
+    });
+    return result;
+  }
+
+  @Delete('users/:id')
+  @ApiOperation({
+    summary: 'Delete a regular USER (admin only)',
+    description:
+      'Transactional hard delete. Comments, bookmarks, likes, sessions and OAuth identities cascade. ADMIN/AUTHOR targets and the acting admin are refused.',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AdminUserDeletedResponseDto,
+    description: 'The deleted user id.',
+  })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'ADMIN required.' })
+  @ApiResponse({ status: 404, type: ErrorResponseDto, description: 'User not found.' })
+  @ApiResponse({
+    status: 409,
+    type: ErrorResponseDto,
+    description: 'Target is not a USER or is the acting admin.',
+  })
+  async deleteUser(
+    @Param('id') id: string,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    const result = await this.usersService.deleteUser(id, admin.sub);
+    this.logger.log({
+      action: 'admin.user.deleted',
+      actor: admin.sub,
+      target: id,
+    });
+    return result;
   }
 
   @ApiOperation({

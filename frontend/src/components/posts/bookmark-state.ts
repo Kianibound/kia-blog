@@ -1,31 +1,49 @@
 "use server";
 
-import { lookupPublicAccount } from "@/lib/auth/current-user";
+import {
+  lookupPublicAccount,
+  type PublicAccount,
+} from "@/lib/auth/current-user";
 import { loadSavedBookmarks } from "@/lib/dashboard/bookmarks";
 
 /**
- * One read for every bookmark ribbon on a page (home/list/category/related
- * cards): who is viewing, their CSRF token for the toggle action, and the
- * ids of everything they have bookmarked. The client caches this promise
- * module-wide (see production-bookmark-button.tsx), so a page full of cards
- * still makes a single request. Both server reads are React cache()d, and
- * guests resolve without touching the backend bookmark list.
+ * The one private read behind every public page, fetched by a client
+ * island after the static/ISR HTML paints: who is viewing (header account
+ * entry, mobile canWrite, article edit button, comment form), their CSRF
+ * token for mutations, and the ids of everything they have bookmarked
+ * (every ribbon on the page). Keeping this out of the server-rendered
+ * layout/article is what lets public routes be static/ISR instead of
+ * per-request dynamic. The client caches the result module-wide (see
+ * components/public/viewer-context.ts), so a page full of cards plus the
+ * header still makes a single request. Account and bookmark reads run in
+ * parallel; guests resolve without a backend hop (no session cookie).
+ *
+ * `bookmarkedIds: null` means the account resolved but the bookmark list
+ * could not be verified — the header still shows the account, ribbons
+ * fall back to the guest login link (never a guessed saved state).
  */
-export type BookmarkContextResult =
+export type ViewerContextResult =
   | { status: "guest" }
   | { status: "unavailable" }
-  | { status: "authenticated"; csrfToken: string; bookmarkedIds: string[] };
+  | {
+      status: "authenticated";
+      account: PublicAccount;
+      bookmarkedIds: string[] | null;
+    };
 
-export async function loadBookmarkContextAction(): Promise<BookmarkContextResult> {
-  const account = await lookupPublicAccount();
+export async function loadViewerContextAction(): Promise<ViewerContextResult> {
+  const [account, bookmarks] = await Promise.all([
+    lookupPublicAccount(),
+    loadSavedBookmarks(),
+  ]);
   if (account.status === "unauthenticated") return { status: "guest" };
   if (account.status !== "authenticated") return { status: "unavailable" };
-  const result = await loadSavedBookmarks();
-  if (result.status === "unauthenticated") return { status: "guest" };
-  if (result.status !== "success") return { status: "unavailable" };
   return {
     status: "authenticated",
-    csrfToken: account.account.csrfToken,
-    bookmarkedIds: result.bookmarks.map((bookmark) => bookmark.postId),
+    account: account.account,
+    bookmarkedIds:
+      bookmarks.status === "success"
+        ? bookmarks.bookmarks.map((bookmark) => bookmark.postId)
+        : null,
   };
 }

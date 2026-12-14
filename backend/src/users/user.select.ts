@@ -23,6 +23,21 @@ export const userAdminSelect = {
   disabledAt: true,
 } satisfies Prisma.UserSelect;
 
+// ADMIN users-tab row: admin fields plus content counts, so the delete
+// confirmation can state exactly what a hard delete cascades to.
+export const userAdminListSelect = {
+  ...userAdminSelect,
+  _count: {
+    select: {
+      comments: true,
+      bookmarks: true,
+      posts: true,
+      postLikes: true,
+      media: true,
+    },
+  },
+} satisfies Prisma.UserSelect;
+
 // Avatar responses reuse the public projection without email verification.
 export const avatarUserSelect = {
   id: true,

@@ -1,3 +1,4 @@
+import { avatarUrl } from "@/lib/cloudinary";
 import Link from "next/link";
 import { PenLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,7 @@ export function UserProfileCard({ user }: { user: ProfileCardUser }) {
         // User-uploaded avatar URL; next/image cannot optimize remote user content.
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={user.avatarUrl}
+          src={avatarUrl(user.avatarUrl)}
           alt=""
           width={64}
           height={64}

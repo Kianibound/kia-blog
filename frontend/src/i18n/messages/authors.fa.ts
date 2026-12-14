@@ -3,7 +3,7 @@ import type { AuthorFailureReason } from "@/lib/admin-authors-contract";
 export const authorsMessages = {
   listTitle: "نویسنده‌ها",
   listDescription:
-    "لیست جداگونه‌ی نویسنده‌ها؛ فقط ادمین می‌تونه نویسنده رو حذف کنه.",
+    "لیست جداگونه‌ی نویسنده‌ها؛ فعال و غیرفعال‌کردن حسابشون با ادمینه.",
   addAuthor: "افزودن نویسنده",
   loading: "در حال دریافت نویسندگان…",
   listError: "دریافت فهرست نویسندگان ممکن نشد.",
@@ -12,20 +12,23 @@ export const authorsMessages = {
   empty: "هنوز نویسنده‌ای ایجاد نشده است.",
   active: "فعال",
   disabled: "غیرفعال",
-  usersTitle: "همه‌ی کاربرها",
-  usersEmpty: "هنوز کاربری وجود ندارد.",
-  usersRoleAdmin: "ادمین",
-  usersRoleAuthor: "نویسنده",
-  usersRoleUser: "کاربر عادی",
   deactivate: "غیرفعال‌سازی",
   deactivateTitle: "غیرفعال‌سازی نویسنده",
   deactivateDescription:
-    "حساب نویسنده غیرفعال و نشست‌های فعالش بسته می‌شوند. مقاله‌ها، دیدگاه‌ها و رسانه‌های او حفظ می‌شوند. بازفعال‌سازی وجود ندارد.",
+    "حساب نویسنده غیرفعال و نشست‌های فعالش بسته می‌شوند. مقاله‌ها، دیدگاه‌ها و رسانه‌های او حفظ می‌شوند و هر زمان بخواهید می‌توانید دوباره فعالش کنید.",
   deactivateConfirm: "تأیید غیرفعال‌سازی",
   cancel: "انصراف",
   deactivating: "در حال غیرفعال‌سازی…",
   deactivated: "حساب نویسنده غیرفعال شد.",
   deactivatedToast: "نویسنده غیرفعال شد.",
+  activate: "فعال‌سازی",
+  activateTitle: "فعال‌سازی نویسنده",
+  activateDescription:
+    "حساب نویسنده دوباره فعال می‌شود و می‌تواند با همان ایمیل و گذرواژه وارد شود.",
+  activateConfirm: "تأیید فعال‌سازی",
+  activating: "در حال فعال‌سازی…",
+  activated: "حساب نویسنده فعال شد.",
+  activatedToast: "نویسنده فعال شد.",
   deactivateFailed: "غیرفعال‌سازی نویسنده انجام نشد. دوباره تلاش کنید.",
   createTitle: "افزودن نویسنده",
   createDescription:
@@ -55,7 +58,7 @@ export const authorsMessages = {
     forbidden: "این عملیات برای نقش شما مجاز نیست.",
     "not-found": "این نویسنده پیدا نشد؛ فهرست را دوباره بارگذاری کنید.",
     conflict:
-      "این حساب قابل غیرفعال‌سازی نیست یا هم‌زمان تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.",
+      "این حساب قابل فعال یا غیرفعال‌سازی نیست یا هم‌زمان تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.",
     unavailable: "سامانه در دسترس نیست؛ دوباره تلاش کنید.",
     protocol: "پاسخ سامانه قابل خواندن نبود؛ فهرست را دوباره بارگذاری کنید.",
   } satisfies Record<AuthorFailureReason, string>,

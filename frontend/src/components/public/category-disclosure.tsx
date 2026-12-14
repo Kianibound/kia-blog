@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { messages } from "@/i18n/messages/fa";
@@ -11,6 +12,14 @@ import { cn, fa } from "@/lib/utils";
 
 export function CategoryDisclosure({ categories }: { categories: Category[] | null }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Close on navigation (selection click below closes immediately too).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+  }
   const panelId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +56,8 @@ export function CategoryDisclosure({ categories }: { categories: Category[] | nu
               <li key={category.id} className="nb-menu-item" style={{ animationDelay: `${index * 35}ms` }}>
                 <Link
                   href={categoryHref(category.slug)}
+                  prefetch={true}
+                  onClick={() => setOpen(false)}
                   className="flex min-h-11 items-center justify-between gap-2 rounded-[8px] px-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <span>{fa(category.name)}</span>

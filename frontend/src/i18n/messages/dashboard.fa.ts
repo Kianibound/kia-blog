@@ -19,6 +19,7 @@ export const dashboardMessages = {
     newArticle: "مقاله‌ی جدید",
     comments: "نظرها",
     authors: "نویسنده‌ها",
+    users: "کاربرها",
     taxonomy: "دسته‌بندی‌ها و برچسب‌ها",
     bookmarks: "بوکمارک‌های من",
     myComments: "نظرهای من",
@@ -88,6 +89,10 @@ export const dashboardMessages = {
     authors: {
       title: "نویسنده‌ها",
       description: "مدیریت حساب نویسنده‌ها.",
+    },
+    users: {
+      title: "کاربرها",
+      description: "همه‌ی حساب‌های بلاگ و مدیریت کاربرهای عادی.",
     },
     avatar: {
       title: "پروفایل",

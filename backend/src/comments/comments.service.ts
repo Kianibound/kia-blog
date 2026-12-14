@@ -31,6 +31,7 @@ const adminCommentSelect = {
   status: true,
   content: true,
   version: true,
+  parentId: true,
   author: {
     select: {
       id: true,
@@ -221,13 +222,22 @@ export class CommentsService {
   async reply(
     parentCommentId: string,
     authorId: string,
+    authorRole: RoleName,
     dto: CreateCommentDto,
   ) {
-    // Make sure the parent comment exists
+    // Make sure the parent comment exists. An ADMIN reply is born
+    // APPROVED, so its parent must be a root, already-approved comment:
+    // replying to a PENDING root would publish a reply under hidden
+    // text, and replying to a reply creates a nested row public reads
+    // never show. Approve the root first (409, nothing created).
+    const isAdmin = authorRole === ROLE.ADMIN;
     const parentComment = await this.prisma.comment.findFirst({
       where: {
         id: parentCommentId,
         post: this.publishedPosts.where(),
+        ...(isAdmin
+          ? { parentId: null, status: CommentStatus.APPROVED }
+          : {}),
       },
       select: {
         id: true,
@@ -236,6 +246,19 @@ export class CommentsService {
     });
 
     if (!parentComment) {
+      if (isAdmin) {
+        const existing = await this.prisma.comment.findFirst({
+          where: {
+            id: parentCommentId,
+            post: this.publishedPosts.where(),
+          },
+          select: { id: true },
+        });
+        if (existing)
+          throw new ConflictException(
+            'Approve the top-level comment before replying to it; replies to replies are not supported.',
+          );
+      }
       throw new NotFoundException('Parent comment not found.');
     }
 
@@ -251,8 +274,12 @@ export class CommentsService {
         // This makes the comment a reply
         parentId: parentComment.id,
 
-        // Replies are moderated the same way as top-level comments.
-        status: CommentStatus.PENDING,
+        // Regular replies are moderated like top-level comments; an ADMIN
+        // reply is the moderation decision itself, so it is born APPROVED.
+        status:
+          authorRole === ROLE.ADMIN
+            ? CommentStatus.APPROVED
+            : CommentStatus.PENDING,
       },
       include: {
         author: {

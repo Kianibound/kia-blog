@@ -47,9 +47,23 @@ async function fetchCategoryPostCount(origin: URL, slug: string): Promise<number
   }
 }
 
+/**
+ * Published-post count embedded by the backend as `_count.posts` on the
+ * taxonomy list. Undefined when the backend predates it (deploy skew) —
+ * the caller then falls back to the per-category feed-total lookup.
+ */
+export function parseEmbeddedPostCount(item: Record<string, unknown>): number | undefined {
+  const count = item._count;
+  if (typeof count !== "object" || count === null || Array.isArray(count)) return undefined;
+  const posts = (count as Record<string, unknown>).posts;
+  return typeof posts === "number" && Number.isSafeInteger(posts) && posts >= 0
+    ? posts
+    : undefined;
+}
+
 /** Read only the public taxonomy fields needed for navigation. */
 // React cache(): the public layout and the page taxonomy share one read
-// (including the per-category count lookups) per request.
+// per request.
 export const getPublicCategories = cache(
   async (): Promise<Category[] | null> => {
   try {
@@ -70,13 +84,18 @@ export const getPublicCategories = cache(
       if (typeof id !== "string" || !id.trim() || typeof name !== "string" || !name.trim() || typeof slug !== "string") {
         throw new Error("Invalid category");
       }
-      return { id, name, slug };
+      const postCount = parseEmbeddedPostCount(category);
+      return postCount === undefined ? { id, name, slug } : { id, name, slug, postCount };
     });
-    // An empty slug cannot be filtered by the feed, so that category
-    // simply shows no count.
+    // The backend embeds the published count (_count.posts), so the old
+    // per-category feed-total lookups only run for rows that arrive
+    // without one (older backend during deploy skew). An empty slug
+    // cannot be filtered by the feed, so that category shows no count.
     const counts = await Promise.all(
       categories.map((category) =>
-        category.slug ? fetchCategoryPostCount(origin, category.slug) : Promise.resolve(undefined),
+        category.postCount === undefined && category.slug
+          ? fetchCategoryPostCount(origin, category.slug)
+          : Promise.resolve(category.postCount),
       ),
     );
     return categories.map((category, index) => {

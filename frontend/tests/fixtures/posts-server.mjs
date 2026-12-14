@@ -80,6 +80,23 @@ function resetAdminAuthors() {
   ];
 }
 resetAdminAuthors();
+let adminRegularUser = null;
+function resetAdminRegularUser() {
+  adminRegularUser = {
+    id: "user-1",
+    name: null,
+    email: "user@example.test",
+    username: "reader",
+    emailVerified: true,
+    avatarUrl: null,
+    role: { name: "USER" },
+    disabledAt: null,
+    createdAt: "2026-01-01T10:00:00.000Z",
+    updatedAt: "2026-01-01T10:00:00.000Z",
+    _count: { comments: 2, bookmarks: 1, posts: 0, postLikes: 4, media: 1, repliesReceived: 3 },
+  };
+}
+resetAdminRegularUser();
 
 // Test-only comment double mirroring the live Nest rules: public reads show only
 // APPROVED roots and direct replies; edits return to PENDING; approval is version-conditional.
@@ -126,7 +143,7 @@ function commentRecord(comment) {
 }
 
 function adminCommentRow(comment) {
-  return { id: comment.id, status: comment.status, content: comment.content, version: comment.version, author: fixtureCommentAuthors[comment.authorId], createdAt: comment.createdAt, updatedAt: comment.updatedAt };
+  return { id: comment.id, status: comment.status, content: comment.content, version: comment.version, parentId: comment.parentId, author: fixtureCommentAuthors[comment.authorId], createdAt: comment.createdAt, updatedAt: comment.updatedAt };
 }
 
 function publicCommentRow(comment) {
@@ -522,21 +539,39 @@ createServer(async (request, response) => {
   }
   if (request.method === "GET" && url.pathname === "/admin/users") {
     if (!requireAdmin(response)) return;
-    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify([
-      ...adminAuthors.map(adminAuthorResponse),
-      {
-        id: "user-1",
-        name: null,
-        email: "user@example.test",
-        username: "reader",
-        emailVerified: true,
-        avatarUrl: null,
-        role: { name: "USER" },
-        disabledAt: null,
-        createdAt: "2026-01-01T10:00:00.000Z",
-        updatedAt: "2026-01-01T10:00:00.000Z",
-      },
-    ]));
+    const all = [
+      ...adminAuthors.map((author) => ({ ...adminAuthorResponse(author), _count: { comments: 0, bookmarks: 0, posts: 1, postLikes: 0, media: 0, repliesReceived: 0 } })),
+      ...(adminRegularUser ? [adminRegularUser] : []),
+    ];
+    const role = url.searchParams.get("role");
+    const rows = role ? all.filter((item) => item.role.name === role) : all;
+    const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+    const limit = Math.max(1, Number(url.searchParams.get("limit")) || 10);
+    const start = (page - 1) * limit;
+    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
+      data: rows.slice(start, start + limit),
+      meta: inventoryMeta(page, limit, rows.length),
+    }));
+  }
+  const adminUserAction = /^\/admin\/users\/([^/]+)\/(block|unblock)$/.exec(url.pathname);
+  if (adminUserAction && request.method === "PATCH") {
+    if (!requireAdmin(response)) return;
+    const id = decodeURIComponent(adminUserAction[1]);
+    if (!adminRegularUser || adminRegularUser.id !== id)
+      return response.writeHead(409, { "Content-Type": "application/json" }).end(JSON.stringify({ message: "Only USER accounts can be blocked." }));
+    if (adminUserAction[2] === "block" && !adminRegularUser.disabledAt)
+      adminRegularUser.disabledAt = "2026-03-01T10:00:00.000Z";
+    if (adminUserAction[2] === "unblock") adminRegularUser.disabledAt = null;
+    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(adminRegularUser));
+  }
+  const adminUserDelete = /^\/admin\/users\/([^/]+)$/.exec(url.pathname);
+  if (adminUserDelete && request.method === "DELETE") {
+    if (!requireAdmin(response)) return;
+    const id = decodeURIComponent(adminUserDelete[1]);
+    if (!adminRegularUser || adminRegularUser.id !== id)
+      return response.writeHead(409, { "Content-Type": "application/json" }).end(JSON.stringify({ message: "Only USER accounts can be deleted." }));
+    adminRegularUser = null;
+    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ id }));
   }
   if (request.method === "POST" && url.pathname === "/admin/authors") {
     if (!requireAdmin(response)) return;
@@ -572,6 +607,14 @@ createServer(async (request, response) => {
     if (!author) return response.writeHead(404, { "Content-Type": "application/json" }).end(JSON.stringify({ message: "User not found" }));
     // Repeats preserve the first disabled timestamp, matching Nest.
     if (!author.disabledAt) author.disabledAt = "2026-03-01T10:00:00.000Z";
+    return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(adminAuthorResponse(author)));
+  }
+  if (request.method === "PATCH" && /^\/admin\/authors\/[^/]+\/activate$/.test(url.pathname)) {
+    if (!requireAdmin(response)) return;
+    const id = decodeURIComponent(url.pathname.slice("/admin/authors/".length, -"/activate".length));
+    const author = adminAuthors.find((item) => item.id === id);
+    if (!author) return response.writeHead(404, { "Content-Type": "application/json" }).end(JSON.stringify({ message: "User not found" }));
+    author.disabledAt = null;
     return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(adminAuthorResponse(author)));
   }
   if (request.method === "POST" && url.pathname === "/__test/comments" && url.searchParams.get("mode") === "reset") {
@@ -614,6 +657,20 @@ createServer(async (request, response) => {
     if (!requireUser(response)) return;
     const rows = comments.filter((item) => item.authorId === lastAuthUser.id).map(commentRecord);
     return response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(paginateComments(rows, url)));
+  }
+  const commentReply = /^\/comments\/([^/]+)\/replies$/.exec(url.pathname);
+  if (commentReply && request.method === "POST") {
+    if (!requireUser(response)) return;
+    const parent = comments.find((item) => item.id === decodeURIComponent(commentReply[1]));
+    if (!parent) return response.writeHead(404, { "Content-Type": "application/json" }).end(JSON.stringify({ message: "Parent comment not found." }));
+    const body = await readJson(request);
+    const content = typeof body?.content === "string" ? body.content.trim() : "";
+    if (!content) return response.writeHead(400, { "Content-Type": "application/json" }).end(JSON.stringify({ message: "Comment content cannot be blank." }));
+    const at = new Date().toISOString();
+    // Nest: an ADMIN reply is born APPROVED, regular replies stay PENDING.
+    const created = { id: `c0000000-0000-4000-8000-${String(++commentSeq).padStart(12, "0")}`, content, status: lastAuthUser.role.name === "ADMIN" ? "APPROVED" : "PENDING", version: 1, postId: parent.postId, authorId: lastAuthUser.id, parentId: parent.id, createdAt: at, updatedAt: at };
+    comments.push(created);
+    return response.writeHead(201, { "Content-Type": "application/json" }).end(JSON.stringify(publicCommentRow(created)));
   }
   const commentItem = /^\/comments\/([^/]+)$/.exec(url.pathname);
   if (commentItem && (request.method === "PATCH" || request.method === "DELETE")) {
@@ -843,6 +900,7 @@ createServer(async (request, response) => {
   }
   if (request.method === "POST" && url.pathname === "/__test/authors" && url.searchParams.get("mode") === "reset") {
     resetAdminAuthors();
+    resetAdminRegularUser();
     return response.writeHead(204).end();
   }
   if (request.method === "POST" && url.pathname === "/__test/taxonomy" && url.searchParams.get("mode") === "reset") {

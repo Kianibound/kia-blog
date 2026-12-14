@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { commentsMessages as copy } from "@/i18n/messages/comments.fa";
 import { cn, fa } from "@/lib/utils";
+import { avatarUrl } from "@/lib/cloudinary";
 
 /**
  * Public author avatar: the profile photo when one exists, otherwise a
@@ -22,7 +23,7 @@ export function AuthorAvatar({
       // optimize remote user content.
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={authorAvatarUrl}
+        src={avatarUrl(authorAvatarUrl)}
         alt=""
         width={56}
         height={56}

@@ -1,11 +1,10 @@
-import { FeedLoading } from "./feed-loading";
-import { messages } from "@/i18n/messages/fa";
+import { NotebookLoading } from "./notebook-loading";
 
+/**
+ * Taxonomy index (categories/tags) loading: the generic notebook
+ * state with a single status — no stacked feed skeleton or duplicate
+ * «در حال دریافت مقاله‌ها» copy.
+ */
 export function DiscoveryLoading() {
-  return (
-    <div className="space-y-6">
-      <p role="status">{messages.discovery.loading}</p>
-      <FeedLoading />
-    </div>
-  );
+  return <NotebookLoading />;
 }

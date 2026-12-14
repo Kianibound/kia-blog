@@ -12,17 +12,16 @@ import {
   tagHref,
 } from "@/lib/discovery";
 import type { PostsSearchParams } from "@/lib/posts-query";
-import { getEditorTaxonomy } from "@/lib/taxonomy";
+import { getPublicTags } from "@/lib/taxonomy";
 
-// ISR: public data is cached (lib fetches revalidate 300s) and article/
-// taxonomy actions revalidatePath("/", "layout") on publish/edit, so
-// changes still appear immediately. Search/filter params render
-// dynamically on top of the cached data.
-export const revalidate = 300;
+// Dynamic render (searchParams): no route-level ISR to declare —
+// the public reads underneath are data-cached for 300s in lib,
+// and article/taxonomy actions revalidatePath("/", "layout")
+// on publish/edit, so changes still appear immediately.
 
 async function resolveName(slug: string): Promise<string | null> {
-  const taxonomy = await getEditorTaxonomy();
-  return taxonomy?.tags.find((item) => item.slug === slug)?.name ?? null;
+  const tags = await getPublicTags();
+  return tags?.find((item) => item.slug === slug)?.name ?? null;
 }
 
 export async function generateMetadata({

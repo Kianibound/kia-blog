@@ -94,6 +94,7 @@ export function SortDropdown({
       <button
         type="button"
         id={id}
+        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}

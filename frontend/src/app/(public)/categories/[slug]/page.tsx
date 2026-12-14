@@ -1,28 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { DiscoveryFeed } from "@/components/posts/discovery-feed";
-import { FeedLoading } from "@/components/posts/feed-loading";
 import { messages } from "@/i18n/messages/fa";
 import {
   categoryHref,
   isSafeTaxonomySlug,
   normalizeSearchState,
-  pagedHref,
 } from "@/lib/discovery";
 import type { PostsSearchParams } from "@/lib/posts-query";
-import { getEditorTaxonomy } from "@/lib/taxonomy";
+import { getPublicCategories } from "@/lib/categories";
 
-// ISR: public data is cached (lib fetches revalidate 300s) and article/
-// taxonomy actions revalidatePath("/", "layout") on publish/edit, so
-// changes still appear immediately. Search/filter params render
-// dynamically on top of the cached data.
-export const revalidate = 300;
+// Dynamic render (searchParams): no route-level ISR to declare —
+// the public reads underneath are data-cached for 300s in lib,
+// and article/taxonomy actions revalidatePath("/", "layout")
+// on publish/edit, so changes still appear immediately.
 
 async function resolveName(slug: string): Promise<string | null> {
-  const taxonomy = await getEditorTaxonomy();
-  return taxonomy?.categories.find((item) => item.slug === slug)?.name ?? null;
+  const categories = await getPublicCategories();
+  return categories?.find((item) => item.slug === slug)?.name ?? null;
 }
 
 export async function generateMetadata({
@@ -55,7 +51,6 @@ export default async function CategoryPage({
   const name = (await resolveName(slug)) ?? slug;
   const state = normalizeSearchState(await searchParams);
   const base = categoryHref(slug);
-  const href = pagedHref(base, state);
 
   return (
     <div className="space-y-8">
@@ -69,13 +64,13 @@ export default async function CategoryPage({
         <h1 className="text-3xl leading-tight font-black wrap-anywhere">{name}</h1>
         <p className="text-muted-foreground">{messages.discovery.categoriesDescription}</p>
       </div>
-      <Suspense key={href} fallback={<FeedLoading />}>
-        <DiscoveryFeed
-          query={{ page: state.page, sort: state.sort, category: slug }}
-          base={base}
-          empty={messages.discovery.categoryEmpty}
-        />
-      </Suspense>
+      {/* No inner Suspense: the route loading.tsx is the one and only
+          loading state for this page. */}
+      <DiscoveryFeed
+        query={{ page: state.page, sort: state.sort, category: slug }}
+        base={base}
+        empty={messages.discovery.categoryEmpty}
+      />
     </div>
   );
 }

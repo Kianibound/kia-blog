@@ -191,6 +191,15 @@
     transition-duration: var(--motion);
     transition-timing-function: var(--motion-ease);
   }
+  /* Scoped ~300ms crossfade while the theme toggle flips data-theme
+     (the class is added/removed by ThemeToggle around the change). */
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-duration: 300ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 /* --- Notebook (spiral) identity, public pages only --- */
@@ -297,6 +306,9 @@
   background-repeat: repeat-y;
   background-position: center 0;
 }
+/* Horizontal-overflow guard: ribbon folds/tooltips can never widen the
+   page. `clip` (unlike `hidden`) does not break position: sticky. */
+html, body { overflow-x: clip; }
 .nb-sticky {
   background: var(--nb-sticky);
   color: var(--nb-sticky-ink);
@@ -331,8 +343,8 @@
   color: var(--nb-sticky-ink);
   box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
   transform: rotate(-0.8deg);
-  animation: nb-card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: nb-card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nb-hero-category::before {
   content: "";
@@ -342,9 +354,14 @@
   width: 48px;
   height: 14px;
   transform: translateX(50%) rotate(-2deg);
-  background: var(--nb-tape);
+  background:
+    linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 45%) 50%, transparent 70%),
+    var(--nb-tape);
+  background-size: 220% 100%, 100% 100%;
+  background-position: 120% 0, 0 0;
   border-radius: 2px;
   pointer-events: none;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-position 420ms ease-out;
 }
 .nb-hero-categories li:nth-child(even) .nb-hero-category { transform: rotate(0.7deg); }
 .nb-hero-categories li:nth-child(4n + 2) .nb-hero-category { background: var(--nb-sticky-2); }
@@ -352,11 +369,16 @@
 .nb-hero-categories li:nth-child(4n) .nb-hero-category { background: var(--nb-sticky-4); }
 @media (hover: hover) and (pointer: fine) {
   .nb-hero-categories li .nb-hero-category:hover {
-    transform: rotate(0deg) translateY(-2px);
-    box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+    transform: rotate(0deg) translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 26px rgb(0 0 0 / 22%);
+  }
+  /* The tape strip wiggles and catches the light as the note lifts. */
+  .nb-hero-categories li .nb-hero-category:hover::before {
+    transform: translateX(50%) rotate(3deg) translateY(-1px);
+    background-position: -60% 0, 0 0;
   }
 }
-.nb-hero-category:active { transform: rotate(0deg) scale(0.99); transition-duration: 90ms; }
+.nb-hero-category:active { transform: rotate(0deg) translateY(-1px) scale(0.99); transition-duration: 90ms; }
 
 /* Hand-drawn underline accent.
    padding-bottom gives real clearance below Persian descenders and
@@ -377,14 +399,32 @@
   from { opacity: 0; transform: translateY(10px) rotate(0.4deg); }
   to { opacity: 1; transform: translateY(0) rotate(0deg); }
 }
-.nb-card { animation: nb-card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms; }
+.nb-card { animation: nb-card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms; }
 @media (hover: hover) and (pointer: fine) {
   .nb-card:hover { transform: translateY(-3px) rotate(-0.3deg); box-shadow: -6px 10px 24px rgb(0 0 0 / 16%); }
   .nb-card:hover .nb-title-link { background-size: 100% 3px; }
-  .nb-card:hover .nb-category { transform: rotate(-2deg) translateY(-1px); }
+  .nb-card:hover .nb-category { transform: rotate(0deg) translateY(-2px) scale(1.04); box-shadow: 0 8px 18px rgb(0 0 0 / 20%); }
+  .nb-card:hover .nb-category::before { opacity: 1; transform: translateX(50%) rotate(4deg); }
+  .nb-category:hover { transform: rotate(0deg) translateY(-2px) scale(1.04); box-shadow: 0 8px 18px rgb(0 0 0 / 20%); }
+  .nb-category:hover::before { opacity: 1; transform: translateX(50%) rotate(4deg); }
 }
 .nb-card:active { transform: translateY(-1px) scale(0.995); transition-duration: 90ms; }
-.nb-category { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.nb-category { position: relative; transform: rotate(-1deg); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* A little tape strip appears on the sticky category note as it lifts. */
+.nb-category::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  inset-inline-start: 50%;
+  width: 26px;
+  height: 9px;
+  transform: translateX(50%) rotate(-4deg);
+  background: var(--nb-tape);
+  border-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 .nb-title-link {
   padding-bottom: 0.24em;
   background-image: linear-gradient(var(--brand), var(--brand));
@@ -418,17 +458,16 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 .nb-ribbon { animation: nb-ribbon-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .nb-bookmark-saved { color: var(--bookmark, #0d7a4e); border-color: var(--bookmark, #0d7a4e); }
 
-/* Horizontal bookmark ribbon: an emerald strip that wraps around the
-   physical-left paper/card edge. It always sits in layout space reserved
-   for it (header/card category row, opposite the category badges), so it
-   never covers the title, cover, badges or the edit button. The darker
-   fold at its left end is the underside coming around the edge; dashed
-   stitching runs along both long edges; the free (right) end carries the
-   bookmark icon as its head and a swallowtail notch. Unsaved it rests
-   tucked toward the edge as a quiet tinted outline; saving slides it in
-   from the left and fills it emerald. 44px-tall target at every size. */
+/* Horizontal bookmark ribbon: inactive, ONLY the bookmark icon shows —
+   no dim strip at all. Saving slides an emerald ribbon in from the
+   physical-left paper/card edge (~400ms ease-out) until it reaches the
+   icon, which turns white/filled; the darker fold segment extends past
+   the edge, as if the ribbon wraps around the paper. Unsaving slides it
+   back out to the left and the icon remains. The slot width is always
+   reserved in layout, so categories never move. A clip window (from
+   12px past the edge to the icon end) hides the ribbon while it is out,
+   so it emerges from the edge instead of floating over the page. */
 .nb-bookmark-btn {
-  --nb-bm-x: -14px;
   position: relative;
   display: inline-flex;
   height: 44px;
@@ -445,76 +484,80 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 .nb-bookmark-btn-card { width: 96px; }
 @media (max-width: 639px) {
   .nb-bookmark-btn-article { width: 116px; }
-  .nb-bookmark-btn-featured { width: 104px; }
+  .nb-bookmark-btn-featured { width: 76px; }
+  /* 56px slot: the strip still slides in to the icon and the 12px fold
+     wraps the card edge, but categories keep readable width. */
+  .nb-bookmark-btn-card { width: 56px; }
 }
-.nb-bookmark-strip {
+.nb-bookmark-clip {
   position: absolute;
-  left: 0;
+  left: -12px;
   right: 0;
   top: 50%;
   height: 34px;
-  transform: translate(var(--nb-bm-x), -50%);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
-  background:
-    linear-gradient(color-mix(in srgb, var(--bookmark, #0d7a4e) 12%, var(--nb-card, var(--card))), color-mix(in srgb, var(--bookmark, #0d7a4e) 12%, var(--nb-card, var(--card))));
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 18%));
-  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms ease-out;
+  translate: 0 -50%;
+  overflow: hidden;
+  pointer-events: none;
 }
+.nb-bookmark-strip {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(-100% - 2px));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 88%, white), var(--bookmark, #0d7a4e) 55%, color-mix(in srgb, var(--bookmark, #0d7a4e) 82%, black));
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 18%));
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-bookmark-strip-saved { transform: translateX(0); }
 /* Stitched edges: dashed lines inset from both long edges. */
 .nb-bookmark-strip::before,
 .nb-bookmark-strip::after {
   content: "";
   position: absolute;
-  left: 14px;
+  left: 18px;
   right: 16px;
-  border-top: 1.5px dashed color-mix(in srgb, var(--bookmark, #0d7a4e) 55%, transparent);
+  border-top: 1.5px dashed rgb(255 255 255 / 55%);
 }
 .nb-bookmark-strip::before { top: 4px; }
 .nb-bookmark-strip::after { bottom: 4px; }
-/* Fold: darker underside where the ribbon wraps around the paper edge. */
+/* Fold: darker underside past the paper/card edge (the clip window
+   starts 12px beyond the slot, so this segment sits past the edge). */
 .nb-bookmark-fold {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  width: 11px;
-  background: color-mix(in srgb, var(--bookmark, #0d7a4e) 30%, var(--nb-card, var(--card)));
-  box-shadow: inset -3px 0 4px rgb(0 0 0 / 22%);
-}
-.nb-bookmark-strip-saved {
-  --nb-bm-x: 0px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 88%, white), var(--bookmark, #0d7a4e) 55%, color-mix(in srgb, var(--bookmark, #0d7a4e) 82%, black));
-}
-.nb-bookmark-strip-saved::before,
-.nb-bookmark-strip-saved::after {
-  border-top-color: rgb(255 255 255 / 55%);
-}
-.nb-bookmark-strip-saved .nb-bookmark-fold {
+  width: 12px;
   background: var(--bookmark-deep, #085c39);
+  box-shadow: inset -3px 0 4px rgb(0 0 0 / 28%);
 }
 @media (hover: hover) and (pointer: fine) {
-  /* Unsaved ribbon peeks out a little on hover; saved one stays put. */
-  .nb-bookmark-btn:hover .nb-bookmark-strip:not(.nb-bookmark-strip-saved) {
-    transform: translate(-7px, -50%);
+  .nb-bookmark-btn:hover .nb-bookmark-glyph:not(.nb-bookmark-glyph-saved) {
+    color: var(--bookmark, #0d7a4e);
+    transform: translateY(-50%) scale(1.12);
   }
   .nb-bookmark-btn:hover .nb-bookmark-strip-saved {
     filter: drop-shadow(0 3px 5px rgb(0 0 0 / 22%)) brightness(1.05);
   }
 }
-.nb-bookmark-btn:active .nb-bookmark-strip {
-  transform: translate(var(--nb-bm-x), -50%) scale(0.98);
-  transition-duration: 120ms;
-}
+.nb-bookmark-btn:active .nb-bookmark-glyph { transform: translateY(-50%) scale(0.92); transition-duration: 90ms; }
 .nb-bookmark-glyph {
   position: absolute;
-  right: 15px;
+  right: 14px;
   top: 50%;
-  translate: 0 -50%;
-  width: 18px;
-  height: 18px;
+  z-index: 1;
+  width: 19px;
+  height: 19px;
   color: var(--bookmark, #0d7a4e);
+  transform: translateY(-50%);
+  transition: color 160ms ease-out, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.nb-bookmark-strip-saved .nb-bookmark-glyph { color: var(--bookmark-ink, #fff); }
+/* The icon turns white as the incoming ribbon reaches it; on unsave it
+   reverts at once, since the ribbon leaves the icon first. */
+.nb-bookmark-glyph-saved {
+  color: var(--bookmark-ink, #fff);
+  transition-delay: 230ms, 0ms;
+}
 .nb-bookmark-tip {
   position: absolute;
   bottom: calc(100% + 8px);
@@ -535,16 +578,92 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   pointer-events: none;
   transition: opacity 160ms ease-out, transform 160ms ease-out;
 }
-/* Cards clip overflow, so their tooltip opens below the ribbon instead. */
+/* Card tooltips open above the ribbon: below it sits the title, which
+   the tip must not cover. Aligned to the physical-left edge, extending
+   over the (transient) category row only. */
 .nb-bookmark-tip-below {
-  bottom: auto;
-  top: calc(100% + 6px);
-  transform: translateY(-2px);
+  bottom: calc(100% + 6px);
+  top: auto;
+  transform: translateY(2px);
 }
 .nb-bookmark-btn:hover .nb-bookmark-tip,
 .nb-bookmark-btn:focus-visible .nb-bookmark-tip {
   opacity: 1;
   transform: translateY(0);
+}
+/* Keep the focus ring fully visible even at the sheet edge. */
+.nb-bookmark-btn:focus-visible { outline-offset: 2px; }
+
+/* Article header row stretched to the notebook sheet's physical-left
+   edge so the saved ribbon wraps the sheet itself, not just the
+   centred article column. The extension mirrors the public layout:
+   main px-3/sm:px-6, sheet ps-12/sm:ps-16 pe-5/sm:pe-8, article
+   max-w-3xl inside a max-w-5xl sheet. Keep these in sync with
+   (public)/layout.tsx. */
+.nb-article-ribbon-row {
+  --nb-main-pad-x: 1.5rem;
+  --nb-sheet-ps: 3rem;
+  --nb-sheet-pe: 1.25rem;
+  --nb-sheet-content: calc(min(64rem, 100vw - var(--nb-main-pad-x)) - var(--nb-sheet-ps) - var(--nb-sheet-pe) - 2px);
+  --nb-article-w: min(48rem, var(--nb-sheet-content));
+  /* -4px: the 12px fold past the slot edge still wraps the sheet edge,
+     but its tip stays >=4px inside the viewport on mobile. */
+  --nb-ribbon-extend: calc(var(--nb-sheet-pe) + 1px + (var(--nb-sheet-content) - var(--nb-article-w)) / 2 - 4px);
+  width: calc(100% + var(--nb-ribbon-extend));
+  margin-left: calc(-1 * var(--nb-ribbon-extend));
+}
+@media (min-width: 640px) {
+  .nb-article-ribbon-row {
+    --nb-main-pad-x: 3rem;
+    --nb-sheet-ps: 4rem;
+    --nb-sheet-pe: 2rem;
+  }
+}
+
+/* Theme toggle sun/moon crossfade (unlayered so the scoped
+   .theme-transition color rule cannot override it). */
+/* Tailwind rotate/scale utilities use the standalone `rotate`/`scale`
+   properties, so transition those (not just `transform`). No
+   transition until .nb-theme-icon-ready (added after hydration), so
+   the icon never spins on first paint. */
+.nb-theme-icon { transition: none; }
+.nb-theme-icon-ready { transition: opacity 300ms ease-out, rotate 300ms cubic-bezier(0.22, 1, 0.36, 1), scale 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .nb-theme-icon, .nb-theme-icon-ready { transition: none; }
+}
+/* Hero pen title: one nowrap line each, fluid size so the longer line
+   fits a 320px sheet without wrapping. */
+.nb-hero-title { font-size: clamp(0.9375rem, 4.6vw, 1.875rem); }
+@media (min-width: 640px) { .nb-hero-title { font-size: 2.25rem; } }
+.nb-hero-line { white-space: nowrap; overflow: hidden; }
+
+/* Notebook loading: ruled lines being written, one after another. */
+.nb-loading-lines { display: grid; gap: 14px; }
+.nb-loading-lines span {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand) 45%, transparent);
+  transform-origin: right center;
+  animation: nb-write-line 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.nb-loading-lines span:nth-child(1) { width: 92%; }
+.nb-loading-lines span:nth-child(2) { width: 76%; animation-delay: 180ms; }
+.nb-loading-lines span:nth-child(3) { width: 85%; animation-delay: 360ms; }
+.nb-loading-lines span:nth-child(4) { width: 58%; animation-delay: 540ms; }
+@keyframes nb-write-line {
+  0% { transform: scaleX(0); opacity: 0.35; }
+  45%, 78% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.35; }
+}
+.nb-loading-pen {
+  animation: nb-loading-pen 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes nb-loading-pen {
+  0% { transform: translate(0, 0) rotate(-14deg); opacity: 0; }
+  12% { opacity: 1; }
+  45%, 78% { transform: translate(-46px, 2px) rotate(-20deg); opacity: 1; }
+  100% { transform: translate(-46px, 2px) rotate(-20deg); opacity: 0; }
 }
 
 /* Ruled writing lines for form textareas */
@@ -555,11 +674,14 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 
 @media (prefers-reduced-motion: reduce) {
   .nb-card, .nb-menu, .nb-menu-item, .nb-ribbon, .nb-hero-category { animation: none; }
-  .nb-bookmark-strip, .nb-bookmark-tip { transition: none; }
-  .nb-card, .nb-title-link, .nb-underline, .nb-category, .nb-hero-category { transition: none; }
+  .nb-bookmark-strip, .nb-bookmark-tip, .nb-bookmark-glyph { transition: none; }
+  .nb-loading-lines span, .nb-loading-pen { animation: none; }
+  .nb-loading-lines span { transform: scaleX(1); opacity: 0.7; }
+  .nb-card, .nb-title-link, .nb-underline, .nb-category, .nb-category::before, .nb-hero-category, .nb-hero-category::before { transition: none; }
   .nb-card:hover { transform: none; }
   .nb-hero-categories li .nb-hero-category:hover { transform: rotate(-0.8deg); }
   .nb-hero-categories li:nth-child(even) .nb-hero-category:hover { transform: rotate(0.7deg); }
+  .nb-card:hover .nb-category, .nb-category:hover { transform: rotate(-1deg); }
 }
 
 /* --- Dashboard notebook identity --- */

@@ -77,8 +77,7 @@ test("ADMIN sees the single-page admin dashboard and is denied USER links", asyn
   await expect(page.getByRole("heading", { level: 1, name: "داشبورد ادمین", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "همه‌ی مقاله‌ها", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "نویسنده‌ها", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "همه‌ی کاربرها", exact: true })).toBeVisible();
-  for (const path of ["/dashboard/workspace", "/dashboard/posts", "/dashboard/comments", "/dashboard/categories", "/dashboard/tags", "/dashboard/authors"]) {
+  for (const path of ["/dashboard/workspace", "/dashboard/posts", "/dashboard/comments", "/dashboard/categories", "/dashboard/tags", "/dashboard/authors", "/dashboard/users"]) {
     expect((await page.goto(path))?.status()).toBe(200);
   }
   for (const path of ["/dashboard/bookmarks", "/dashboard/my-comments"]) {
@@ -471,7 +470,7 @@ test("duplicate email and weak passwords produce specific Persian messages", asy
   await expect(page.getByLabel("ایمیل", { exact: true })).toHaveValue("weak@example.test");
 });
 
-test("ADMIN deactivates an author without deleting the account row", async ({ page }) => {
+test("ADMIN deactivates and reactivates an author without deleting the account row", async ({ page }) => {
   await login(page, "admin@example.test");
   await page.goto("/dashboard/authors");
 
@@ -483,16 +482,55 @@ test("ADMIN deactivates an author without deleting the account row", async ({ pa
   await dialog.getByRole("button", { name: "تأیید غیرفعال‌سازی", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "حساب نویسنده غیرفعال شد." })).toBeVisible();
   await expect(row.getByText("غیرفعال", { exact: true })).toBeVisible();
+  // The row action stays in place and flips to reactivation.
   await expect(row.getByRole("button", { name: "غیرفعال‌سازی", exact: true })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "فعال‌سازی", exact: true })).toBeVisible();
   await expect(page.getByText("sara@example.test", { exact: false })).toBeVisible();
 
   const disabledSeed = page.getByRole("listitem").filter({ hasText: "nima@example.test" });
-  await expect(disabledSeed.getByRole("button", { name: "غیرفعال‌سازی", exact: true })).toHaveCount(0);
+  await disabledSeed.getByRole("button", { name: "فعال‌سازی", exact: true }).click();
+  const activateDialog = page.getByRole("alertdialog", { name: "فعال‌سازی نویسنده", exact: true });
+  await activateDialog.getByRole("button", { name: "تأیید فعال‌سازی", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "حساب نویسنده فعال شد." })).toBeVisible();
+  await expect(disabledSeed.getByRole("button", { name: "غیرفعال‌سازی", exact: true })).toBeVisible();
+});
+
+test("ADMIN users tab filters by role and blocks, unblocks and deletes regular users only", async ({ page }) => {
+  await login(page, "admin@example.test", "/dashboard/users");
+  await expect(page.getByRole("heading", { level: 1, name: "کاربرها", exact: true })).toBeVisible();
+  const reader = page.getByRole("listitem").filter({ hasText: "user@example.test" });
+  await expect(reader.getByText("کاربر عادی", { exact: true })).toBeVisible();
+  await expect(reader.getByText("فعال", { exact: true })).toBeVisible();
+  const authorRow = page.getByRole("listitem").filter({ hasText: "sara@example.test" });
+  await expect(authorRow.getByRole("button", { name: "مسدود کردن", exact: true })).toHaveCount(0);
+  await expect(authorRow.getByRole("button", { name: "حذف", exact: true })).toHaveCount(0);
+
+  await reader.getByRole("button", { name: "مسدود کردن", exact: true }).click();
+  const blockDialog = page.getByRole("alertdialog", { name: "مسدود کردن کاربر", exact: true });
+  await blockDialog.getByRole("button", { name: "تأیید مسدود کردن", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "حساب کاربر مسدود شد." })).toBeVisible();
+  await expect(reader.getByText("مسدود", { exact: true })).toBeVisible();
+
+  await reader.getByRole("button", { name: "رفع مسدودی", exact: true }).click();
+  const unblockDialog = page.getByRole("alertdialog", { name: "رفع مسدودی کاربر", exact: true });
+  await unblockDialog.getByRole("button", { name: "تأیید رفع مسدودی", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "مسدودی حساب کاربر برداشته شد." })).toBeVisible();
+
+  await page.getByRole("link", { name: "نویسنده", exact: true }).click();
+  await expect(page.getByText("user@example.test", { exact: false })).toHaveCount(0);
+  await page.getByRole("link", { name: "همه", exact: true }).click();
+  const readerAgain = page.getByRole("listitem").filter({ hasText: "user@example.test" });
+  await readerAgain.getByRole("button", { name: "حذف", exact: true }).click();
+  const deleteDialog = page.getByRole("alertdialog", { name: "حذف کاربر", exact: true });
+  await expect(deleteDialog).toContainText("۲ دیدگاه");
+  await deleteDialog.getByRole("button", { name: "تأیید حذف", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "حساب کاربر حذف شد." })).toBeVisible();
+  await expect(page.getByText("user@example.test", { exact: false })).toHaveCount(0);
 });
 
 test("non-admin roles cannot open the ADMIN author routes", async ({ page }) => {
   await login(page, "author@example.test");
-  for (const path of ["/dashboard/authors", "/dashboard/authors/new"]) {
+  for (const path of ["/dashboard/authors", "/dashboard/authors/new", "/dashboard/users"]) {
     await page.goto(path);
     await expectDashboardHome(page);
     await expect(page.getByRole("button", { name: "افزودن نویسنده", exact: true })).toHaveCount(0);
@@ -618,25 +656,39 @@ test("ADMIN approval is version-safe: a stale 409 never approves, and reloading 
   await expect(row.getByText("در انتظار تأیید", { exact: true })).toBeVisible();
 
   await request.post(`${fixture}/__test/comments?mode=bump&id=c0000000-0000-4000-8000-000000000004`);
-  await row.getByRole("button", { name: "تأیید دیدگاه", exact: true }).click();
+  await row.getByRole("button", { name: "تأیید", exact: true }).click();
   await expect(row.getByRole("alert")).toContainText("تأیید انجام نشد");
   await expect(row.getByText("در انتظار تأیید", { exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: "تأیید دیدگاه", exact: true })).toBeDisabled();
+  await expect(row.getByRole("button", { name: "تأیید", exact: true })).toBeDisabled();
 
   await row.getByRole("button", { name: "بارگذاری دوباره فهرست", exact: true }).click();
   const refreshed = page.getByRole("listitem").filter({ hasText: "دیدگاه در انتظار نیما" });
-  await refreshed.getByRole("button", { name: "تأیید دیدگاه", exact: true }).click();
+  await refreshed.getByRole("button", { name: "تأیید", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "دیدگاه تأیید شد." })).toBeVisible();
   await expect(refreshed.getByText("تأییدشده", { exact: true })).toBeVisible();
+  // Approve stays rendered but disabled once the comment is approved.
+  await expect(refreshed.getByRole("button", { name: "تأیید", exact: true })).toBeDisabled();
 });
 
-test("ADMIN rejects a comment only after confirmation", async ({ page }) => {
+test("ADMIN replies inline and the reply is published immediately", async ({ page }) => {
+  await login(page, "admin@example.test", "/dashboard/comments");
+  const row = page.getByRole("listitem").filter({ hasText: "دیدگاه در انتظار نیما" });
+  await row.getByRole("button", { name: "پاسخ", exact: true }).click();
+  await page.getByLabel("پاسخ شما", { exact: true }).fill("پاسخ مدیر به نیما");
+  await page.getByRole("button", { name: "ثبت پاسخ", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "پاسخ شما ثبت و منتشر شد." })).toBeVisible();
+  const reply = page.getByRole("listitem").filter({ hasText: "پاسخ مدیر به نیما" });
+  await expect(reply.getByText("پاسخ", { exact: true })).toBeVisible();
+  await expect(reply.getByText("تأییدشده", { exact: true })).toBeVisible();
+});
+
+test("ADMIN deletes a comment only after confirmation", async ({ page }) => {
   await login(page, "admin@example.test", "/dashboard/comments");
   const row = page.getByRole("listitem").filter({ hasText: "دیدگاه تأییدشدهٔ من" });
-  await row.getByRole("button", { name: "رد دیدگاه", exact: true }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("این دیدگاه و پاسخ‌های آن رد می‌شوند");
-  await page.getByRole("alertdialog").getByRole("button", { name: "تأیید رد", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "دیدگاه رد شد." })).toBeVisible();
+  await row.getByRole("button", { name: "حذف", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("این دیدگاه و پاسخ‌های آن حذف می‌شوند");
+  await page.getByRole("alertdialog").getByRole("button", { name: "تأیید حذف", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "دیدگاه حذف شد." })).toBeVisible();
   await expect(page.getByText("دیدگاه تأییدشدهٔ من", { exact: false })).toHaveCount(0);
 });
 

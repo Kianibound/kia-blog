@@ -15,9 +15,10 @@ export async function loadArticleComments(
       new URL(`/posts/${encodeURIComponent(postId)}/comments`, loadApiBaseUrl()),
       {
         headers: { Accept: "application/json" },
-        // Approved comments are public data: cache briefly so the
-        // article never waits on the ~1s backend hop for them. A newly
-        // approved comment appears within this window.
+        // Approved comments are public data in the article ISR payload.
+        // Moderation actions revalidate the article paths immediately;
+        // this short window is only a backstop, and a transient
+        // "unavailable" result is never cached for long.
         next: { revalidate: 60 },
         signal: AbortSignal.timeout(10_000),
       },

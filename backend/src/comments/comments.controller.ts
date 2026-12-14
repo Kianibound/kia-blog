@@ -55,7 +55,7 @@ export class CommentsController {
   @ApiOperation({
     summary: 'Inventory all comments (admin only)',
     description:
-      'Paginated moderation queue across every post and both statuses, newest first. Rows carry status, content, version and minimal safe author identity; no article reference is required.',
+      'Paginated moderation queue across every post and both statuses, newest first. Rows carry status, content, version, parentId and minimal safe author identity; no article reference is required.',
   })
   @ApiResponse({
     type: AdminCommentsResponseDto,
@@ -226,7 +226,7 @@ export class CommentsController {
   @ApiOperation({
     summary: 'Reply to a comment',
     description:
-      'Replies are created with status PENDING and stay hidden from the public list until approved.',
+      'Replies are created with status PENDING and stay hidden from the public list until approved. An ADMIN reply is created APPROVED and requires an approved top-level parent (409 otherwise: approve first).',
   })
   @ApiBody({
     type: CreateCommentDto,
@@ -241,7 +241,8 @@ export class CommentsController {
   @ApiResponse({
     type: CommentAuthorResponseDto,
     status: 201,
-    description: 'Reply created with status PENDING.',
+    description:
+      'Reply created; PENDING for regular users, APPROVED for an ADMIN.',
   })
   @ApiResponse({
     type: ErrorResponseDto,
@@ -256,7 +257,7 @@ export class CommentsController {
     @CurrentUser() user: AccessTokenPayload,
     @Body() dto: CreateCommentDto,
   ) {
-    return this.commentsService.reply(commentId, user.sub, dto);
+    return this.commentsService.reply(commentId, user.sub, user.role, dto);
   }
 
   @ApiBearerAuth('access-token')

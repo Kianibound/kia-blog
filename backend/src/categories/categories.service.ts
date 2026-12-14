@@ -48,10 +48,19 @@ export class CategoriesService {
   }
 
   async findAll() {
-    // Categories are public and can be used for navigation/filtering
+    // Categories are public and can be used for navigation/filtering.
+    // The published-post count rides along so the frontend never needs a
+    // per-category feed-total lookup to render counts.
     return this.prisma.category.findMany({
       orderBy: {
         name: 'asc',
+      },
+      include: {
+        _count: {
+          select: {
+            posts: { where: { status: 'PUBLISHED' } },
+          },
+        },
       },
     });
   }

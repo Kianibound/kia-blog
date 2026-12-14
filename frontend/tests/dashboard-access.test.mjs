@@ -18,8 +18,8 @@ test("dashboard navigation is role-specific and never includes other roles' sect
 
   assert.deepEqual(user, ["/dashboard/bookmarks", "/dashboard/my-comments", "/dashboard/avatar"]);
   assert.deepEqual(author, ["/dashboard", "/dashboard/posts", "/dashboard/posts/new", "/dashboard/bookmarks", "/dashboard/my-comments", "/dashboard/avatar"]);
-  assert.deepEqual(admin, ["/dashboard", "/dashboard/posts", "/dashboard/posts/new", "/dashboard/comments", "/dashboard/authors", "/dashboard/categories", "/dashboard/bookmarks", "/dashboard/my-comments", "/dashboard/avatar"]);
-  for (const href of ["/dashboard/comments", "/dashboard/categories", "/dashboard/authors"]) {
+  assert.deepEqual(admin, ["/dashboard", "/dashboard/posts", "/dashboard/posts/new", "/dashboard/comments", "/dashboard/authors", "/dashboard/users", "/dashboard/categories", "/dashboard/bookmarks", "/dashboard/my-comments", "/dashboard/avatar"]);
+  for (const href of ["/dashboard/comments", "/dashboard/categories", "/dashboard/authors", "/dashboard/users"]) {
     assert.ok(admin.includes(href));
     assert.ok(!author.includes(href));
     assert.ok(!user.includes(href));
@@ -30,9 +30,9 @@ test("cross-role and deep-link authorization is denied server-side", () => {
   const allowed = {
     USER: [[], ["bookmarks"], ["my-comments"], ["avatar"]],
     AUTHOR: [[], ["workspace"], ["posts"], ["posts", "new"], ["bookmarks"], ["my-comments"], ["avatar"]],
-    ADMIN: [[], ["workspace"], ["posts"], ["posts", "new"], ["comments"], ["categories"], ["tags"], ["authors"], ["authors", "new"], ["bookmarks"], ["my-comments"], ["avatar"]],
+    ADMIN: [[], ["workspace"], ["posts"], ["posts", "new"], ["comments"], ["categories"], ["tags"], ["authors"], ["authors", "new"], ["users"], ["bookmarks"], ["my-comments"], ["avatar"]],
   };
-  const allSections = [[], ["workspace"], ["posts"], ["posts", "new"], ["comments"], ["categories"], ["tags"], ["authors"], ["authors", "new"], ["bookmarks"], ["my-comments"], ["avatar"]];
+  const allSections = [[], ["workspace"], ["posts"], ["posts", "new"], ["comments"], ["categories"], ["tags"], ["authors"], ["authors", "new"], ["users"], ["bookmarks"], ["my-comments"], ["avatar"]];
 
   for (const role of roles) {
     const allowedKeys = new Set(allowed[role].map((section) => section.join("/")));
@@ -45,6 +45,9 @@ test("cross-role and deep-link authorization is denied server-side", () => {
     }
   }
   assert.equal(canAccessDashboard("USER", ["comments"]), false);
+  assert.equal(canAccessDashboard("USER", ["users"]), false);
+  assert.equal(canAccessDashboard("AUTHOR", ["users"]), false);
+  assert.equal(canAccessDashboard("ADMIN", ["users"]), true);
   assert.equal(canAccessDashboard("AUTHOR", ["categories"]), false);
   assert.equal(canAccessDashboard("ADMIN", ["bookmarks"]), true);
   assert.equal(canAccessDashboard("ADMIN", ["workspace", "authors"]), false);
@@ -55,6 +58,8 @@ test("cross-role and deep-link authorization is denied server-side", () => {
 test("section metadata is available only after authorization", () => {
   assert.equal(dashboardSectionMeta("ADMIN", ["comments"])?.title, "نظرها");
   assert.equal(dashboardSectionMeta("USER", ["comments"]), null);
+  assert.equal(dashboardSectionMeta("ADMIN", ["users"])?.title, "کاربرها");
+  assert.equal(dashboardSectionMeta("AUTHOR", ["users"]), null);
   assert.equal(dashboardSectionMeta("AUTHOR", ["bookmarks"])?.title, "بوکمارک‌های من");
   assert.equal(dashboardSectionMeta("USER", [])?.title, "پیشخوان");
   assert.equal(dashboardSectionMeta("ADMIN", ["authors", "new"])?.title, "افزودن نویسنده");
