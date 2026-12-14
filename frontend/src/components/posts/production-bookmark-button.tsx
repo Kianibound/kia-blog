@@ -16,6 +16,13 @@ import {
   bookmarkErrorMessage,
   bookmarksMessages as copy,
 } from "@/i18n/messages/bookmarks.fa";
+import {
+  BookmarkRibbonVisual,
+  useBookmarkRibbonPhase,
+  type BookmarkRibbonSize,
+} from "./bookmark-ribbon";
+
+export type { BookmarkRibbonSize };
 
 // Bookmark button copy lives here, not in bookmarks.fa.ts: that file is
 // owned by the saved-articles dashboard flow and is out of scope for the
@@ -31,53 +38,6 @@ const guestToast = "برای ذخیره‌ی مقاله اول وارد شو.";
 const removedToast = "از بوکمارک‌ها برداشته شد.";
 
 type State = "idle" | "pending" | "success" | "failed" | "uncertain";
-
-/** Ribbon widths: article header slot, featured card, regular card. */
-export type BookmarkRibbonSize = "article" | "featured" | "card";
-
-/* ------------------------------------------------------------- */
-/* Ribbon visual: horizontal emerald strip, fold at the paper     */
-/* edge (physical left), stitched edges, notch tail, icon head.   */
-/* ------------------------------------------------------------- */
-
-function RibbonVisual({
-  saved,
-  busy = false,
-  size,
-}: {
-  saved: boolean;
-  busy?: boolean;
-  size: BookmarkRibbonSize;
-}) {
-  return (
-    <>
-      {/* Clip window: the emerald ribbon slides in from the paper/card
-          edge and reaches the icon; inactive it is fully out of view,
-          so only the icon shows. Initial-saved renders already in
-          place (no entrance animation on page load). */}
-      <span aria-hidden="true" className="nb-bookmark-clip">
-        <span
-          aria-hidden="true"
-          className={`nb-bookmark-strip${saved ? " nb-bookmark-strip-saved" : ""}`}
-        >
-          <span aria-hidden="true" className="nb-bookmark-fold" />
-        </span>
-      </span>
-      <Bookmark
-        aria-hidden="true"
-        className={`nb-bookmark-glyph${saved ? " nb-bookmark-glyph-saved" : ""}${busy ? " motion-safe:animate-pulse" : ""}`}
-        fill={saved ? "currentColor" : "none"}
-        strokeWidth={2}
-      />
-      <span
-        aria-hidden="true"
-        className={`nb-bookmark-tip${size === "article" ? "" : " nb-bookmark-tip-below"}`}
-      >
-        {saved ? unsaveTip : saveTip}
-      </span>
-    </>
-  );
-}
 
 export function ProductionBookmarkButton({
   postId,
@@ -115,6 +75,7 @@ export function ProductionBookmarkButton({
   const locked = useRef(false);
   const busy = state === "pending";
   const blocked = busy || state === "uncertain";
+  const ribbonPhase = useBookmarkRibbonPhase(saved);
   const message =
     busy
       ? copy.saving
@@ -188,14 +149,14 @@ export function ProductionBookmarkButton({
         {ribbon ? (
           <button
             type="button"
-            className={`nb-bookmark-btn nb-bookmark-btn-${size} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60`}
+            className={`nb-bookmark-btn nb-bookmark-btn-${size} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:cursor-not-allowed`}
             aria-label={saved ? unsaveTip : saveTip}
             aria-pressed={saved}
             aria-haspopup={confirmRemove && saved ? "dialog" : undefined}
             disabled={blocked}
             onClick={handleClick}
           >
-            <RibbonVisual saved={saved} busy={busy} size={size} />
+            <BookmarkRibbonVisual saved={saved} phase={ribbonPhase} busy={busy} size={size} saveTip={saveTip} unsaveTip={unsaveTip} />
           </button>
         ) : (
           <Button
@@ -294,7 +255,7 @@ export function ProductionBookmarkGuestLink({
         toast(guestToast);
       }}
     >
-      <RibbonVisual saved={false} size={size} />
+      <BookmarkRibbonVisual saved={false} phase="none" size={size} saveTip={saveTip} unsaveTip={unsaveTip} />
     </Link>
   );
 }
@@ -345,7 +306,7 @@ export function CardBookmarkButton({
         aria-label={saveTip}
         className={`nb-bookmark-btn nb-bookmark-btn-${size} cursor-wait`}
       >
-        <RibbonVisual saved={false} size={size} />
+        <BookmarkRibbonVisual saved={false} phase="none" size={size} saveTip={saveTip} unsaveTip={unsaveTip} />
       </button>
     );
   }

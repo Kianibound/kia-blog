@@ -458,15 +458,20 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 .nb-ribbon { animation: nb-ribbon-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .nb-bookmark-saved { color: var(--bookmark, #0d7a4e); border-color: var(--bookmark, #0d7a4e); }
 
-/* Horizontal bookmark ribbon: inactive, ONLY the bookmark icon shows —
-   no dim strip at all. Saving slides an emerald ribbon in from the
-   physical-left paper/card edge (~400ms ease-out) until it reaches the
-   icon, which turns white/filled; the darker fold segment extends past
-   the edge, as if the ribbon wraps around the paper. Unsaving slides it
-   back out to the left and the icon remains. The slot width is always
-   reserved in layout, so categories never move. A clip window (from
-   12px past the edge to the icon end) hides the ribbon while it is out,
-   so it emerges from the edge instead of floating over the page. */
+/* Horizontal bookmark ribbon — mockup methods ۱+۲ combined.
+   Before the click NO ribbon exists at all: only the bookmark icon
+   shows (the strip/fold elements are not rendered). On save the
+   ribbon is added behind that same icon — its head — and slides in
+   elastically from the physical-left paper/card edge (method ۲:
+   overshoot + settle) while squashing/growing from the edge and its
+   darker skewed fold flips in behind the edge (method ۱: wrap
+   around the paper). On unsave it slides back out and is removed.
+   Already-bookmarked on load renders settled, with no replay.
+   The slot width is always reserved in layout, so categories/title
+   never move and the ribbon covers no text or edit button. A clip
+   window (15px past the edge to the icon end) hides the ribbon while
+   it is out, so it emerges from the edge instead of floating over
+   neighbouring cards. */
 .nb-bookmark-btn {
   position: relative;
   display: inline-flex;
@@ -474,7 +479,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
   align-items: center;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
@@ -485,78 +490,119 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 @media (max-width: 639px) {
   .nb-bookmark-btn-article { width: 116px; }
   .nb-bookmark-btn-featured { width: 76px; }
-  /* 56px slot: the strip still slides in to the icon and the 12px fold
+  /* 56px slot: the ribbon still slides in to the icon and the fold
      wraps the card edge, but categories keep readable width. */
   .nb-bookmark-btn-card { width: 56px; }
 }
 .nb-bookmark-clip {
   position: absolute;
-  left: -12px;
+  left: -15px;
   right: 0;
   top: 50%;
-  height: 34px;
+  height: 64px;
   translate: 0 -50%;
   overflow: hidden;
   pointer-events: none;
+  perspective: 650px;
 }
 .nb-bookmark-strip {
   position: absolute;
-  inset: 0;
-  transform: translateX(calc(-100% - 2px));
-  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 88%, white), var(--bookmark, #0d7a4e) 55%, color-mix(in srgb, var(--bookmark, #0d7a4e) 82%, black));
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 18%));
-  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  left: 3px;
+  right: 0;
+  top: 10px;
+  height: 44px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bookmark, #0d7a4e) 84%, white), var(--bookmark, #0d7a4e) 45%, color-mix(in srgb, var(--bookmark, #0d7a4e) 84%, black));
+  filter: drop-shadow(0 5px 8px rgb(7 69 44 / 35%));
+  transform-origin: 12px 50%;
 }
-.nb-bookmark-strip-saved { transform: translateX(0); }
-/* Stitched edges: dashed lines inset from both long edges. */
+/* Stitched edges: dashed lines inset from both long edges, clear of
+   the fold (left) and the notch/icon head (right). */
 .nb-bookmark-strip::before,
 .nb-bookmark-strip::after {
   content: "";
   position: absolute;
-  left: 18px;
-  right: 16px;
+  left: 22px;
+  right: 20px;
   border-top: 1.5px dashed rgb(255 255 255 / 55%);
 }
 .nb-bookmark-strip::before { top: 4px; }
 .nb-bookmark-strip::after { bottom: 4px; }
-/* Fold: darker underside past the paper/card edge (the clip window
-   starts 12px beyond the slot, so this segment sits past the edge). */
+/* Fold: the darker underside wrapping behind the paper/card edge —
+   skewed, offset below the strip, behind it (method ۱). */
 .nb-bookmark-fold {
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
-  width: 12px;
-  background: var(--bookmark-deep, #085c39);
-  box-shadow: inset -3px 0 4px rgb(0 0 0 / 28%);
+  top: 21px;
+  width: 19px;
+  height: 37px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--bookmark-deep, #085c39), color-mix(in srgb, var(--bookmark-deep, #085c39) 78%, black));
+  box-shadow: inset -3px 0 5px rgb(0 0 0 / 25%);
+  transform: skewY(22deg);
+  transform-origin: top right;
+}
+/* Enter: elastic slide-in from the left (method ۲ keyframes) with the
+   wrap squash from the edge (method ۱ scaleX + origin); the fold
+   flips in behind the edge as the strip arrives. ~600ms total. */
+.nb-bookmark-strip-entering { animation: nb-bookmark-elastic-wrap 600ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.nb-bookmark-fold-entering { animation: nb-bookmark-fold-flip 600ms ease-out both; }
+@keyframes nb-bookmark-elastic-wrap {
+  0% { transform: translateX(-115%) scaleX(0.45); opacity: 0.35; }
+  38% { opacity: 1; }
+  52% { transform: translateX(12px) scaleX(1.05); }
+  68% { transform: translateX(-6px) scaleX(0.98); }
+  82% { transform: translateX(3px) scaleX(1.015); }
+  100% { transform: translateX(0) scaleX(1); opacity: 1; }
+}
+@keyframes nb-bookmark-fold-flip {
+  0% { transform: skewY(22deg) rotateY(85deg); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: skewY(22deg) rotateY(0deg); opacity: 1; }
+}
+/* Exit: a small stretch, then slide back out past the edge; the
+   element is unmounted right after, leaving only the icon. */
+.nb-bookmark-strip-exiting { animation: nb-bookmark-elastic-out 320ms cubic-bezier(0.5, 0, 0.8, 0.4) both; }
+.nb-bookmark-fold-exiting { animation: nb-bookmark-fold-out 260ms ease-in both; }
+@keyframes nb-bookmark-elastic-out {
+  0% { transform: translateX(0) scaleX(1); opacity: 1; }
+  28% { transform: translateX(6px) scaleX(1.02); opacity: 1; }
+  100% { transform: translateX(-115%) scaleX(0.55); opacity: 0; }
+}
+@keyframes nb-bookmark-fold-out {
+  0% { transform: skewY(22deg) rotateY(0deg); opacity: 1; }
+  100% { transform: skewY(22deg) rotateY(85deg); opacity: 0; }
 }
 @media (hover: hover) and (pointer: fine) {
   .nb-bookmark-btn:hover .nb-bookmark-glyph:not(.nb-bookmark-glyph-saved) {
     color: var(--bookmark, #0d7a4e);
     transform: translateY(-50%) scale(1.12);
   }
-  .nb-bookmark-btn:hover .nb-bookmark-strip-saved {
-    filter: drop-shadow(0 3px 5px rgb(0 0 0 / 22%)) brightness(1.05);
+  .nb-bookmark-btn:hover .nb-bookmark-strip-settled {
+    filter: drop-shadow(0 6px 10px rgb(7 69 44 / 40%)) brightness(1.05);
   }
 }
 .nb-bookmark-btn:active .nb-bookmark-glyph { transform: translateY(-50%) scale(0.92); transition-duration: 90ms; }
+.nb-bookmark-btn:focus-visible .nb-bookmark-strip-settled {
+  filter: drop-shadow(0 0 7px rgb(13 122 78 / 65%)) brightness(1.1);
+}
 .nb-bookmark-glyph {
   position: absolute;
-  right: 14px;
+  right: 16px;
   top: 50%;
   z-index: 1;
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   color: var(--bookmark, #0d7a4e);
   transform: translateY(-50%);
   transition: color 160ms ease-out, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* The icon turns white as the incoming ribbon reaches it; on unsave it
-   reverts at once, since the ribbon leaves the icon first. */
+/* The icon is the ribbon head: it turns white/filled as the incoming
+   ribbon reaches it (~half the 600ms slide); on unsave it reverts at
+   once, since the ribbon leaves the icon first. */
 .nb-bookmark-glyph-saved {
   color: var(--bookmark-ink, #fff);
-  transition-delay: 230ms, 0ms;
+  transition-delay: 280ms, 0ms;
 }
 .nb-bookmark-tip {
   position: absolute;
@@ -674,7 +720,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 
 @media (prefers-reduced-motion: reduce) {
   .nb-card, .nb-menu, .nb-menu-item, .nb-ribbon, .nb-hero-category { animation: none; }
-  .nb-bookmark-strip, .nb-bookmark-tip, .nb-bookmark-glyph { transition: none; }
+  .nb-bookmark-strip, .nb-bookmark-fold, .nb-bookmark-tip, .nb-bookmark-glyph { transition: none; animation: none; }
   .nb-loading-lines span, .nb-loading-pen { animation: none; }
   .nb-loading-lines span { transform: scaleX(1); opacity: 0.7; }
   .nb-card, .nb-title-link, .nb-underline, .nb-category, .nb-category::before, .nb-hero-category, .nb-hero-category::before { transition: none; }
