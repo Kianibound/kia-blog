@@ -2,14 +2,22 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Reply, RotateCcw, Trash2 } from "lucide-react";
+import { Check, FlaskConical, Reply, RotateCcw, Trash2, X } from "lucide-react";
 import {
   approveCommentAction,
   deleteCommentAction,
+  rejectCommentAction,
   replyCommentAction,
+  seedSampleCommentsAction,
 } from "@/app/dashboard/comment-actions";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  DashboardActionButton,
+  DashboardChip,
+  DashboardEmptyState,
+  DashboardListRow,
+  DashboardNotice,
+} from "./dashboard-list-row";
 import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -34,6 +42,8 @@ export function ProductionAdminCommentList({
   const [comments, setComments] = useState(initialComments);
   const [notice, setNotice] = useState("");
   const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
   const [failure, setFailure] = useState<RowFailure | null>(null);
   const [removing, setRemoving] = useState<AdminComment | null>(null);
   const [removeState, setRemoveState] = useState<"idle" | "pending" | "failed" | "uncertain">("idle");
@@ -46,7 +56,7 @@ export function ProductionAdminCommentList({
   const [replyUncertainId, setReplyUncertainId] = useState<string | null>(null);
   const pending = useRef(false);
 
-  const busy = approvingId !== null || removeState === "pending" || replyPending;
+  const busy = approvingId !== null || rejectingId !== null || seeding || removeState === "pending" || replyPending;
 
   // Approval never retries a stale version: the reviewer reloads and decides again.
   async function approve(comment: AdminComment) {
@@ -77,6 +87,72 @@ export function ProductionAdminCommentList({
       setFailure({ id: comment.id, message: copy.uncertain, stale: true });
     } finally {
       setApprovingId(null);
+      pending.current = false;
+    }
+  }
+
+  // Rejection mirrors approval: version-conditional, never retried stale.
+  async function reject(comment: AdminComment) {
+    if (pending.current) return;
+    pending.current = true;
+    setRejectingId(comment.id);
+    setFailure(null);
+    setNotice("");
+    try {
+      const result = await rejectCommentAction(comment.id, comment.version, csrfToken);
+      if (result.state === "success" && result.value) {
+        const rejected = result.value;
+        setComments((current) => current.map((item) => (item.id === rejected.id ? rejected : item)));
+        setNotice(copy.admin.rejectedNotice);
+        toast(copy.admin.rejectedNotice);
+      } else if (result.state === "failure") {
+        setFailure({
+          id: comment.id,
+          message: result.reason === "conflict" ? copy.admin.stale : commentErrorMessage(result.reason),
+          stale: result.reason === "conflict",
+        });
+      } else if (result.state === "csrf") {
+        setFailure({ id: comment.id, message: copy.csrf, stale: false });
+      } else {
+        setFailure({ id: comment.id, message: copy.uncertain, stale: true });
+      }
+    } catch {
+      setFailure({ id: comment.id, message: copy.uncertain, stale: true });
+    } finally {
+      setRejectingId(null);
+      pending.current = false;
+    }
+  }
+
+  // Admin-only test seed: labelled PENDING samples on the latest article.
+  async function seedSamples() {
+    if (pending.current) return;
+    pending.current = true;
+    setSeeding(true);
+    setFailure(null);
+    setNotice("");
+    try {
+      const result = await seedSampleCommentsAction(csrfToken);
+      if (result.state === "success" && result.value) {
+        const created = result.value;
+        setComments((current) => [...created, ...current]);
+        setNotice(copy.admin.sampleSeeded);
+        toast(copy.admin.sampleSeeded);
+        router.refresh();
+      } else if (result.state === "failure") {
+        setNotice("");
+        toast(commentErrorMessage(result.reason));
+      } else if (result.state === "csrf") {
+        toast(copy.csrf);
+      } else {
+        toast(copy.uncertain);
+        router.refresh();
+      }
+    } catch {
+      toast(copy.uncertain);
+      router.refresh();
+    } finally {
+      setSeeding(false);
       pending.current = false;
     }
   }
@@ -154,59 +230,56 @@ export function ProductionAdminCommentList({
 
   return (
     <div className="space-y-4">
-      <p
-        role="status"
-        aria-live="polite"
-        className={notice ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
-      >
-        {notice}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{copy.admin.sampleSeedHint}</p>
+        <DashboardActionButton
+          variant="outline"
+          disabled={busy}
+          loading={seeding}
+          onClick={() => void seedSamples()}
+        >
+          <FlaskConical aria-hidden="true" strokeWidth={2} />
+          {seeding ? copy.admin.sampleSeeding : copy.admin.sampleSeed}
+        </DashboardActionButton>
+      </div>
+      <DashboardNotice message={notice} />
+      {comments.length === 0 ? (
+        <DashboardEmptyState>{copy.admin.empty}</DashboardEmptyState>
+      ) : (
       <ul className="space-y-3">
         {comments.map((comment) => (
-          <li key={comment.id} className="db-row space-y-3 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-bold wrap-anywhere">{fa(comment.authorName)}</p>
-              <span className="flex flex-wrap items-center gap-2">
-                {comment.parentId && (
-                  <Badge variant="category" className="nb-sticky shadow-sm">
-                    {copy.admin.replyBadge}
-                  </Badge>
-                )}
-                <Badge
-                  variant={comment.status === "PENDING" ? "warn" : "ok"}
-                  className={comment.status === "PENDING" ? "nb-sticky shadow-sm" : undefined}
-                >
-                  {comment.status === "PENDING" ? copy.admin.pending : copy.admin.approved}
-                </Badge>
-              </span>
-            </div>
-            <time dateTime={comment.createdAt} className="block text-sm text-muted-foreground">
-              {formatPublicationDate(comment.createdAt)}
-            </time>
-            {/* Text first (start/right in RTL), actions on the end/left in
-                one line aligned with the first text line; on mobile the
-                buttons wrap below the text. */}
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <p className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-              <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
-                <Button
-                  size="md"
+          <DashboardListRow
+            key={comment.id}
+            actions={
+              <>
+                <DashboardActionButton
                   variant="brand"
                   disabled={
                     busy ||
-                    comment.status === "APPROVED" ||
+                    comment.status !== "PENDING" ||
                     (failure?.id === comment.id && failure.stale)
                   }
                   onClick={() => void approve(comment)}
                 >
                   <Check aria-hidden="true" strokeWidth={2} />
                   {approvingId === comment.id ? copy.admin.approving : copy.admin.approve}
-                </Button>
+                </DashboardActionButton>
+                <DashboardActionButton
+                  variant="warning-outline"
+                  disabled={
+                    busy ||
+                    comment.status !== "PENDING" ||
+                    (failure?.id === comment.id && failure.stale)
+                  }
+                  onClick={() => void reject(comment)}
+                >
+                  <X aria-hidden="true" strokeWidth={2} />
+                  {rejectingId === comment.id ? copy.admin.rejecting : copy.admin.reject}
+                </DashboardActionButton>
                 {!comment.parentId && (
-                  <Button
-                    size="md"
+                  <DashboardActionButton
                     variant="outline"
-                    disabled={busy || comment.status === "PENDING"}
+                    disabled={busy || comment.status !== "APPROVED"}
                     aria-expanded={replyingId === comment.id}
                     aria-describedby={
                       comment.status === "PENDING"
@@ -221,10 +294,9 @@ export function ProductionAdminCommentList({
                   >
                     <Reply aria-hidden="true" strokeWidth={2} />
                     {copy.admin.reply}
-                  </Button>
+                  </DashboardActionButton>
                 )}
-                <Button
-                  size="md"
+                <DashboardActionButton
                   variant="destructive"
                   disabled={busy}
                   aria-haspopup="dialog"
@@ -236,14 +308,38 @@ export function ProductionAdminCommentList({
                 >
                   <Trash2 aria-hidden="true" strokeWidth={2} />
                   {copy.admin.remove}
-                </Button>
+                </DashboardActionButton>
+              </>
+            }
+          >
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-bold wrap-anywhere">{fa(comment.authorName)}</p>
+                {comment.parentId && (
+                  <DashboardChip variant="category" sticky>
+                    {copy.admin.replyBadge}
+                  </DashboardChip>
+                )}
+                <DashboardChip
+                  variant={comment.status === "APPROVED" ? "ok" : "warn"}
+                  sticky={comment.status !== "APPROVED"}
+                >
+                  {comment.status === "PENDING"
+                    ? copy.admin.pending
+                    : comment.status === "REJECTED"
+                      ? copy.admin.rejected
+                      : copy.admin.approved}
+                </DashboardChip>
               </div>
-            </div>
-            {!comment.parentId && comment.status === "PENDING" && (
-              <p id={`reply-hint-${comment.id}`} className="text-sm text-muted-foreground">
-                {copy.admin.replyApproveFirst}
-              </p>
-            )}
+              <time dateTime={comment.createdAt} className="block text-sm text-muted-foreground">
+                {formatPublicationDate(comment.createdAt)}
+              </time>
+              <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
+              {!comment.parentId && comment.status === "PENDING" && (
+                <p id={`reply-hint-${comment.id}`} className="text-sm text-muted-foreground">
+                  {copy.admin.replyApproveFirst}
+                </p>
+              )}
             {replyingId === comment.id && (
               <div className="space-y-3">
                 <label className="block space-y-2">
@@ -307,9 +403,11 @@ export function ProductionAdminCommentList({
                 )}
               </div>
             )}
-          </li>
+            </div>
+          </DashboardListRow>
         ))}
       </ul>
+      )}
       <Dialog
         open={Boolean(removing)}
         title={copy.admin.removeTitle}

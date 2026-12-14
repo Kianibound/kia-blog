@@ -120,6 +120,7 @@ enum PostStatus {
 enum CommentStatus {
   PENDING
   APPROVED
+  REJECTED
 }
 
 model Post {
@@ -153,25 +154,29 @@ model Post {
 }
 
 model Category {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  slug      String   @unique
-  posts     Post[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(uuid())
+  name          String   @unique
+  slug          String   @unique
+  // Former slugs, kept so old category URLs redirect to the current slug.
+  previousSlugs String[] @default([])
+  posts         Post[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Tag {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  slug      String   @unique
-  posts     Post[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(uuid())
+  name          String   @unique
+  slug          String   @unique
+  // Former slugs, kept so old tag URLs redirect to the current slug.
+  previousSlugs String[] @default([])
+  posts         Post[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Comment {
-  id      String @id @default(uuid())
+  id      String        @id @default(uuid())
   content String
   status  CommentStatus @default(PENDING)
   version Int           @default(1)

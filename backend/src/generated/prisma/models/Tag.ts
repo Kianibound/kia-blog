@@ -44,6 +44,7 @@ export type TagCountAggregateOutputType = {
   id: number
   name: number
   slug: number
+  previousSlugs: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -70,6 +71,7 @@ export type TagCountAggregateInputType = {
   id?: true
   name?: true
   slug?: true
+  previousSlugs?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -151,6 +153,7 @@ export type TagGroupByOutputType = {
   id: string
   name: string
   slug: string
+  previousSlugs: string[]
   createdAt: Date
   updatedAt: Date
   _count: TagCountAggregateOutputType | null
@@ -180,6 +183,7 @@ export type TagWhereInput = {
   id?: Prisma.StringFilter<"Tag"> | string
   name?: Prisma.StringFilter<"Tag"> | string
   slug?: Prisma.StringFilter<"Tag"> | string
+  previousSlugs?: Prisma.StringNullableListFilter<"Tag">
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   posts?: Prisma.PostListRelationFilter
@@ -189,6 +193,7 @@ export type TagOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  previousSlugs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   posts?: Prisma.PostOrderByRelationAggregateInput
@@ -201,6 +206,7 @@ export type TagWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
   OR?: Prisma.TagWhereInput[]
   NOT?: Prisma.TagWhereInput | Prisma.TagWhereInput[]
+  previousSlugs?: Prisma.StringNullableListFilter<"Tag">
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   posts?: Prisma.PostListRelationFilter
@@ -210,6 +216,7 @@ export type TagOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  previousSlugs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TagCountOrderByAggregateInput
@@ -224,6 +231,7 @@ export type TagScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Tag"> | string
   name?: Prisma.StringWithAggregatesFilter<"Tag"> | string
   slug?: Prisma.StringWithAggregatesFilter<"Tag"> | string
+  previousSlugs?: Prisma.StringNullableListFilter<"Tag">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Tag"> | Date | string
 }
@@ -232,6 +240,7 @@ export type TagCreateInput = {
   id?: string
   name: string
   slug: string
+  previousSlugs?: Prisma.TagCreatepreviousSlugsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   posts?: Prisma.PostCreateNestedManyWithoutTagsInput
@@ -241,6 +250,7 @@ export type TagUncheckedCreateInput = {
   id?: string
   name: string
   slug: string
+  previousSlugs?: Prisma.TagCreatepreviousSlugsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
   posts?: Prisma.PostUncheckedCreateNestedManyWithoutTagsInput
@@ -250,6 +260,7 @@ export type TagUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   posts?: Prisma.PostUpdateManyWithoutTagsNestedInput
@@ -259,6 +270,7 @@ export type TagUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   posts?: Prisma.PostUncheckedUpdateManyWithoutTagsNestedInput
@@ -268,6 +280,7 @@ export type TagCreateManyInput = {
   id?: string
   name: string
   slug: string
+  previousSlugs?: Prisma.TagCreatepreviousSlugsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -276,6 +289,7 @@ export type TagUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -284,6 +298,7 @@ export type TagUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -302,6 +317,7 @@ export type TagCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  previousSlugs?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -360,10 +376,20 @@ export type TagUncheckedUpdateManyWithoutPostsNestedInput = {
   deleteMany?: Prisma.TagScalarWhereInput | Prisma.TagScalarWhereInput[]
 }
 
+export type TagCreatepreviousSlugsInput = {
+  set: string[]
+}
+
+export type TagUpdatepreviousSlugsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
 export type TagCreateWithoutPostsInput = {
   id?: string
   name: string
   slug: string
+  previousSlugs?: Prisma.TagCreatepreviousSlugsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -372,6 +398,7 @@ export type TagUncheckedCreateWithoutPostsInput = {
   id?: string
   name: string
   slug: string
+  previousSlugs?: Prisma.TagCreatepreviousSlugsInput | string[]
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -404,6 +431,7 @@ export type TagScalarWhereInput = {
   id?: Prisma.StringFilter<"Tag"> | string
   name?: Prisma.StringFilter<"Tag"> | string
   slug?: Prisma.StringFilter<"Tag"> | string
+  previousSlugs?: Prisma.StringNullableListFilter<"Tag">
   createdAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Tag"> | Date | string
 }
@@ -412,6 +440,7 @@ export type TagUpdateWithoutPostsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -420,6 +449,7 @@ export type TagUncheckedUpdateWithoutPostsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -428,6 +458,7 @@ export type TagUncheckedUpdateManyWithoutPostsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  previousSlugs?: Prisma.TagUpdatepreviousSlugsInput | string[]
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -467,6 +498,7 @@ export type TagSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   id?: boolean
   name?: boolean
   slug?: boolean
+  previousSlugs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   posts?: boolean | Prisma.Tag$postsArgs<ExtArgs>
@@ -477,6 +509,7 @@ export type TagSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   id?: boolean
   name?: boolean
   slug?: boolean
+  previousSlugs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["tag"]>
@@ -485,6 +518,7 @@ export type TagSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   id?: boolean
   name?: boolean
   slug?: boolean
+  previousSlugs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["tag"]>
@@ -493,11 +527,12 @@ export type TagSelectScalar = {
   id?: boolean
   name?: boolean
   slug?: boolean
+  previousSlugs?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "createdAt" | "updatedAt", ExtArgs["result"]["tag"]>
+export type TagOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "previousSlugs" | "createdAt" | "updatedAt", ExtArgs["result"]["tag"]>
 export type TagInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   posts?: boolean | Prisma.Tag$postsArgs<ExtArgs>
   _count?: boolean | Prisma.TagCountOutputTypeDefaultArgs<ExtArgs>
@@ -514,6 +549,7 @@ export type $TagPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     id: string
     name: string
     slug: string
+    previousSlugs: string[]
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["tag"]>
@@ -943,6 +979,7 @@ export interface TagFieldRefs {
   readonly id: Prisma.FieldRef<"Tag", 'String'>
   readonly name: Prisma.FieldRef<"Tag", 'String'>
   readonly slug: Prisma.FieldRef<"Tag", 'String'>
+  readonly previousSlugs: Prisma.FieldRef<"Tag", 'String[]'>
   readonly createdAt: Prisma.FieldRef<"Tag", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Tag", 'DateTime'>
 }

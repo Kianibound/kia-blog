@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { DiscoveryFeed } from "@/components/posts/discovery-feed";
 import { messages } from "@/i18n/messages/fa";
 import {
@@ -19,6 +19,17 @@ import { getPublicCategories } from "@/lib/categories";
 async function resolveName(slug: string): Promise<string | null> {
   const categories = await getPublicCategories();
   return categories?.find((item) => item.slug === slug)?.name ?? null;
+}
+
+/** Former slug -> current slug, so old category URLs keep working. */
+async function resolvePreviousSlug(slug: string): Promise<string | null> {
+  const categories = await getPublicCategories();
+  if (!categories || categories.some((item) => item.slug === slug))
+    return null;
+  return (
+    categories.find((item) => item.previousSlugs?.includes(slug))?.slug ??
+    null
+  );
 }
 
 export async function generateMetadata({
@@ -48,6 +59,8 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   if (!isSafeTaxonomySlug(slug)) notFound();
+  const currentSlug = await resolvePreviousSlug(slug);
+  if (currentSlug) permanentRedirect(categoryHref(currentSlug));
   const name = (await resolveName(slug)) ?? slug;
   const state = normalizeSearchState(await searchParams);
   const base = categoryHref(slug);

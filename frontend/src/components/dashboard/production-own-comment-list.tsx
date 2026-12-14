@@ -8,7 +8,12 @@ import {
   updateOwnCommentAction,
 } from "@/app/dashboard/comment-actions";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  DashboardActionButton,
+  DashboardChip,
+  DashboardListRow,
+  DashboardNotice,
+} from "./dashboard-list-row";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -139,49 +144,57 @@ export function ProductionOwnCommentList({
 
   return (
     <div className="space-y-4">
-      <p
-        role="status"
-        aria-live="polite"
-        className={notice ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
-      >
-        {notice}
-      </p>
+      <DashboardNotice message={notice} />
       <ul className="space-y-3">
         {comments.map((comment) => (
-          <li key={comment.id} className="db-row space-y-3 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
-                {formatPublicationDate(comment.createdAt)}
-              </time>
-              <Badge
-                variant={comment.status === "PENDING" ? "warn" : "ok"}
-                className={comment.status === "PENDING" ? "nb-sticky shadow-sm" : undefined}
-              >
-                {comment.status === "PENDING" ? copy.own.pending : copy.own.approved}
-              </Badge>
+          <DashboardListRow
+            key={comment.id}
+            actions={
+              <>
+                <DashboardActionButton
+                  variant="outline"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => startEdit(comment)}
+                >
+                  <Pencil aria-hidden="true" strokeWidth={2} />
+                  {copy.own.edit}
+                </DashboardActionButton>
+                <DashboardActionButton
+                  variant="destructive-outline"
+                  disabled={busy}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setRemoving(comment);
+                    setRemoveState("idle");
+                    setRemoveFailure("");
+                  }}
+                >
+                  <Trash2 aria-hidden="true" strokeWidth={2} />
+                  {copy.own.remove}
+                </DashboardActionButton>
+              </>
+            }
+          >
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <time dateTime={comment.createdAt} className="text-sm text-muted-foreground">
+                  {formatPublicationDate(comment.createdAt)}
+                </time>
+                <DashboardChip
+                  variant={comment.status === "APPROVED" ? "ok" : "warn"}
+                  sticky={comment.status !== "APPROVED"}
+                >
+                  {comment.status === "PENDING"
+                    ? copy.own.pending
+                    : comment.status === "REJECTED"
+                      ? copy.own.rejected
+                      : copy.own.approved}
+                </DashboardChip>
+              </div>
+              <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
             </div>
-            <p className="whitespace-pre-wrap wrap-anywhere">{fa(comment.content)}</p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button size="md" variant="outline" disabled={busy} aria-haspopup="dialog" onClick={() => startEdit(comment)}>
-                <Pencil aria-hidden="true" strokeWidth={2} />
-                {copy.own.edit}
-              </Button>
-              <Button
-                size="md"
-                variant="destructive-outline"
-                disabled={busy}
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setRemoving(comment);
-                  setRemoveState("idle");
-                  setRemoveFailure("");
-                }}
-              >
-                <Trash2 aria-hidden="true" strokeWidth={2} />
-                {copy.own.remove}
-              </Button>
-            </div>
-          </li>
+          </DashboardListRow>
         ))}
       </ul>
 

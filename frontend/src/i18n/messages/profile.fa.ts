@@ -1,8 +1,8 @@
 import type { ProfileFailure } from "@/lib/profile-contract";
 
 export const profileMessages = {
-  title: "عکس پروفایل",
-  description: "عکس حساب کاربری را به‌روز یا حذف کنید.",
+  title: "پروفایل",
+  description: "نام نمایشی و عکس حساب کاربری را به‌روز کنید.",
   update: "به‌روزرسانی عکس پروفایل",
   none: "بدون عکس پروفایل",
   preview: "پیش‌نمایش عکس تازه",
@@ -26,6 +26,12 @@ export const profileMessages = {
   cancel: "انصراف",
   confirmRemove: "تأیید حذف",
   removeDescription: "عکس پروفایل حذف می‌شود و دیگر کنار نام شما نمایش داده نمی‌شود.",
+  displayNameLabel: "نام نمایشی",
+  displayNameHint: "همین نام توی ناوبار، باکس نویسنده و کنار نظرها دیده می‌شه؛ مثلاً «احسان».",
+  displayNameSave: "ذخیره‌ی نام",
+  displayNameSaving: "در حال ذخیره‌ی نام…",
+  displayNameSaved: "نام نمایشی ذخیره شد.",
+  displayNameInvalid: "نام نمایشی باید بین ۲ تا ۶۰ حرف باشد.",
   usernameLabel: "نام کاربری",
   emailLabel: "ایمیل",
   roleLabel: "نقش",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { DiscoveryFeed } from "@/components/posts/discovery-feed";
 import { FeedLoading } from "@/components/posts/feed-loading";
@@ -22,6 +22,13 @@ import { getPublicTags } from "@/lib/taxonomy";
 async function resolveName(slug: string): Promise<string | null> {
   const tags = await getPublicTags();
   return tags?.find((item) => item.slug === slug)?.name ?? null;
+}
+
+/** Former slug -> current slug, so old tag URLs keep working. */
+async function resolvePreviousSlug(slug: string): Promise<string | null> {
+  const tags = await getPublicTags();
+  if (!tags || tags.some((item) => item.slug === slug)) return null;
+  return tags.find((item) => item.previousSlugs?.includes(slug))?.slug ?? null;
 }
 
 export async function generateMetadata({
@@ -50,6 +57,8 @@ export default async function TagPage({
 }) {
   const { slug } = await params;
   if (!isSafeTaxonomySlug(slug)) notFound();
+  const currentSlug = await resolvePreviousSlug(slug);
+  if (currentSlug) permanentRedirect(tagHref(currentSlug));
   const name = (await resolveName(slug)) ?? slug;
   const state = normalizeSearchState(await searchParams);
   const base = tagHref(slug);

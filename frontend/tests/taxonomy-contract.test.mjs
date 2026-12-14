@@ -3,10 +3,12 @@ import test from "node:test";
 import {
   createTaxonomyFailure,
   deleteTaxonomyFailure,
+  isLegacyFinglishSlug,
   isTaxonomyKind,
   parseTaxonomyList,
   parseTaxonomyRecord,
   taxonomyNameError,
+  taxonomySlugError,
   taxonomyPath,
 } from "../src/lib/taxonomy-contract.ts";
 
@@ -80,4 +82,23 @@ test("delete failures treat 409 as an in-use reference, not a duplicate", () => 
   assert.equal(deleteTaxonomyFailure(403), "forbidden");
   assert.equal(deleteTaxonomyFailure(400), "validation");
   assert.equal(deleteTaxonomyFailure(503), "unavailable");
+});
+
+test("optional English slug validation and legacy Finglish detection", () => {
+  assert.equal(taxonomySlugError("backend"), null);
+  assert.equal(taxonomySlugError("nest-js-2"), null);
+  assert.equal(taxonomySlugError(""), null);
+  assert.equal(taxonomySlugError(undefined), null);
+  assert.equal(taxonomySlugError("Backend"), "invalid");
+  assert.equal(taxonomySlugError("بک‌اند"), "invalid");
+  assert.equal(taxonomySlugError("-backend"), "invalid");
+  assert.equal(taxonomySlugError("back--end"), "invalid");
+  assert.equal(isLegacyFinglishSlug("bk-and"), true);
+  assert.equal(isLegacyFinglishSlug("dl-nwshth"), true);
+  assert.equal(isLegacyFinglishSlug("backend"), false);
+  assert.equal(isLegacyFinglishSlug("category-1a2b3c4d"), false);
+  assert.deepEqual(
+    parseTaxonomyRecord({ ...category, previousSlugs: ["old-web", 5] }),
+    { id: category.id, name: "توسعهٔ وب", slug: "web", previousSlugs: ["old-web"] },
+  );
 });

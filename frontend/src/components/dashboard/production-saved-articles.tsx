@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { PostCard } from "@/components/posts/post-card";
 import { ProductionBookmarkButton } from "@/components/posts/production-bookmark-button";
-import { Card } from "@/components/ui/card";
+import { DashboardEmptyState, DashboardNotice } from "./dashboard-list-row";
 import { bookmarksMessages as copy } from "@/i18n/messages/bookmarks.fa";
 import type { SavedBookmark } from "@/lib/bookmarks-contract";
 
@@ -50,19 +50,11 @@ export function ProductionSavedArticles({
           ))}
         </ul>
       ) : (
-        <Card className="nb-sticky min-h-64 border-0 p-5">
-          <p role="status">{copy.empty}</p>
-        </Card>
+        <DashboardEmptyState className="min-h-64 p-5">
+          {copy.empty}
+        </DashboardEmptyState>
       )}
-      <p
-        ref={feedback}
-        tabIndex={-1}
-        role="status"
-        aria-live="polite"
-        className={removed ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
-      >
-        {removed ? copy.removed : ""}
-      </p>
+      <DashboardNotice message={removed ? copy.removed : ""} feedbackRef={feedback} />
     </section>
   );
 }

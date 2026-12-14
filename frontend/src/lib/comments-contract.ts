@@ -1,6 +1,6 @@
 /** Consumed projections of the live Nest comment endpoints (#54–#56). */
 
-export type CommentStatus = "PENDING" | "APPROVED";
+export type CommentStatus = "PENDING" | "APPROVED" | "REJECTED";
 
 export type CommentPageMeta = {
   page: number;
@@ -74,7 +74,9 @@ function parseAuthorName(value: unknown): string | null {
 }
 
 function parseStatus(value: unknown): CommentStatus | null {
-  return value === "PENDING" || value === "APPROVED" ? value : null;
+  return value === "PENDING" || value === "APPROVED" || value === "REJECTED"
+    ? value
+    : null;
 }
 
 function parsePublicReply(value: unknown): PublicReply | null {

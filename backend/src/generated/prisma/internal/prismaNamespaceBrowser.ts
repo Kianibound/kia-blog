@@ -190,6 +190,7 @@ export const PostScalarFieldEnum = {
   id: 'id',
   title: 'title',
   slug: 'slug',
+  description: 'description',
   content: 'content',
   contentDocument: 'contentDocument',
   coverMediaId: 'coverMediaId',
@@ -208,6 +209,7 @@ export const CategoryScalarFieldEnum = {
   id: 'id',
   name: 'name',
   slug: 'slug',
+  previousSlugs: 'previousSlugs',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -219,6 +221,7 @@ export const TagScalarFieldEnum = {
   id: 'id',
   name: 'name',
   slug: 'slug',
+  previousSlugs: 'previousSlugs',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

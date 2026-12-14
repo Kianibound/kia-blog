@@ -9,7 +9,7 @@ import { dashboardMessages } from "@/i18n/messages/dashboard.fa";
 import { messages } from "@/i18n/messages/fa";
 import { fa } from "@/lib/utils";
 import { avatarUrl } from "@/lib/cloudinary";
-import { invalidateViewerContext } from "./viewer-context";
+import { clearViewerHint, invalidateViewerContext } from "./viewer-context";
 import type { PublicAccount } from "@/lib/auth/current-user";
 
 export function AccountEntry({ account, showIdentity = true }: { account: PublicAccount; showIdentity?: boolean }) {
@@ -91,7 +91,7 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
             >
               {confirmCopy.cancel}
             </Button>
-            <form action={logoutAction} onSubmit={() => invalidateViewerContext()}>
+            <form action={logoutAction} onSubmit={() => { clearViewerHint(); invalidateViewerContext(); }}>
               <input type="hidden" name="csrfToken" value={account.csrfToken} />
               <Button type="submit" variant="destructive" size="md" className="min-h-11 gap-2">
                 <LogOut aria-hidden="true" className="size-4.5" strokeWidth={2} />
@@ -154,7 +154,7 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
                 {messages.public.newArticle}
               </Link>
             )}
-            <form action={logoutAction} onSubmit={() => invalidateViewerContext()}>
+            <form action={logoutAction} onSubmit={() => { clearViewerHint(); invalidateViewerContext(); }}>
               <input type="hidden" name="csrfToken" value={account.csrfToken} />
               <button type="submit" role="menuitem" className={menuItemClass}>
                 <LogOut aria-hidden="true" className="size-[18px]" strokeWidth={2} />

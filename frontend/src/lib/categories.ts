@@ -1,7 +1,23 @@
 import "server-only";
 import { cache } from "react";
 
-export type Category = { id: string; name: string; slug: string; postCount?: number };
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  previousSlugs?: string[];
+  postCount?: number;
+};
+
+export function parsePreviousSlugs(
+  item: Record<string, unknown>,
+): string[] | undefined {
+  return Array.isArray(item.previousSlugs)
+    ? item.previousSlugs.filter(
+        (entry): entry is string => typeof entry === "string",
+      )
+    : undefined;
+}
 
 function apiOrigin(): URL | null {
   try {
@@ -85,7 +101,12 @@ export const getPublicCategories = cache(
         throw new Error("Invalid category");
       }
       const postCount = parseEmbeddedPostCount(category);
-      return postCount === undefined ? { id, name, slug } : { id, name, slug, postCount };
+      const previousSlugs = parsePreviousSlugs(category);
+      return {
+        id, name, slug,
+        ...(previousSlugs ? { previousSlugs } : {}),
+        ...(postCount === undefined ? {} : { postCount }),
+      };
     });
     // The backend embeds the published count (_count.posts), so the old
     // per-category feed-total lookups only run for rows that arrive

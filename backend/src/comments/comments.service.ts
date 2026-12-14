@@ -199,6 +199,88 @@ export class CommentsService {
     return approved;
   }
 
+  async reject(commentId: string, version: number, actorId?: string) {
+    // Mirror of approve(): one atomic conditional update, so only the exact
+    // PENDING revision the ADMIN loaded can be rejected; a concurrent edit
+    // (version bump) or an already-decided comment returns 409 unchanged.
+    const result = await this.prisma.comment.updateMany({
+      where: {
+        id: commentId,
+        status: CommentStatus.PENDING,
+        version,
+      },
+      data: {
+        status: CommentStatus.REJECTED,
+        version: { increment: 1 },
+      },
+    });
+
+    if (result.count === 0) {
+      const existing = await this.prisma.comment.findUnique({
+        where: { id: commentId },
+        select: { id: true, status: true },
+      });
+      if (!existing) throw new NotFoundException('Comment not found.');
+      throw new ConflictException(
+        'Comment changed since it was loaded; reload and retry.',
+      );
+    }
+
+    const rejected = await this.prisma.comment.findUnique({
+      where: { id: commentId },
+      select: adminCommentSelect,
+    });
+    if (!rejected) throw new NotFoundException('Comment not found.');
+    this.logger.log({
+      action: 'comment.rejected',
+      actor: actorId ?? 'unknown',
+      target: commentId,
+    });
+    return rejected;
+  }
+
+  // Admin-only test seed: three clearly-labelled PENDING sample comments on
+  // the latest published article, authored by the acting admin, so the
+  // moderation actions (approve / reject / delete) can be exercised without
+  // fabricating reader comments. They stay hidden until approved and are
+  // removable through the ordinary admin delete.
+  async seedSampleComments(adminId: string) {
+    const post = await this.prisma.post.findFirst({
+      where: { status: 'PUBLISHED' },
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+      select: { id: true, title: true },
+    });
+    if (!post)
+      throw new ConflictException(
+        'No published article exists to attach sample comments to.',
+      );
+    const samples = [
+      'نظر نمونه‌ی تست ۱: این نظر فقط برای تست تأیید و رد کردن ساخته شده است.',
+      'نظر نمونه‌ی تست ۲: این نظر فقط برای تست تأیید و رد کردن ساخته شده است.',
+      'نظر نمونه‌ی تست ۳: این نظر فقط برای تست تأیید و رد کردن ساخته شده است.',
+    ];
+    const created = await this.prisma.$transaction(
+      samples.map((content) =>
+        this.prisma.comment.create({
+          data: {
+            content,
+            postId: post.id,
+            authorId: adminId,
+            status: CommentStatus.PENDING,
+          },
+          select: adminCommentSelect,
+        }),
+      ),
+    );
+    this.logger.log({
+      action: 'comment.sample_seeded',
+      actor: adminId,
+      target: post.id,
+      count: created.length,
+    });
+    return { postTitle: post.title, comments: created };
+  }
+
   // The authenticated user's own comments, in every status, newest first.
   async findMine(userId: string, page: number, limit: number) {
     const where = { authorId: userId };

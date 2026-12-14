@@ -116,3 +116,56 @@ export async function replyCommentAction(
     },
   }));
 }
+
+/** Version-conditional rejection; a stale version is a 409 and changes nothing. */
+export async function rejectCommentAction(
+  id: string,
+  version: number,
+  csrfToken: string,
+): Promise<CommentMutationOutcome<AdminComment>> {
+  if (!isCommentId(id) || !approveVersionIsValid(version))
+    return { state: "failure", reason: "validation" };
+  return revalidateArticles(await runCommentMutation<AdminComment>({
+    csrfToken,
+    method: "PATCH",
+    path: `/admin/comments/${encodeURIComponent(id)}/reject`,
+    body: { version },
+    parse: (payload) => {
+      const comment = parseAdminComment(payload);
+      return comment && comment.id === id && comment.status === "REJECTED"
+        ? comment
+        : null;
+    },
+  }));
+}
+
+/**
+ * Admin-only sample seed: Nest creates three clearly-labelled PENDING
+ * «نظر نمونه‌ی تست» comments on the latest published article. Returns the
+ * created rows so the moderation list shows them immediately; they are
+ * deleted through the ordinary admin delete.
+ */
+export async function seedSampleCommentsAction(
+  csrfToken: string,
+): Promise<CommentMutationOutcome<AdminComment[]>> {
+  return revalidateArticles(await runCommentMutation<AdminComment[]>({
+    csrfToken,
+    method: "POST",
+    path: "/admin/comments/sample",
+    parse: (payload) => {
+      if (
+        typeof payload !== "object" ||
+        payload === null ||
+        !Array.isArray((payload as { comments?: unknown }).comments)
+      )
+        return null;
+      const comments = (payload as { comments: unknown[] }).comments
+        .map((item) => parseAdminComment(item))
+        .filter((item): item is AdminComment => item !== null);
+      return comments.length > 0 &&
+        comments.every((item) => item.status === "PENDING")
+        ? comments
+        : null;
+    },
+  }));
+}

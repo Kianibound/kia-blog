@@ -8,6 +8,7 @@ import {
   isTaxonomyKind,
   parseTaxonomyRecord,
   taxonomyNameError,
+  taxonomySlugError,
   taxonomyPath,
   updateTaxonomyFailure,
   type TaxonomyKind,
@@ -35,8 +36,9 @@ export async function createTaxonomyAction(
   kind: TaxonomyKind,
   name: string,
   csrfToken: string,
+  slug?: string,
 ): Promise<TaxonomyMutationOutcome> {
-  if (!isTaxonomyKind(kind) || taxonomyNameError(name))
+  if (!isTaxonomyKind(kind) || taxonomyNameError(name) || taxonomySlugError(slug))
     return { state: "failure", reason: "validation" };
   try {
     const response = await handleAuthenticatedMutation(
@@ -45,7 +47,10 @@ export async function createTaxonomyAction(
         mutate(taxonomyPath(kind), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.trim() }),
+          body: JSON.stringify({
+            name: name.trim(),
+            ...(slug?.trim() ? { slug: slug.trim() } : {}),
+          }),
         }),
     );
     if (response.status >= 500) return { state: "uncertain" };
@@ -104,8 +109,9 @@ export async function updateTaxonomyAction(
   id: string,
   name: string,
   csrfToken: string,
+  slug?: string,
 ): Promise<TaxonomyMutationOutcome> {
-  if (!isTaxonomyKind(kind) || typeof id !== "string" || !id.trim() || taxonomyNameError(name))
+  if (!isTaxonomyKind(kind) || typeof id !== "string" || !id.trim() || taxonomyNameError(name) || taxonomySlugError(slug))
     return { state: "failure", reason: "validation" };
   try {
     const response = await handleAuthenticatedMutation(
@@ -114,7 +120,10 @@ export async function updateTaxonomyAction(
         mutate(`${taxonomyPath(kind)}/${encodeURIComponent(id)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.trim() }),
+          body: JSON.stringify({
+            name: name.trim(),
+            ...(slug?.trim() ? { slug: slug.trim() } : {}),
+          }),
         }),
     );
     if (response.status >= 500) return { state: "uncertain" };

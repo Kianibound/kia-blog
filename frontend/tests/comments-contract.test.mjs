@@ -88,7 +88,7 @@ test("a single PENDING row invalidates the public payload instead of leaking tex
   assert.equal(parsePublicComments({ data: [approvedRoot] }), null);
 });
 
-test("own comment pages validate pagination and keep PENDING and APPROVED rows", () => {
+test("own comment pages validate pagination and keep PENDING, APPROVED and REJECTED rows", () => {
   const page = parseOwnCommentPage(
     { data: [ownRow, { ...ownRow, id: "c-3", status: "APPROVED" }], meta: meta(1, 10, 2) },
     1,
@@ -98,7 +98,12 @@ test("own comment pages validate pagination and keep PENDING and APPROVED rows",
   assert.deepEqual(page?.meta, meta(1, 10, 2));
   assert.equal(parseOwnCommentPage({ data: [ownRow], meta: meta(2, 10, 1) }, 1, 10), null);
   assert.equal(parseOwnCommentPage({ data: [], meta: { ...meta(1, 10, 0), totalPages: 9 } }, 1, 10), null);
-  assert.equal(parseOwnCommentPage({ data: [{ ...ownRow, status: "REJECTED" }], meta: meta(1, 10, 1) }, 1, 10), null);
+  assert.equal(
+    parseOwnCommentPage({ data: [{ ...ownRow, status: "REJECTED" }], meta: meta(1, 10, 1) }, 1, 10)
+      .data[0].status,
+    "REJECTED",
+  );
+  assert.equal(parseOwnCommentPage({ data: [{ ...ownRow, status: "SPAM" }], meta: meta(1, 10, 1) }, 1, 10), null);
 });
 
 test("admin rows expose safe author identity and the version needed to approve", () => {

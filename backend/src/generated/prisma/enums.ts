@@ -20,7 +20,8 @@ export type PostStatus = (typeof PostStatus)[keyof typeof PostStatus]
 
 export const CommentStatus = {
   PENDING: 'PENDING',
-  APPROVED: 'APPROVED'
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
 } as const
 
 export type CommentStatus = (typeof CommentStatus)[keyof typeof CommentStatus]

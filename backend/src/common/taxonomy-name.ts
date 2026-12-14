@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
+import { SLUG_PATTERN } from './slug';
 
 export type TaxonomyKind = 'Category' | 'Tag';
 
@@ -52,4 +53,22 @@ export function rethrowTaxonomyDeleteError(
       );
   }
   throw error;
+}
+
+/**
+ * Optional admin-chosen English slug. Empty/omitted means "generate from the
+ * name"; anything else must already be a clean lowercase slug, so a public
+ * URL never carries Finglish or punctuation.
+ */
+export function normalizeTaxonomySlug(slug: unknown): string | undefined {
+  if (slug === undefined || slug === null) return undefined;
+  if (typeof slug !== 'string')
+    throw new BadRequestException('Slug must be a string.');
+  const trimmed = slug.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  if (trimmed.length > 80 || !SLUG_PATTERN.test(trimmed))
+    throw new BadRequestException(
+      'Slug must be lowercase English letters, digits and single hyphens.',
+    );
+  return trimmed;
 }

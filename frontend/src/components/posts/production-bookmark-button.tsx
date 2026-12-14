@@ -129,27 +129,42 @@ export function ProductionBookmarkButton({
     locked.current = true;
     setState("pending");
     setFailure("");
+    const previous = saved;
     const next = !saved;
+    // Optimistic: the ribbon flips instantly; the server call only
+    // confirms it. Any failure rolls back to the previous state.
+    setSaved(next);
+    noteBookmarkToggled(postId, next);
     try {
       const result = await setBookmarkAction(postId, next, csrfToken);
       if (result.state === "success") {
-        setSaved(next);
         setState("success");
         setConfirmOpen(false);
         toast(next ? savedToast : removedToast);
-        noteBookmarkToggled(postId, next);
         onChange?.(next);
       } else if (result.state === "failure") {
+        setSaved(previous);
+        noteBookmarkToggled(postId, previous);
         setState("failed");
         setFailure(bookmarkErrorMessage(result.reason));
+        toast(bookmarkErrorMessage(result.reason));
       } else if (result.state === "csrf") {
+        setSaved(previous);
+        noteBookmarkToggled(postId, previous);
         setState("failed");
         setFailure(copy.csrf);
+        toast(copy.csrf);
       } else {
+        setSaved(previous);
+        noteBookmarkToggled(postId, previous);
         setState("uncertain");
+        toast(copy.uncertain);
       }
     } catch {
+      setSaved(previous);
+      noteBookmarkToggled(postId, previous);
       setState("uncertain");
+      toast(copy.uncertain);
     } finally {
       locked.current = false;
     }

@@ -3,6 +3,7 @@ import { cache } from "react";
 import {
   getPublicCategories,
   parseEmbeddedPostCount,
+  parsePreviousSlugs,
   type Category,
 } from "./categories";
 import { loadApiBaseUrl } from "./session/config";
@@ -43,9 +44,12 @@ export const getPublicTags = cache(async (): Promise<Category[] | null> => {
       )
         throw new Error("Invalid tag");
       const postCount = parseEmbeddedPostCount(tag);
-      return postCount === undefined
-        ? { id, name, slug }
-        : { id, name, slug, postCount };
+      const previousSlugs = parsePreviousSlugs(tag);
+      return {
+        id, name, slug,
+        ...(previousSlugs ? { previousSlugs } : {}),
+        ...(postCount === undefined ? {} : { postCount }),
+      };
     });
   } catch {
     return null;

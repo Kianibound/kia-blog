@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   InternalServerErrorException,
@@ -311,6 +312,36 @@ export class UsersService {
       }
       throw error;
     }
+  }
+
+  // Self-service display-name edit (profile tab). The name is what the
+  // navbar, author box and comment list show, so it is trimmed, length
+  // bounded and stripped of control characters before it is stored.
+  async updateDisplayName(
+    id: string,
+    rawName: unknown,
+  ): Promise<UserResponseDto> {
+    if (typeof rawName !== 'string')
+      throw new BadRequestException('Display name must be a string.');
+    const name = rawName.replace(/\s+/g, ' ').trim();
+    if (name.length < 2 || name.length > 60)
+      throw new BadRequestException(
+        'Display name must be between 2 and 60 characters.',
+      );
+    if ([...name].some((char) => { const code = char.codePointAt(0) ?? 0; return code < 32 || code === 127; }))
+      throw new BadRequestException(
+        'Display name cannot contain control characters.',
+      );
+    const existing = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('User not found.');
+    return this.prisma.user.update({
+      where: { id },
+      data: { name },
+      select: userPublicSelect,
+    });
   }
 
   async findById(id: string): Promise<UserResponseDto> {

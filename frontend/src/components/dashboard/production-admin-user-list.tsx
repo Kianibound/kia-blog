@@ -9,8 +9,14 @@ import {
   deleteUserAction,
   unblockUserAction,
 } from "@/app/dashboard/user-actions";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DashboardActionButton,
+  DashboardChip,
+  DashboardEmptyState,
+  DashboardListRow,
+  DashboardNotice,
+} from "./dashboard-list-row";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { usersMessages as copy, userErrorMessage } from "@/i18n/messages/users.fa";
@@ -164,11 +170,47 @@ export function ProductionAdminUserList({
               (user.role === "USER" || user.role === null) &&
               user.id !== currentUserId;
             return (
-              <li
+              <DashboardListRow
                 key={user.id}
-                className="db-row flex flex-wrap items-center gap-4 p-4 wrap-anywhere sm:p-5"
+                actions={
+                  manageable ? (
+                    <>
+                      <DashboardActionButton
+                        variant={user.disabledAt ? "brand" : "warning-outline"}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setSelected({
+                            user,
+                            action: user.disabledAt ? "unblock" : "block",
+                          });
+                          setState("idle");
+                          setFailure("");
+                        }}
+                      >
+                        {user.disabledAt ? (
+                          <CheckCircle2 aria-hidden="true" strokeWidth={2} />
+                        ) : (
+                          <Ban aria-hidden="true" strokeWidth={2} />
+                        )}
+                        {user.disabledAt ? copy.unblock : copy.block}
+                      </DashboardActionButton>
+                      <DashboardActionButton
+                        variant="destructive"
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setSelected({ user, action: "delete" });
+                          setState("idle");
+                          setFailure("");
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" strokeWidth={2} />
+                        {copy.remove}
+                      </DashboardActionButton>
+                    </>
+                  ) : undefined
+                }
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <UserAvatar user={user} shownName={shownName} />
                   <div className="min-w-0 space-y-1">
                     <p className="font-bold">{fa(shownName)}</p>
@@ -178,24 +220,24 @@ export function ProductionAdminUserList({
                       <bdi dir="ltr">@{displayUsername(user.email, user.username)}</bdi>
                     </p>
                     <p className="flex flex-wrap items-center gap-2">
-                      <Badge
+                      <DashboardChip
                         variant={
                           role === "ADMIN" ? "admin" : role === "AUTHOR" ? "ok" : "category"
                         }
-                        className={role === "USER" ? "nb-sticky shadow-sm" : undefined}
+                        sticky={role === "USER"}
                       >
                         {copy.roles[role]}
-                      </Badge>
-                      <Badge
+                      </DashboardChip>
+                      <DashboardChip
                         variant={user.disabledAt ? "warn" : "ok"}
-                        className={user.disabledAt ? "nb-sticky shadow-sm" : undefined}
+                        sticky={Boolean(user.disabledAt)}
                       >
                         {user.disabledAt
                           ? role === "USER"
                             ? copy.blocked
                             : copy.disabled
                           : copy.active}
-                      </Badge>
+                      </DashboardChip>
                       <span className="text-sm text-muted-foreground">
                         {copy.joined}{" "}
                         <time dateTime={user.createdAt}>
@@ -205,63 +247,14 @@ export function ProductionAdminUserList({
                     </p>
                   </div>
                 </div>
-                {manageable && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 self-center">
-                    <Button
-                      size="md"
-                      variant={user.disabledAt ? "brand" : "warning-outline"}
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setSelected({
-                          user,
-                          action: user.disabledAt ? "unblock" : "block",
-                        });
-                        setState("idle");
-                        setFailure("");
-                      }}
-                    >
-                      {user.disabledAt ? (
-                        <CheckCircle2 aria-hidden="true" strokeWidth={2} />
-                      ) : (
-                        <Ban aria-hidden="true" strokeWidth={2} />
-                      )}
-                      {user.disabledAt ? copy.unblock : copy.block}
-                    </Button>
-                    <Button
-                      size="md"
-                      variant="destructive"
-                      aria-haspopup="dialog"
-                      onClick={() => {
-                        setSelected({ user, action: "delete" });
-                        setState("idle");
-                        setFailure("");
-                      }}
-                    >
-                      <Trash2 aria-hidden="true" strokeWidth={2} />
-                      {copy.remove}
-                    </Button>
-                  </div>
-                )}
-              </li>
+              </DashboardListRow>
             );
           })}
         </ul>
       ) : (
-        <p className="nb-sticky rounded-surface p-4 shadow-sm">{copy.empty}</p>
+        <DashboardEmptyState>{copy.empty}</DashboardEmptyState>
       )}
-      <p
-        ref={feedback}
-        tabIndex={-1}
-        role="status"
-        aria-live="polite"
-        className={
-          notice
-            ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm"
-            : "min-h-6"
-        }
-      >
-        {notice}
-      </p>
+      <DashboardNotice message={notice} feedbackRef={feedback} />
       <Dialog
         open={Boolean(selected)}
         title={dialogTitle}

@@ -8,7 +8,13 @@ import {
   deactivateAuthorAction,
 } from "@/app/dashboard/author-actions";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  DashboardActionButton,
+  DashboardChip,
+  DashboardEmptyState,
+  DashboardListRow,
+  DashboardNotice,
+} from "./dashboard-list-row";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { authorsMessages as copy, authorErrorMessage } from "@/i18n/messages/authors.fa";
@@ -78,9 +84,26 @@ export function ProductionAuthorList({
           {authors.map((item) => {
             const shownName = displayName(item.name, item.email, item.username);
             return (
-              <li
+              <DashboardListRow
                 key={item.id}
-                className="db-row flex flex-wrap items-center justify-between gap-4 p-4 wrap-anywhere sm:p-5"
+                actions={
+                  <DashboardActionButton
+                    variant={item.disabledAt ? "brand" : "destructive-outline"}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setSelected(item);
+                      setState("idle");
+                      setFailure("");
+                    }}
+                  >
+                    {item.disabledAt ? (
+                      <UserCheck aria-hidden="true" strokeWidth={2} />
+                    ) : (
+                      <UserX aria-hidden="true" strokeWidth={2} />
+                    )}
+                    {item.disabledAt ? copy.activate : copy.deactivate}
+                  </DashboardActionButton>
+                }
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
@@ -94,50 +117,22 @@ export function ProductionAuthorList({
                     <p className="text-sm text-muted-foreground">
                       <bdi dir="ltr">{item.email}</bdi>
                     </p>
-                    <Badge
+                    <DashboardChip
                       variant={item.disabledAt ? "warn" : "ok"}
-                      className={item.disabledAt ? "nb-sticky shadow-sm" : undefined}
+                      sticky={Boolean(item.disabledAt)}
                     >
                       {item.disabledAt ? copy.disabled : copy.active}
-                    </Badge>
+                    </DashboardChip>
                   </div>
                 </div>
-                {/* Always rendered in the same spot: the label flips with
-                    the account state instead of the button disappearing. */}
-                <Button
-                  size="md"
-                  variant={item.disabledAt ? "brand" : "destructive-outline"}
-                  className="shrink-0 self-center"
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setSelected(item);
-                    setState("idle");
-                    setFailure("");
-                  }}
-                >
-                  {item.disabledAt ? (
-                    <UserCheck aria-hidden="true" strokeWidth={2} />
-                  ) : (
-                    <UserX aria-hidden="true" strokeWidth={2} />
-                  )}
-                  {item.disabledAt ? copy.activate : copy.deactivate}
-                </Button>
-              </li>
+              </DashboardListRow>
             );
           })}
         </ul>
       ) : (
-        <p className="nb-sticky rounded-surface p-4 shadow-sm">{copy.empty}</p>
+        <DashboardEmptyState>{copy.empty}</DashboardEmptyState>
       )}
-      <p
-        ref={feedback}
-        tabIndex={-1}
-        role="status"
-        aria-live="polite"
-        className={state === "done" ? "nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm" : "min-h-6"}
-      >
-        {state === "done" ? doneMessage : ""}
-      </p>
+      <DashboardNotice message={state === "done" ? doneMessage : ""} feedbackRef={feedback} />
       <Dialog
         open={Boolean(selected)}
         title={selected?.disabledAt ? copy.activateTitle : copy.deactivateTitle}

@@ -7,7 +7,7 @@ const SESSION_KEY = "kia-hero-pen-written";
 /** Layout effect on the client (pre-paint), plain effect during SSR. */
 const useIsoLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
-const DURATION_MS = 3400;
+const DURATION_MS = 1400;
 /** Small breath between the two lines, as a share of the whole run. */
 const LINE_GAP = 0.06;
 
@@ -35,12 +35,13 @@ export function HeroPenTitle({
   line2: string;
   keyword?: string;
 }) {
-  // Start unwritten: SSR/first paint never flashes the finished title
-  // before the pen animation. Reduced-motion / session-skip resolve to
-  // finished in a layout effect (before the hydrated paint).
-  const [progress, setProgress] = useState(0); // 0..1 across both lines
+  // SSR/first paint shows the finished title (never a blank hero while
+  // hydration is pending); the pen animation only enhances it after
+  // mount, and reduced-motion keeps it finished instantly.
+  const [progress, setProgress] = useState(1); // 0..1 across both lines
   const [playing, setPlaying] = useState(false);
   const [widths, setWidths] = useState<[number, number]>([0, 0]);
+  const [offsets, setOffsets] = useState<[number, number]>([0, 0]);
   const [headingWidth, setHeadingWidth] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lineRefs = useRef<(HTMLSpanElement | null)[]>([null, null]);
@@ -54,6 +55,10 @@ export function HeroPenTitle({
       setWidths([
         lineRefs.current[0]?.offsetWidth ?? 0,
         lineRefs.current[1]?.offsetWidth ?? 0,
+      ]);
+      setOffsets([
+        lineRefs.current[0]?.offsetLeft ?? 0,
+        lineRefs.current[1]?.offsetLeft ?? 0,
       ]);
     };
     measure();
@@ -160,7 +165,7 @@ export function HeroPenTitle({
   const lineWidth = widths[activeLine];
   const penLeft =
     headingWidth > 0 && lineWidth > 0
-      ? headingWidth - lineWidth + lineWidth * (1 - activeProgress)
+      ? offsets[activeLine] + lineWidth * (1 - activeProgress)
       : null;
 
   return (

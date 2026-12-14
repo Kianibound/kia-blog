@@ -89,15 +89,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<Pos
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <section aria-labelledby="welcome-heading" className="pt-2 sm:pt-4">
-        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_15rem] md:gap-6">
-          <div className="max-w-xl space-y-2.5">
+      <section aria-labelledby="welcome-heading" className="pt-10 pb-4 sm:pt-14 sm:pb-6">
+        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_15rem] md:gap-6">
+          <div className="mx-auto w-full max-w-2xl space-y-3 text-center">
             <HeroPenTitle
               line1={messages.home.heroTitleLine1}
               line2={messages.home.heroTitleLine2}
               keyword={messages.home.heroKeyword}
             />
-            <p className="text-muted-foreground">{messages.home.description}</p>
+            <p className="mx-auto max-w-xl text-muted-foreground">{messages.home.description}</p>
           </div>
           <Suspense fallback={<div aria-hidden="true" className="min-h-24 md:min-h-40" />}>
             <HeroCategories />

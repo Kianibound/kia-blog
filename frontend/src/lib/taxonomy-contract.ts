@@ -2,7 +2,12 @@
 
 export type TaxonomyKind = "categories" | "tags";
 
-export type TaxonomyRecord = { id: string; name: string; slug: string };
+export type TaxonomyRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  previousSlugs?: string[];
+};
 
 export type TaxonomyFailureReason =
   | "duplicate"
@@ -39,7 +44,17 @@ export function parseTaxonomyRecord(value: unknown): TaxonomyRecord | null {
     typeof value.slug !== "string"
   )
     return null;
-  return { id: value.id, name: value.name, slug: value.slug };
+  const previousSlugs = Array.isArray(value.previousSlugs)
+    ? value.previousSlugs.filter(
+        (entry): entry is string => typeof entry === "string",
+      )
+    : undefined;
+  return {
+    id: value.id,
+    name: value.name,
+    slug: value.slug,
+    ...(previousSlugs ? { previousSlugs } : {}),
+  };
 }
 
 export function parseTaxonomyList(value: unknown): TaxonomyRecord[] | null {
@@ -88,4 +103,36 @@ export function deleteTaxonomyFailure(status: number): TaxonomyFailureReason {
 /** PATCH (rename) status mapping; 409 is a duplicate name/slug. */
 export function updateTaxonomyFailure(status: number): TaxonomyFailureReason {
   return createTaxonomyFailure(status);
+}
+
+export const TAXONOMY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Optional English slug: blank means auto-generate on the backend. */
+export function taxonomySlugError(slug: unknown): "invalid" | null {
+  if (slug === undefined || slug === null) return null;
+  if (typeof slug !== "string") return "invalid";
+  const trimmed = slug.trim();
+  if (!trimmed) return null;
+  return trimmed.length <= 80 && TAXONOMY_SLUG_PATTERN.test(trimmed)
+    ? null
+    : "invalid";
+}
+
+/**
+ * Legacy Finglish slugs (bk-and, dl-nwshth, ...) predate the clean slug
+ * generator: they contain a vowel-less consonant cluster or a known
+ * transliteration fragment. They stay valid URLs but are never displayed
+ * under the name in the dashboard.
+ */
+export function isLegacyFinglishSlug(slug: string): boolean {
+  if (!slug) return false;
+  if (/^(category|tag|post)-[0-9a-f]{8}$/.test(slug)) return false;
+  return slug
+    .split("-")
+    .some(
+      (part) =>
+        part.length >= 2 &&
+        !/[aeiou]/.test(part) &&
+        /[bcdfghjklmnpqrstvwxz]{2,}/.test(part),
+    );
 }

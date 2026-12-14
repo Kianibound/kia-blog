@@ -8,6 +8,11 @@ import {
   updateTaxonomyAction,
 } from "@/app/dashboard/taxonomy-actions";
 import { Button } from "@/components/ui/button";
+import {
+  DashboardActionButton,
+  DashboardEmptyState,
+  DashboardListRow,
+} from "./dashboard-list-row";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
@@ -16,7 +21,9 @@ import {
   taxonomyMessages as copy,
 } from "@/i18n/messages/taxonomy.fa";
 import {
+  isLegacyFinglishSlug,
   taxonomyNameError,
+  taxonomySlugError,
   type TaxonomyFailureReason,
   type TaxonomyKind,
   type TaxonomyRecord,
@@ -54,6 +61,8 @@ export function ProductionTaxonomyManager({
   const [items, setItems] = useState(initialItems);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugInvalid, setSlugInvalid] = useState(false);
   const [required, setRequired] = useState(false);
   const [createState, setCreateState] = useState<CreateState>("idle");
   const [createReason, setCreateReason] =
@@ -66,6 +75,8 @@ export function ProductionTaxonomyManager({
   const [deleteFailure, setDeleteFailure] = useState("");
   const [editing, setEditing] = useState<TaxonomyRecord | null>(null);
   const [editName, setEditName] = useState("");
+  const [editSlug, setEditSlug] = useState("");
+  const [editSlugInvalid, setEditSlugInvalid] = useState(false);
   const [renameState, setRenameState] = useState<RenameState>("idle");
   const [renameFailure, setRenameFailure] = useState("");
   const pending = useRef(false);
@@ -83,6 +94,8 @@ export function ProductionTaxonomyManager({
 
   function openCreate() {
     setName("");
+    setSlug("");
+    setSlugInvalid(false);
     setRequired(false);
     setCreateState("idle");
     setCreateReason(null);
@@ -95,6 +108,12 @@ export function ProductionTaxonomyManager({
     if (pending.current) return;
     const error = taxonomyNameError(name);
     setRequired(Boolean(error));
+    const slugError = taxonomySlugError(slug);
+    setSlugInvalid(Boolean(slugError));
+    if (slugError && !error) {
+      event.currentTarget.querySelector<HTMLElement>(`#taxonomy-slug-${kind}`)?.focus();
+      return;
+    }
     if (error) {
       event.currentTarget.querySelector<HTMLElement>(`#${nameInputId}`)?.focus();
       return;
@@ -104,7 +123,7 @@ export function ProductionTaxonomyManager({
     setCreateFailure("");
     setCreateReason(null);
     try {
-      const result = await createTaxonomyAction(kind, name.trim(), csrfToken);
+      const result = await createTaxonomyAction(kind, name.trim(), csrfToken, slug.trim() || undefined);
       if (result.state === "success" && result.item) {
         const item = result.item;
         setItems((current) =>
@@ -113,6 +132,7 @@ export function ProductionTaxonomyManager({
           ),
         );
         setName("");
+        setSlug("");
         setCreating(false);
         setCreateState("created");
         requestAnimationFrame(() => feedback.current?.focus());
@@ -175,6 +195,12 @@ export function ProductionTaxonomyManager({
       setRenameFailure(copy.nameRequired);
       return;
     }
+    if (taxonomySlugError(editSlug)) {
+      setEditSlugInvalid(true);
+      setRenameState("failed");
+      setRenameFailure(copy.slugInvalid);
+      return;
+    }
     pending.current = true;
     setRenameState("pending");
     setRenameFailure("");
@@ -184,6 +210,7 @@ export function ProductionTaxonomyManager({
         editing.id,
         editName.trim(),
         csrfToken,
+        editSlug.trim() || undefined,
       );
       if (result.state === "success" && result.item) {
         const item = result.item;
@@ -254,55 +281,57 @@ export function ProductionTaxonomyManager({
       {items.length ? (
         <ul className="space-y-2">
           {items.map((item) => (
-            <li
+            <DashboardListRow
               key={item.id}
-              className="db-row flex flex-wrap items-center justify-between gap-3 p-4"
+              className="p-4 sm:p-4"
+              actions={
+                <>
+                  <DashboardActionButton
+                    variant="outline"
+                    disabled={busy}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setEditing(item);
+                      setEditName(item.name);
+                      setEditSlug(isLegacyFinglishSlug(item.slug) ? "" : item.slug);
+                      setEditSlugInvalid(false);
+                      setRenameState("idle");
+                      setRenameFailure("");
+                    }}
+                  >
+                    <Pencil aria-hidden="true" strokeWidth={2} />
+                    {copy.edit}
+                  </DashboardActionButton>
+                  <DashboardActionButton
+                    variant="destructive-outline"
+                    disabled={busy}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setSelected(item);
+                      setDeleteState("idle");
+                      setDeleteReason(null);
+                      setDeleteFailure("");
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" strokeWidth={2} />
+                    {copy.delete}
+                  </DashboardActionButton>
+                </>
+              }
             >
               <div className="min-w-0 space-y-1">
                 <p className="font-bold wrap-anywhere">{fa(item.name)}</p>
-                {item.slug.trim() && (
+                {item.slug.trim() && !isLegacyFinglishSlug(item.slug) && (
                   <p className="text-sm text-muted-foreground">
                     <bdi dir="ltr">{item.slug}</bdi>
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="md"
-                  variant="outline"
-                  disabled={busy}
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setEditing(item);
-                    setEditName(item.name);
-                    setRenameState("idle");
-                    setRenameFailure("");
-                  }}
-                >
-                  <Pencil aria-hidden="true" strokeWidth={2} />
-                  {copy.edit}
-                </Button>
-                <Button
-                  size="md"
-                  variant="destructive-outline"
-                  disabled={busy}
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    setSelected(item);
-                    setDeleteState("idle");
-                    setDeleteReason(null);
-                    setDeleteFailure("");
-                  }}
-                >
-                  <Trash2 aria-hidden="true" strokeWidth={2} />
-                  {copy.delete}
-                </Button>
-              </div>
-            </li>
+            </DashboardListRow>
           ))}
         </ul>
       ) : (
-        <p className="nb-sticky rounded-surface p-4 shadow-sm">{copy.empty}</p>
+        <DashboardEmptyState>{copy.empty}</DashboardEmptyState>
       )}
 
       <Dialog
@@ -339,6 +368,26 @@ export function ProductionTaxonomyManager({
             {duplicate && (
               <p id={duplicateId} role="alert" className="text-sm text-destructive">
                 {copy.errors.duplicate}
+              </p>
+            )}
+          </Field>
+          <Field label={copy.slugLabel} htmlFor={`taxonomy-slug-${kind}`} hint={copy.slugFieldHint}>
+            <Input
+              id={`taxonomy-slug-${kind}`}
+              dir="ltr"
+              value={slug}
+              disabled={createState === "pending"}
+              aria-invalid={slugInvalid}
+              placeholder="backend"
+              onChange={(event) => {
+                setSlug(event.target.value);
+                setSlugInvalid(false);
+                edited();
+              }}
+            />
+            {slugInvalid && (
+              <p role="alert" className="text-sm text-destructive">
+                {copy.slugInvalid}
               </p>
             )}
           </Field>
@@ -395,6 +444,33 @@ export function ProductionTaxonomyManager({
                 }
               }}
             />
+          </Field>
+          <Field
+            label={copy.slugLabel}
+            htmlFor={editing ? `taxonomy-edit-slug-${kind}-${editing.id}` : undefined}
+            hint={copy.slugFieldHint}
+          >
+            <Input
+              id={editing ? `taxonomy-edit-slug-${kind}-${editing.id}` : undefined}
+              dir="ltr"
+              value={editSlug}
+              disabled={renameState === "pending"}
+              aria-invalid={editSlugInvalid}
+              placeholder="backend"
+              onChange={(event) => {
+                setEditSlug(event.target.value);
+                setEditSlugInvalid(false);
+                if (renameState === "failed") {
+                  setRenameState("idle");
+                  setRenameFailure("");
+                }
+              }}
+            />
+            {editSlugInvalid && (
+              <p role="alert" className="text-sm text-destructive">
+                {copy.slugInvalid}
+              </p>
+            )}
           </Field>
           {renameState === "pending" && <p role="status">{copy.savingEdit}</p>}
           {renameState === "failed" && (

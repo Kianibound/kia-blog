@@ -3,7 +3,7 @@
 import { displayUsername } from "@/lib/display-name";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Trash2, UserRound } from "lucide-react";
+import { Camera, Pencil, Trash2, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,6 +16,9 @@ import {
 } from "@/i18n/messages/profile.fa";
 import { validateImageFile } from "@/lib/media-upload";
 import { removeAvatar, uploadAvatar } from "@/lib/profile-avatar";
+import { updateDisplayNameAction } from "@/app/dashboard/profile-actions";
+import { toast } from "@/components/ui/toast";
+import { invalidateViewerContext } from "@/components/public/viewer-context";
 
 type State =
   | "idle"
@@ -66,6 +69,7 @@ export function ProductionAvatarEditor({
   csrfToken: string;
   profile: {
     name: string;
+    rawName: string;
     username: string;
     email: string;
     roleLabel: string;
@@ -80,6 +84,11 @@ export function ProductionAvatarEditor({
   const [state, setState] = useState<State>("idle");
   const [failure, setFailure] = useState("");
   const [changeOpen, setChangeOpen] = useState(false);
+  const [displayName, setDisplayName] = useState(profile.rawName);
+  const [nameState, setNameState] = useState<
+    "idle" | "saving" | "saved" | "failed"
+  >("idle");
+  const [nameFailure, setNameFailure] = useState("");
   const [removeOpen, setRemoveOpen] = useState(false);
   const objectUrl = useRef<string | null>(null);
   const pending = useRef(false);
@@ -191,6 +200,44 @@ export function ProductionAvatarEditor({
             ? copy.removed
             : "";
 
+  async function saveDisplayName() {
+    const trimmed = displayName.replace(/\s+/g, " ").trim();
+    if (trimmed.length < 2 || trimmed.length > 60) {
+      setNameState("failed");
+      setNameFailure(copy.displayNameInvalid);
+      return;
+    }
+    setNameState("saving");
+    setNameFailure("");
+    try {
+      const result = await updateDisplayNameAction(trimmed, csrfToken);
+      if (result.state === "success") {
+        setDisplayName(result.profile.name ?? trimmed);
+        setNameState("saved");
+        toast(copy.displayNameSaved);
+        // Navbar/author identity refetch with the new name.
+        invalidateViewerContext(true);
+        router.refresh();
+      } else if (result.state === "failure") {
+        setNameState("failed");
+        setNameFailure(
+          result.reason === "invalid"
+            ? copy.displayNameInvalid
+            : profileErrorMessage(result.reason),
+        );
+      } else if (result.state === "csrf") {
+        setNameState("failed");
+        setNameFailure(copy.csrf);
+      } else {
+        setNameState("failed");
+        setNameFailure(copy.uncertain);
+      }
+    } catch {
+      setNameState("failed");
+      setNameFailure(copy.uncertain);
+    }
+  }
+
   const statusBlock = (
     <div className="min-h-6" aria-live="polite">
       {(busy || state === "saved" || state === "removed") && (
@@ -248,6 +295,46 @@ export function ProductionAvatarEditor({
           </p>
         </div>
       </div>
+
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void saveDisplayName();
+        }}
+      >
+        <Field label={copy.displayNameLabel} htmlFor="profile-display-name" hint={copy.displayNameHint}>
+          <Input
+            id="profile-display-name"
+            value={displayName}
+            disabled={nameState === "saving"}
+            aria-invalid={nameState === "failed"}
+            placeholder="احسان"
+            onChange={(event) => {
+              setDisplayName(event.target.value);
+              if (nameState !== "idle") setNameState("idle");
+              setNameFailure("");
+            }}
+          />
+        </Field>
+        {nameState === "failed" && (
+          <p role="alert" className="text-sm text-destructive">{nameFailure}</p>
+        )}
+        {nameState === "saved" && (
+          <p role="status" className="nb-sticky min-h-11 rounded-surface px-4 py-2 text-sm font-bold shadow-sm">
+            {copy.displayNameSaved}
+          </p>
+        )}
+        <Button
+          type="submit"
+          size="md"
+          loading={nameState === "saving"}
+          disabled={nameState === "saving" || displayName.trim() === profile.rawName}
+        >
+          <Pencil aria-hidden="true" strokeWidth={2} />
+          {nameState === "saving" ? copy.displayNameSaving : copy.displayNameSave}
+        </Button>
+      </form>
 
       <Field label={copy.emailLabel} htmlFor="profile-email">
         <Input

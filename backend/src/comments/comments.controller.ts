@@ -135,6 +135,87 @@ export class CommentsController {
 
   @ApiBearerAuth('access-token')
   @ApiOperation({
+    summary: 'Reject a pending comment (admin only)',
+    description:
+      'Atomically rejects the exact revision identified by version. Rejected comments stay hidden from public reads and remain in the moderation inventory. If the comment was edited since it was loaded, or is no longer PENDING, the request returns 409 and nothing changes.',
+  })
+  @ApiBody({ type: ApproveCommentDto })
+  @ApiResponse({
+    type: AdminCommentSummaryResponseDto,
+    status: 200,
+    description: 'Comment rejected.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 400,
+    description: 'Invalid or missing version.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 401,
+    description: 'Valid authenticated session required.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 403,
+    description: 'ADMIN required.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 404,
+    description: 'Comment not found.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 409,
+    description:
+      'Comment changed since it was loaded or is no longer PENDING.',
+  })
+  @Patch('admin/comments/:commentId/reject')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(ROLE.ADMIN)
+  reject(
+    @Param('commentId') commentId: string,
+    @Body() dto: ApproveCommentDto,
+    @CurrentUser() admin: AccessTokenPayload,
+  ) {
+    return this.commentsService.reject(commentId, dto.version, admin.sub);
+  }
+
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Seed labelled sample comments for moderation testing (admin only)',
+    description:
+      'Creates three clearly-labelled PENDING sample comments (authored by the acting admin) on the latest published article so approve/reject/delete can be tested. They are hidden until approved and removable via the ordinary comment delete.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Sample comments created.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 401,
+    description: 'Valid authenticated session required.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 403,
+    description: 'ADMIN required.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 409,
+    description: 'No published article exists.',
+  })
+  @Post('admin/comments/sample')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(ROLE.ADMIN)
+  seedSamples(@CurrentUser() admin: AccessTokenPayload) {
+    return this.commentsService.seedSampleComments(admin.sub);
+  }
+
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
     summary: "Get the current user's own comments",
     description:
       "Paginated list of the authenticated user's comments in every status (PENDING and APPROVED), newest first. Never includes other users' comments.",

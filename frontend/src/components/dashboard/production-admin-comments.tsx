@@ -69,13 +69,10 @@ export async function ProductionAdminComments({
     );
 
   const { data, meta } = result.page;
-  if (meta.total === 0)
-    return (
-      <Card className="nb-sticky min-h-64 border-0 p-5">
-        <p role="status">{copy.admin.empty}</p>
-      </Card>
-    );
-  if (data.length === 0) return <CommentOutOfRange href={BASE} />;
+  // Empty queue still renders the list shell: the sample-seed action lives
+  // there so moderation can be tested from a clean state.
+  if (data.length === 0 && meta.total > 0)
+    return <CommentOutOfRange href={BASE} />;
 
   return (
     <section className="space-y-6" aria-label={copy.admin.title}>

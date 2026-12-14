@@ -67,6 +67,7 @@ export async function ProductionAvatar({
         csrfToken={account.csrfToken}
         profile={{
           name: fa(result.profile.name?.trim() || result.profile.username),
+          rawName: result.profile.name?.trim() ?? "",
           username: result.profile.username,
           email: result.profile.email,
           roleLabel,

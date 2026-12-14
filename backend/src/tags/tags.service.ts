@@ -13,6 +13,7 @@ import type { UpdateTagDto } from './dto/update-tag.dto';
 import {
   isUniqueConstraintError,
   normalizeTaxonomyName,
+  normalizeTaxonomySlug,
   rethrowTaxonomyDeleteError,
 } from '../common/taxonomy-name';
 
@@ -26,9 +27,23 @@ export class TagsService {
     return slugBase(name, 'tag');
   }
 
+  // A slug already used as another row's current or former slug would make
+  // old-URL redirects ambiguous, so it conflicts (409) like a duplicate.
+  private async assertSlugAvailable(slug: string, exceptId?: string) {
+    const clash = await this.prisma.tag.findFirst({
+      where: {
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+        OR: [{ slug }, { previousSlugs: { has: slug } }],
+      },
+      select: { id: true },
+    });
+    if (clash) throw new ConflictException(DUPLICATE_MESSAGE);
+  }
+
   async create(dto: CreateTagDto) {
     const name = normalizeTaxonomyName(dto.name);
-    const slug = this.slugFor(name);
+    const slug = normalizeTaxonomySlug(dto.slug) ?? this.slugFor(name);
+    await this.assertSlugAvailable(slug);
 
     try {
       // The unique index stays the final arbiter, so a concurrent create with
@@ -73,10 +88,27 @@ export class TagsService {
       throw new NotFoundException('Tag not found.');
     }
 
-    // Trim and regenerate the slug only when the name changes
     const name =
       dto.name === undefined ? undefined : normalizeTaxonomyName(dto.name);
-    const slug = name === undefined ? undefined : this.slugFor(name);
+    const explicitSlug = normalizeTaxonomySlug(dto.slug);
+    // Slug resolution: an explicit English slug wins. On a rename, only an
+    // auto-generated slug follows the new name; a custom slug is kept so
+    // published URLs never move silently. Either way the former slug is
+    // remembered in previousSlugs and its URL redirects to the current one.
+    const slugWasAuto = tag.slug === this.slugFor(tag.name);
+    const slug =
+      explicitSlug ??
+      (name !== undefined && slugWasAuto ? this.slugFor(name) : undefined);
+    const slugChanges = slug !== undefined && slug !== tag.slug;
+    if (slugChanges) await this.assertSlugAvailable(slug, id);
+    const previousSlugs = slugChanges
+      ? [
+          ...new Set([
+            ...tag.previousSlugs.filter((entry) => entry !== slug),
+            tag.slug,
+          ]),
+        ]
+      : undefined;
 
     try {
       return await this.prisma.tag.update({
@@ -84,6 +116,7 @@ export class TagsService {
         data: {
           name,
           slug,
+          previousSlugs,
         },
       });
     } catch (error) {

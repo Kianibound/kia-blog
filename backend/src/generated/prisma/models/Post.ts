@@ -28,6 +28,7 @@ export type PostMinAggregateOutputType = {
   id: string | null
   title: string | null
   slug: string | null
+  description: string | null
   content: string | null
   coverMediaId: string | null
   coverAlt: string | null
@@ -42,6 +43,7 @@ export type PostMaxAggregateOutputType = {
   id: string | null
   title: string | null
   slug: string | null
+  description: string | null
   content: string | null
   coverMediaId: string | null
   coverAlt: string | null
@@ -56,6 +58,7 @@ export type PostCountAggregateOutputType = {
   id: number
   title: number
   slug: number
+  description: number
   content: number
   contentDocument: number
   coverMediaId: number
@@ -73,6 +76,7 @@ export type PostMinAggregateInputType = {
   id?: true
   title?: true
   slug?: true
+  description?: true
   content?: true
   coverMediaId?: true
   coverAlt?: true
@@ -87,6 +91,7 @@ export type PostMaxAggregateInputType = {
   id?: true
   title?: true
   slug?: true
+  description?: true
   content?: true
   coverMediaId?: true
   coverAlt?: true
@@ -101,6 +106,7 @@ export type PostCountAggregateInputType = {
   id?: true
   title?: true
   slug?: true
+  description?: true
   content?: true
   contentDocument?: true
   coverMediaId?: true
@@ -189,6 +195,7 @@ export type PostGroupByOutputType = {
   id: string
   title: string
   slug: string
+  description: string | null
   content: string
   contentDocument: runtime.JsonValue | null
   coverMediaId: string | null
@@ -225,6 +232,7 @@ export type PostWhereInput = {
   id?: Prisma.StringFilter<"Post"> | string
   title?: Prisma.StringFilter<"Post"> | string
   slug?: Prisma.StringFilter<"Post"> | string
+  description?: Prisma.StringNullableFilter<"Post"> | string | null
   content?: Prisma.StringFilter<"Post"> | string
   contentDocument?: Prisma.JsonNullableFilter<"Post">
   coverMediaId?: Prisma.StringNullableFilter<"Post"> | string | null
@@ -248,6 +256,7 @@ export type PostOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   contentDocument?: Prisma.SortOrderInput | Prisma.SortOrder
   coverMediaId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -274,6 +283,7 @@ export type PostWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.PostWhereInput[]
   NOT?: Prisma.PostWhereInput | Prisma.PostWhereInput[]
   title?: Prisma.StringFilter<"Post"> | string
+  description?: Prisma.StringNullableFilter<"Post"> | string | null
   content?: Prisma.StringFilter<"Post"> | string
   contentDocument?: Prisma.JsonNullableFilter<"Post">
   coverMediaId?: Prisma.StringNullableFilter<"Post"> | string | null
@@ -297,6 +307,7 @@ export type PostOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   contentDocument?: Prisma.SortOrderInput | Prisma.SortOrder
   coverMediaId?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -318,6 +329,7 @@ export type PostScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Post"> | string
   title?: Prisma.StringWithAggregatesFilter<"Post"> | string
   slug?: Prisma.StringWithAggregatesFilter<"Post"> | string
+  description?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
   content?: Prisma.StringWithAggregatesFilter<"Post"> | string
   contentDocument?: Prisma.JsonNullableWithAggregatesFilter<"Post">
   coverMediaId?: Prisma.StringNullableWithAggregatesFilter<"Post"> | string | null
@@ -333,6 +345,7 @@ export type PostCreateInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -354,6 +367,7 @@ export type PostUncheckedCreateInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -375,6 +389,7 @@ export type PostUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -396,6 +411,7 @@ export type PostUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -417,6 +433,7 @@ export type PostCreateManyInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -432,6 +449,7 @@ export type PostUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -445,6 +463,7 @@ export type PostUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -470,6 +489,7 @@ export type PostCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  description?: Prisma.SortOrder
   content?: Prisma.SortOrder
   contentDocument?: Prisma.SortOrder
   coverMediaId?: Prisma.SortOrder
@@ -485,6 +505,7 @@ export type PostMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  description?: Prisma.SortOrder
   content?: Prisma.SortOrder
   coverMediaId?: Prisma.SortOrder
   coverAlt?: Prisma.SortOrder
@@ -499,6 +520,7 @@ export type PostMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   title?: Prisma.SortOrder
   slug?: Prisma.SortOrder
+  description?: Prisma.SortOrder
   content?: Prisma.SortOrder
   coverMediaId?: Prisma.SortOrder
   coverAlt?: Prisma.SortOrder
@@ -738,6 +760,7 @@ export type PostCreateWithoutAuthorInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -758,6 +781,7 @@ export type PostUncheckedCreateWithoutAuthorInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -807,6 +831,7 @@ export type PostScalarWhereInput = {
   id?: Prisma.StringFilter<"Post"> | string
   title?: Prisma.StringFilter<"Post"> | string
   slug?: Prisma.StringFilter<"Post"> | string
+  description?: Prisma.StringNullableFilter<"Post"> | string | null
   content?: Prisma.StringFilter<"Post"> | string
   contentDocument?: Prisma.JsonNullableFilter<"Post">
   coverMediaId?: Prisma.StringNullableFilter<"Post"> | string | null
@@ -822,6 +847,7 @@ export type PostCreateWithoutCategoriesInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -842,6 +868,7 @@ export type PostUncheckedCreateWithoutCategoriesInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -883,6 +910,7 @@ export type PostCreateWithoutTagsInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -903,6 +931,7 @@ export type PostUncheckedCreateWithoutTagsInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -944,6 +973,7 @@ export type PostCreateWithoutCommentsInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -964,6 +994,7 @@ export type PostUncheckedCreateWithoutCommentsInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -1000,6 +1031,7 @@ export type PostUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1020,6 +1052,7 @@ export type PostUncheckedUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1040,6 +1073,7 @@ export type PostCreateWithoutBookmarksInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -1060,6 +1094,7 @@ export type PostUncheckedCreateWithoutBookmarksInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -1096,6 +1131,7 @@ export type PostUpdateWithoutBookmarksInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1116,6 +1152,7 @@ export type PostUncheckedUpdateWithoutBookmarksInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1136,6 +1173,7 @@ export type PostCreateWithoutPostLikesInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -1156,6 +1194,7 @@ export type PostUncheckedCreateWithoutPostLikesInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -1192,6 +1231,7 @@ export type PostUpdateWithoutPostLikesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1212,6 +1252,7 @@ export type PostUncheckedUpdateWithoutPostLikesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1232,6 +1273,7 @@ export type PostCreateWithoutCoverMediaInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -1252,6 +1294,7 @@ export type PostUncheckedCreateWithoutCoverMediaInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -1298,6 +1341,7 @@ export type PostCreateWithoutBodyMediaInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -1318,6 +1362,7 @@ export type PostUncheckedCreateWithoutBodyMediaInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -1354,6 +1399,7 @@ export type PostUpdateWithoutBodyMediaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1374,6 +1420,7 @@ export type PostUncheckedUpdateWithoutBodyMediaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1394,6 +1441,7 @@ export type PostCreateManyAuthorInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: string | null
@@ -1408,6 +1456,7 @@ export type PostUpdateWithoutAuthorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1428,6 +1477,7 @@ export type PostUncheckedUpdateWithoutAuthorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1448,6 +1498,7 @@ export type PostUncheckedUpdateManyWithoutAuthorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1462,6 +1513,7 @@ export type PostUpdateWithoutCategoriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1482,6 +1534,7 @@ export type PostUncheckedUpdateWithoutCategoriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1502,6 +1555,7 @@ export type PostUncheckedUpdateManyWithoutCategoriesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1517,6 +1571,7 @@ export type PostUpdateWithoutTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1537,6 +1592,7 @@ export type PostUncheckedUpdateWithoutTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1557,6 +1613,7 @@ export type PostUncheckedUpdateManyWithoutTagsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverMediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1572,6 +1629,7 @@ export type PostCreateManyCoverMediaInput = {
   id?: string
   title: string
   slug: string
+  description?: string | null
   content: string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: string | null
@@ -1586,6 +1644,7 @@ export type PostUpdateWithoutCoverMediaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1606,6 +1665,7 @@ export type PostUncheckedUpdateWithoutCoverMediaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1626,6 +1686,7 @@ export type PostUncheckedUpdateManyWithoutCoverMediaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   contentDocument?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   coverAlt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1716,6 +1777,7 @@ export type PostSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   id?: boolean
   title?: boolean
   slug?: boolean
+  description?: boolean
   content?: boolean
   contentDocument?: boolean
   coverMediaId?: boolean
@@ -1740,6 +1802,7 @@ export type PostSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   title?: boolean
   slug?: boolean
+  description?: boolean
   content?: boolean
   contentDocument?: boolean
   coverMediaId?: boolean
@@ -1757,6 +1820,7 @@ export type PostSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   id?: boolean
   title?: boolean
   slug?: boolean
+  description?: boolean
   content?: boolean
   contentDocument?: boolean
   coverMediaId?: boolean
@@ -1774,6 +1838,7 @@ export type PostSelectScalar = {
   id?: boolean
   title?: boolean
   slug?: boolean
+  description?: boolean
   content?: boolean
   contentDocument?: boolean
   coverMediaId?: boolean
@@ -1785,7 +1850,7 @@ export type PostSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "slug" | "content" | "contentDocument" | "coverMediaId" | "coverAlt" | "status" | "publishedAt" | "authorId" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
+export type PostOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "slug" | "description" | "content" | "contentDocument" | "coverMediaId" | "coverAlt" | "status" | "publishedAt" | "authorId" | "createdAt" | "updatedAt", ExtArgs["result"]["post"]>
 export type PostInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   bodyMedia?: boolean | Prisma.Post$bodyMediaArgs<ExtArgs>
   coverMedia?: boolean | Prisma.Post$coverMediaArgs<ExtArgs>
@@ -1822,6 +1887,7 @@ export type $PostPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     id: string
     title: string
     slug: string
+    description: string | null
     content: string
     contentDocument: runtime.JsonValue | null
     coverMediaId: string | null
@@ -2265,6 +2331,7 @@ export interface PostFieldRefs {
   readonly id: Prisma.FieldRef<"Post", 'String'>
   readonly title: Prisma.FieldRef<"Post", 'String'>
   readonly slug: Prisma.FieldRef<"Post", 'String'>
+  readonly description: Prisma.FieldRef<"Post", 'String'>
   readonly content: Prisma.FieldRef<"Post", 'String'>
   readonly contentDocument: Prisma.FieldRef<"Post", 'Json'>
   readonly coverMediaId: Prisma.FieldRef<"Post", 'String'>

@@ -103,6 +103,13 @@ function ensureViewerContext(pathname: string) {
  * change resolves (used on logout submit, before the redirect lands —
  * refetching then would just re-read the still-valid session).
  */
+/** Drop the display-only hint so the shell never paints a stale account. */
+export function clearViewerHint() {
+  if (typeof document === "undefined") return;
+  document.cookie =
+    "kia_viewer_hint=; Path=/; Max-Age=0; SameSite=Lax";
+}
+
 export function invalidateViewerContext(refetch = false) {
   contextEpoch += 1;
   contextState = { status: "loading" };
