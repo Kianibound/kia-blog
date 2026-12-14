@@ -363,6 +363,25 @@ html, body { overflow-x: clip; }
 }
 [dir="rtl"] .nb-sticky-note::before { transform: translateX(50%) rotate(-2deg); }
 
+/* Hero subtitle: space is always reserved (no layout shift); once the
+   title finishes typing it emerges from just under the title and
+   settles down into place instead of popping in. */
+.nb-hero-subtitle {
+  opacity: 0;
+  transform: translateY(-0.85em);
+}
+.nb-hero-subtitle[data-done="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 550ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-hero-subtitle { transform: none; }
+  .nb-hero-subtitle[data-done="true"] { transition: none; }
+}
+
 /* Hero category boxes: taped sticky notes opposite the spiral binding */
 .nb-hero-category {
   position: relative;
@@ -1383,7 +1402,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
 }
 .nb-author-stat b {
   display: block;
-  font-size: 1.3125rem;
+  font-size: 1.625rem;
   font-weight: 900;
   line-height: 1.4;
 }
@@ -1491,15 +1510,7 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
    squeezing the name column. */
 @media (max-width: 639px) {
   .nb-author-card {
-    flex-wrap: wrap;
     padding-inline-start: 36px;
-  }
-  .nb-author-card > div:first-child {
-    flex: 1 1 230px;
-  }
-  .nb-author-card > div:last-child {
-    flex: 1 1 100%;
-    max-width: none;
   }
   .nb-author-card > div:last-child > button {
     flex: 1;
@@ -1509,3 +1520,19 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: poi
     padding: 6px 4px;
   }
 }
+
+/* Guest bookmark auth sheet: a lined notebook page in a modal.
+   Compact enough to fit the viewport whole — no inner scrolling. */
+.nb-auth-modal {
+  top: max(0.75rem, 4dvh);
+  width: min(92vw, 400px);
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+  padding: 20px 22px;
+  background-color: var(--nb-sheet);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 35px, var(--nb-line) 35px 36px);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+}
+.nb-auth-modal > div:first-child h2 { font-size: 1.125rem; }
+.nb-auth-modal > div:first-child p { font-size: 0.875rem; color: var(--muted-foreground); }

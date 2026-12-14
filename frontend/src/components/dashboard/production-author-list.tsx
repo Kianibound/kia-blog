@@ -12,7 +12,6 @@ import {
   DashboardActionButton,
   DashboardChip,
   DashboardEmptyState,
-  DashboardListRow,
   DashboardNotice,
 } from "./dashboard-list-row";
 import { Dialog } from "@/components/ui/dialog";
@@ -86,30 +85,10 @@ export function ProductionAuthorList({
           {authors.map((item) => {
             const shownName = displayName(item.name, item.email, item.username);
             return (
-              <DashboardListRow
+              <li
                 key={item.id}
-                className="nb-author-card"
-                actionsAlign="center"
-                actions={
-                  <DashboardActionButton
-                    variant={item.disabledAt ? "brand" : "destructive-outline"}
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      setSelected(item);
-                      setState("idle");
-                      setFailure("");
-                    }}
-                  >
-                    {item.disabledAt ? (
-                      <UserCheck aria-hidden="true" strokeWidth={2} />
-                    ) : (
-                      <UserX aria-hidden="true" strokeWidth={2} />
-                    )}
-                    {item.disabledAt ? copy.activate : copy.deactivate}
-                  </DashboardActionButton>
-                }
+                className="nb-author-card db-row grid grid-cols-1 items-center gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(220px,1fr)_auto_minmax(160px,1fr)]"
               >
-                <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:gap-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden="true"
@@ -151,7 +130,7 @@ export function ProductionAuthorList({
                     </div>
                   </div>
                   {item.postStats ? (
-                    <div className="grid max-w-md grid-cols-3 gap-2.5 xl:ms-auto xl:w-auto xl:max-w-none">
+                    <div className="grid w-full max-w-md grid-cols-3 gap-2.5 justify-self-center lg:w-auto">
                       <div className="nb-author-stat">
                         <p><b>{fa(String(item.postStats.total))}</b><span>{copy.statsTotal}</span></p>
                       </div>
@@ -162,9 +141,28 @@ export function ProductionAuthorList({
                         <p><b>{fa(String(item.postStats.drafts))}</b><span>{copy.statsDrafts}</span></p>
                       </div>
                     </div>
-                  ) : null}
+                  ) : (
+                    <div aria-hidden="true" className="hidden lg:block" />
+                  )}
+                <div className="flex items-center justify-start lg:justify-self-end">
+                  <DashboardActionButton
+                    variant={item.disabledAt ? "brand" : "destructive-outline"}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setSelected(item);
+                      setState("idle");
+                      setFailure("");
+                    }}
+                  >
+                    {item.disabledAt ? (
+                      <UserCheck aria-hidden="true" strokeWidth={2} />
+                    ) : (
+                      <UserX aria-hidden="true" strokeWidth={2} />
+                    )}
+                    {item.disabledAt ? copy.activate : copy.deactivate}
+                  </DashboardActionButton>
                 </div>
-              </DashboardListRow>
+              </li>
             );
           })}
         </ul>

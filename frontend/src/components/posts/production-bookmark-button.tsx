@@ -1,14 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bookmark } from "lucide-react";
 import { setBookmarkAction } from "@/app/bookmark-actions";
 import {
   bookmarkOverride,
+  invalidateViewerContext,
   noteBookmarkToggled,
   useViewerContext,
 } from "@/components/public/viewer-context";
+import { loadViewerContextAction } from "./bookmark-state";
+import {
+  BookmarkAuthModal,
+  PENDING_BOOKMARK_KEY,
+} from "./bookmark-auth-modal";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
@@ -34,7 +39,6 @@ const savedToast = "به بوکمارک‌هات اضافه شد؛ توی داش
 // Icon-only ribbon: state-aware tooltip + accessible name.
 const saveTip = "ذخیره در بوکمارک‌ها";
 const unsaveTip = "حذف از بوکمارک‌ها";
-const guestToast = "برای ذخیره‌ی مقاله اول وارد شو.";
 const removedToast = "از بوکمارک‌ها برداشته شد.";
 
 type State = "idle" | "pending" | "success" | "failed" | "uncertain";
@@ -236,27 +240,69 @@ export function ProductionBookmarkButton({
   );
 }
 
-/** Guest variant: same ribbon, but a link to login that returns afterwards
- *  (next param preserved end to end). */
-export function ProductionBookmarkGuestLink({
-  href,
+/** Guest variant: same ribbon; clicking opens the in-place auth
+ *  modal instead of leaving for the login page. After sign-in the
+ *  modal closes and this bookmark completes automatically. */
+export function ProductionBookmarkGuestButton({
+  postId,
   size = "article",
 }: {
-  href: string;
+  postId: string;
   size?: BookmarkRibbonSize;
 }) {
+  const [open, setOpen] = useState(false);
+  const completing = useRef(false);
+
+  const completeBookmark = useCallback(async () => {
+    if (completing.current) return;
+    completing.current = true;
+    setOpen(false);
+    invalidateViewerContext(true);
+    try {
+      const viewer = await loadViewerContextAction();
+      if (viewer.status !== "authenticated") {
+        toast("وارد شدی، ولی ذخیره‌ی مقاله کامل نشد؛ دوباره روی بوکمارک بزن.");
+        return;
+      }
+      const result = await setBookmarkAction(
+        postId,
+        true,
+        viewer.account.csrfToken,
+      );
+      if (result.state === "success") {
+        noteBookmarkToggled(postId, true);
+        toast(savedToast);
+      } else {
+        toast("وارد شدی، ولی ذخیره‌ی مقاله کامل نشد؛ دوباره روی بوکمارک بزن.");
+      }
+    } catch {
+      toast("وارد شدی، ولی ذخیره‌ی مقاله کامل نشد؛ دوباره روی بوکمارک بزن.");
+    } finally {
+      completing.current = false;
+    }
+  }, [postId]);
+
   return (
-    <Link
-      href={href}
-      className={`nb-bookmark-btn nb-bookmark-btn-${size} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}
-      aria-label={saveTip}
-      onClick={(event) => {
-        event.stopPropagation();
-        toast(guestToast);
-      }}
-    >
-      <BookmarkRibbonVisual saved={false} phase="none" size={size} saveTip={saveTip} unsaveTip={unsaveTip} />
-    </Link>
+    <>
+      <button
+        type="button"
+        className={`nb-bookmark-btn nb-bookmark-btn-${size} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring`}
+        aria-label={saveTip}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        <BookmarkRibbonVisual saved={false} phase="none" size={size} saveTip={saveTip} unsaveTip={unsaveTip} />
+      </button>
+      <BookmarkAuthModal
+        open={open}
+        postId={postId}
+        onOpenChange={setOpen}
+        onAuthenticated={() => void completeBookmark()}
+      />
+    </>
   );
 }
 
@@ -282,18 +328,49 @@ export function CardBookmarkButton({
 }) {
   const context = useViewerContext();
   void initialBookmarked;
+  void slug;
+  const pendingHandled = useRef(false);
+  const authenticatedCsrf =
+    context.status === "authenticated" ? context.account.csrfToken : null;
+  const alreadySaved =
+    context.status === "authenticated" &&
+    context.bookmarkedIds !== null &&
+    context.bookmarkedIds.has(postId);
+  // OAuth return: a bookmark parked before leaving for the provider
+  // completes itself once the viewer is back signed in.
+  useEffect(() => {
+    if (!authenticatedCsrf || pendingHandled.current) return;
+    let parked: { postId?: string; at?: number } | null = null;
+    try {
+      const raw = window.sessionStorage.getItem(PENDING_BOOKMARK_KEY);
+      parked = raw ? (JSON.parse(raw) as { postId?: string; at?: number }) : null;
+    } catch {
+      parked = null;
+    }
+    if (!parked || parked.postId !== postId) return;
+    if (parked.at && Date.now() - parked.at > 15 * 60 * 1000) {
+      window.sessionStorage.removeItem(PENDING_BOOKMARK_KEY);
+      return;
+    }
+    pendingHandled.current = true;
+    window.sessionStorage.removeItem(PENDING_BOOKMARK_KEY);
+    if (alreadySaved) return;
+    void setBookmarkAction(postId, true, authenticatedCsrf).then(
+      (result) => {
+        if (result.state === "success") {
+          noteBookmarkToggled(postId, true);
+          toast(savedToast);
+        }
+      },
+    );
+  }, [authenticatedCsrf, alreadySaved, postId]);
 
   if (
     context.status === "guest" ||
     context.status === "unavailable" ||
     (context.status === "authenticated" && context.bookmarkedIds === null)
   ) {
-    return (
-      <ProductionBookmarkGuestLink
-        href={`/login?next=${encodeURIComponent(`/posts/${encodeURIComponent(slug)}`)}`}
-        size={size}
-      />
-    );
+    return <ProductionBookmarkGuestButton postId={postId} size={size} />;
   }
   if (context.status === "loading") {
     // Reserve the slot with the icon only; no layout shift when the

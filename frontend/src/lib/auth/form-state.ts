@@ -11,6 +11,12 @@ export const initialAuthFormState: AuthFormState = {
   message: "",
 };
 
+/** Bookmark auth modal: same form state, plus a success marker the
+ *  modal uses to close and finish the pending bookmark in place. */
+export type ModalAuthFormState =
+  | AuthFormState
+  | { status: "success"; message: string };
+
 export function validateEmailValue(value: unknown): string {
   const email = typeof value === "string" ? value.trim() : "";
   if (!email) return "ایمیل را وارد کنید.";

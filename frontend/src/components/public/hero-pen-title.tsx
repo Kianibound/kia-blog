@@ -122,8 +122,8 @@ export function HeroPenTitle({
         </span>
         <span
           aria-hidden="true"
-          className="mt-5 block max-w-2xl text-lg leading-relaxed font-bold text-muted-foreground transition-opacity duration-500 sm:mt-6 sm:text-xl"
-          style={{ opacity: done ? 1 : 0 }}
+          className="nb-hero-subtitle mt-5 block max-w-2xl text-lg leading-relaxed font-bold text-muted-foreground sm:mt-6 sm:text-xl"
+          data-done={done ? "true" : "false"}
         >
           {line2}
         </span>

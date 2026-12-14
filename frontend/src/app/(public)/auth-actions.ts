@@ -14,7 +14,9 @@ import { safeRedirectPath } from "@/lib/session/csrf";
 import {
   authFailureMessage,
   type AuthFormState,
+  type ModalAuthFormState,
 } from "@/lib/auth/form-state";
+import { getAuthFormToken } from "@/lib/auth/form-token";
 
 function readField(formData: FormData, name: string): string {
   return String(formData.get(name) ?? "");
@@ -109,4 +111,97 @@ export async function logoutAction(formData: FormData): Promise<void> {
     failed = true;
   }
   redirect(failed ? "/login?logout=error" : "/login?loggedOut=1");
+}
+
+/** CSRF token for the in-place bookmark auth modal (fetched on open,
+ *  so static/ISR public pages carry no token in their HTML). */
+export async function bookmarkAuthTokenAction(): Promise<string> {
+  return getAuthFormToken() ?? "";
+}
+
+/** Modal login: identical checks to the login page, but returns a
+ *  success marker instead of redirecting so the modal can close and
+ *  the pending bookmark completes on the same page. */
+export async function modalLoginAction(
+  _previous: ModalAuthFormState,
+  formData: FormData,
+): Promise<ModalAuthFormState> {
+  try {
+    const requestHeaders = await headers();
+    const result = await executeLogin(
+      {
+        email: readField(formData, "email"),
+        password: readField(formData, "password"),
+        next: "/",
+        csrfToken: formData.get("csrfToken"),
+        origin: requestHeaders.get("origin"),
+      },
+      {
+        expectedOrigin: loadAppOrigin(),
+        csrfSecret: loadAuthCsrfSecret(),
+        loginNest: (credentials) =>
+          loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+        createSession: createBrowserSession,
+      },
+    );
+    if (result.status !== "success") return result;
+    return { status: "success", message: "خوش برگشتی!" };
+  } catch {
+    return {
+      status: "error",
+      message: authFailureMessage("unavailable", "login"),
+    };
+  }
+}
+
+/** Modal register: creates the account and signs in immediately, so
+ *  the pending bookmark completes without a second login step. */
+export async function modalRegisterAction(
+  _previous: ModalAuthFormState,
+  formData: FormData,
+): Promise<ModalAuthFormState> {
+  try {
+    const requestHeaders = await headers();
+    const origin = requestHeaders.get("origin");
+    const registered = await executeRegister(
+      {
+        email: readField(formData, "email"),
+        password: readField(formData, "password"),
+        confirmPassword: readField(formData, "confirmPassword"),
+        name: readField(formData, "name"),
+        csrfToken: formData.get("csrfToken"),
+        origin,
+      },
+      {
+        expectedOrigin: loadAppOrigin(),
+        csrfSecret: loadAuthCsrfSecret(),
+        registerNest: (credentials) =>
+          registerWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+      },
+    );
+    if (registered.status === "error") return registered;
+    const result = await executeLogin(
+      {
+        email: readField(formData, "email"),
+        password: readField(formData, "password"),
+        next: "/",
+        csrfToken: formData.get("csrfToken"),
+        origin,
+      },
+      {
+        expectedOrigin: loadAppOrigin(),
+        csrfSecret: loadAuthCsrfSecret(),
+        loginNest: (credentials) =>
+          loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+        createSession: createBrowserSession,
+      },
+    );
+    if (result.status !== "success") return result;
+    return { status: "success", message: "حسابت ساخته شد؛ خوش اومدی!" };
+  } catch {
+    return {
+      status: "error",
+      message: authFailureMessage("unavailable", "register"),
+    };
+  }
 }

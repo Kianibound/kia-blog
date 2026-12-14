@@ -78,8 +78,8 @@ export function PostCard({
       className={cn(
         "relative shrink-0 overflow-hidden bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         featured
-          ? "aspect-[16/10] w-full rounded-ss-[13px] rounded-se-[13px] sm:aspect-auto sm:min-h-80 sm:w-1/2 sm:rounded-se-none sm:rounded-es-[13px]"
-          : "aspect-[16/10] w-full rounded-ss-[13px] rounded-se-[13px]",
+          ? "aspect-[32/15] w-full rounded-ss-[13px] rounded-se-[13px] sm:aspect-auto sm:min-h-60 sm:w-1/2 sm:rounded-se-none sm:rounded-es-[13px]"
+          : "aspect-[32/15] w-full rounded-ss-[13px] rounded-se-[13px]",
       )}
     >
       {post.coverImage ? (
