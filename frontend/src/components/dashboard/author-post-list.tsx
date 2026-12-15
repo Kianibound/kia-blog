@@ -57,7 +57,7 @@ export function AuthorPostList({ posts, href, status, formLinks, createHref, aut
         </p>
       </div>
     </DashboardListRow>)}</ul>}
-    {!authors && !renderAction && data.length > 0 && <p className="text-sm text-muted-foreground">{copy.adminOnlyDelete}</p>}
+    {!authors && data.length > 0 && <p className="text-sm text-muted-foreground">{copy.adminOnlyDelete}</p>}
     {meta.total === 0 ? <div className="nb-sticky min-h-64 rounded-surface border border-border p-6 sm:p-8"><p role="status">{status ? copy.emptyStatus : messages.empty}</p></div> : data.length === 0 ? <div className="nb-sticky min-h-64 space-y-4 rounded-surface border border-border p-6 sm:p-8"><p role="status">{copy.outOfRange}</p><Link href={href(1)} className={controlClass}>{copy.firstPage}</Link></div> :
       <Pagination page={meta.page} totalPages={meta.totalPages} total={meta.total} href={href} />}
   </section>;

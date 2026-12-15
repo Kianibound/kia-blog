@@ -9,6 +9,7 @@ import {
   type PostFilterCounts,
 } from "@/components/dashboard/author-post-list";
 import { AdminArticleList } from "@/components/dashboard/admin-article-list";
+import { PublishDraftButton } from "@/components/dashboard/publish-draft-button";
 import { loadInventory } from "@/lib/dashboard/inventory";
 import {
   inventoryHref,
@@ -119,6 +120,15 @@ export async function ProductionPosts({
         posts={result.posts}
         status={status}
         formLinks={{ edit: (id) => `/dashboard/posts/${encodeURIComponent(id)}/edit` }}
+        renderAction={(post) =>
+          post.status === "DRAFT" ? (
+            <PublishDraftButton
+              postId={post.id}
+              postTitle={post.title}
+              csrfToken={account.csrfToken}
+            />
+          ) : null
+        }
         href={(nextPage) => inventoryHref("AUTHOR", nextPage, status)}
       />
     </div>

@@ -66,6 +66,14 @@ export function AccountEntry({
   // dashboard) go home, immediately. If the backend logout fails,
   // the in-place refresh brings the verified account back and an
   // error toast explains why.
+  // Dashboard logout lands home: warm home in the router cache as
+  // soon as the sign-out entry mounts (and again when the confirm
+  // dialog opens), so the optimistic push below renders instantly
+  // instead of paying the home server round-trip after the click.
+  useEffect(() => {
+    if (!showIdentity) router.prefetch("/", { kind: "full" });
+  }, [router, showIdentity]);
+
   const handleLogout = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loggingOutRef.current) return;
@@ -80,20 +88,24 @@ export function AccountEntry({
     clearViewerHint();
     optimisticLogoutViewerContext();
     if (authOnlyPage) router.push("/");
-    void (async () => {
-      let ok = false;
-      try {
-        ok = (await logoutInPlaceAction(formData)).ok;
-      } catch {
-        ok = false;
-      }
-      toast(
-        ok
-          ? "از حسابت خارج شدی."
-          : "خروج از حساب انجام نشد؛ دوباره تلاش کن.",
-      );
-      refreshViewerContextInPlace();
-    })();
+    // Let the navigation commit first; the backend logout then runs
+    // in the background and never blocks or jumps the landing page.
+    window.setTimeout(() => {
+      void (async () => {
+        let ok = false;
+        try {
+          ok = (await logoutInPlaceAction(formData)).ok;
+        } catch {
+          ok = false;
+        }
+        toast(
+          ok
+            ? "از حسابت خارج شدی."
+            : "خروج از حساب انجام نشد؛ دوباره تلاش کن.",
+        );
+        refreshViewerContextInPlace();
+      })();
+    }, authOnlyPage ? 150 : 0);
   };
 
   useEffect(() => {
@@ -127,7 +139,10 @@ export function AccountEntry({
           variant="outline"
           size="md"
           className="min-h-11 w-full gap-2"
-          onClick={() => logoutDialogRef.current?.showModal()}
+          onClick={() => {
+            router.prefetch("/", { kind: "full" });
+            logoutDialogRef.current?.showModal();
+          }}
         >
           <LogOut aria-hidden="true" className="size-4.5" strokeWidth={2} />
           {messages.public.logout}
