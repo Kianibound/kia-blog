@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { toast } from "@/components/ui/toast";
 import { oauthMessages } from "@/i18n/messages/oauth.fa";
 import {
@@ -75,7 +76,18 @@ export function AuthForm({
     passwordValue !== "" &&
     confirmValue !== "" &&
     passwordValue !== confirmValue;
-  const serverField = state.status === "error" ? state.field : undefined;
+  // A server field error describes the value that was submitted, not
+  // the value now being typed: once the reader edits that field the
+  // stale message is dismissed and live validation below takes over.
+  // (Before this, errors were only recomputed on submit, so a
+  // password-policy error stayed on screen even after every rule was
+  // satisfied — while registration itself succeeded.)
+  const [dismissedServerState, setDismissedServerState] =
+    useState<AuthFormState | null>(null);
+  const serverField =
+    state.status === "error" && dismissedServerState !== state
+      ? state.field
+      : undefined;
   const emailError =
     errors.email || (serverField === "email" ? state.message : "");
   const passwordError =
@@ -96,6 +108,45 @@ export function AuthForm({
           : "auth-confirm-password";
     document.getElementById(id)?.focus();
   }, [state]);
+
+  // Live revalidation, but only for a field whose error is already
+  // on screen: typing in a fresh form stays quiet, while fixing a
+  // shown error updates/clears it on the very keystroke that
+  // satisfies the rule.
+  function onEmailChange(value: string) {
+    if (serverField === "email") setDismissedServerState(state);
+    if (emailError)
+      setErrors((current) => ({ ...current, email: validateEmailValue(value) }));
+  }
+
+  function onPasswordChange(value: string) {
+    setPasswordValue(value);
+    if (serverField === "password" || serverField === "confirmPassword")
+      setDismissedServerState(state);
+    if (passwordError || confirmPasswordError) {
+      const checked = registration
+        ? validateRegistrationPasswords(value, confirmValue)
+        : { password: validatePasswordCharacters(value), confirmPassword: "" };
+      setErrors((current) => ({
+        ...current,
+        password: passwordError ? checked.password : current.password,
+        confirmPassword: confirmPasswordError
+          ? checked.confirmPassword
+          : current.confirmPassword,
+      }));
+    }
+  }
+
+  function onConfirmChange(value: string) {
+    setConfirmValue(value);
+    if (serverField === "confirmPassword") setDismissedServerState(state);
+    if (confirmPasswordError)
+      setErrors((current) => ({
+        ...current,
+        confirmPassword: validateRegistrationPasswords(passwordValue, value)
+          .confirmPassword,
+      }));
+  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
@@ -180,6 +231,7 @@ export function AuthForm({
               autoComplete="email"
               placeholder="you@example.com"
               className="min-h-12"
+              onChange={(event) => onEmailChange(event.target.value)}
               aria-invalid={!!emailError}
               aria-describedby={emailError ? "email-error" : undefined}
             />
@@ -189,16 +241,14 @@ export function AuthForm({
           </Field>
 
           <Field label="رمز عبور" htmlFor="auth-password">
-            <Input
+            <PasswordInput
               id="auth-password"
               name="password"
-              type="password"
-              dir="ltr"
               autoComplete={registration ? "new-password" : "current-password"}
               placeholder="••••••••"
               className="min-h-12"
               aria-invalid={!!passwordError}
-              onChange={(event) => setPasswordValue(event.target.value)}
+              onChange={(event) => onPasswordChange(event.target.value)}
               aria-describedby={
                 passwordError
                   ? "password-error"
@@ -228,16 +278,14 @@ export function AuthForm({
               }
               htmlFor="auth-confirm-password"
             >
-              <Input
+              <PasswordInput
                 id="auth-confirm-password"
                 name="confirmPassword"
-                type="password"
-                dir="ltr"
                 autoComplete="new-password"
                 placeholder="••••••••"
                 className="min-h-12"
                 aria-invalid={!!confirmPasswordError}
-                onChange={(event) => setConfirmValue(event.target.value)}
+                onChange={(event) => onConfirmChange(event.target.value)}
                 aria-describedby={
                   confirmPasswordError
                     ? "confirm-password-error"

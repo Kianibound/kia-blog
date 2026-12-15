@@ -405,6 +405,37 @@ test("logout stays on the current page; only auth-only pages go home", () => {
   );
 });
 
+import {
+  validatePasswordStrength,
+  validateRegistrationPasswords,
+} from "../src/lib/registration-validation.ts";
+
+test("password policy: ? and @ count as symbols and a fixed password validates clean", () => {
+  // The live-clearing forms re-run this exact check on each keystroke
+  // once an error is shown, so satisfying the last rule must return
+  // "" immediately — for every symbol, not only !.
+  for (const symbol of ["?", "@", "!", "#", "$", "%", "&", "*", ".", "-"]) {
+    assert.equal(validatePasswordStrength(`Abcdef1${symbol}`), "", symbol);
+    assert.deepEqual(
+      validateRegistrationPasswords(`Abcdef1${symbol}`, `Abcdef1${symbol}`),
+      { password: "", confirmPassword: "" },
+      symbol,
+    );
+  }
+  // Weak -> fixed sequence: each step's error is the current one,
+  // and the final step clears completely.
+  assert.notEqual(validatePasswordStrength("Abcdef1"), "");
+  assert.equal(validatePasswordStrength("Abcdef1?"), "");
+  assert.notEqual(
+    validateRegistrationPasswords("Abcdef1?", "Abcdef1@").confirmPassword,
+    "",
+  );
+  assert.equal(
+    validateRegistrationPasswords("Abcdef1?", "Abcdef1?").confirmPassword,
+    "",
+  );
+});
+
 test("explicit OAuth return target is kept, including home", () => {
   // Bookmark modal on home: "/" must survive or the callback falls
   // back to the dashboard.

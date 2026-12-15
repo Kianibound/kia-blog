@@ -102,7 +102,7 @@ export async function registerAction(
   redirect(next === "/" ? "/login?registered=1" : `/login?registered=1&next=${encodeURIComponent(next)}`);
 }
 
-export async function logoutAction(formData: FormData): Promise<void> {
+async function performLogout(formData: FormData): Promise<boolean> {
   const requestHeaders = await headers();
   const request = new Request("http://session.internal/logout", {
     method: "POST",
@@ -119,10 +119,29 @@ export async function logoutAction(formData: FormData): Promise<void> {
     failed = true;
   }
   if (!failed) await writeViewerHintCookie(null);
+  return !failed;
+}
+
+export async function logoutAction(formData: FormData): Promise<void> {
+  const ok = await performLogout(formData);
   // Stay on the page the reader signed out from (home, article, …);
   // only auth-only pages (dashboard) land home instead of the login
   // page. A failed logout also stays put and surfaces a toast there.
-  redirect(postLogoutPath(formData.get("returnTo"), failed));
+  redirect(postLogoutPath(formData.get("returnTo"), !ok));
+}
+
+/**
+ * In-place logout for the navbar/dashboard entry: no redirect, so
+ * the client can swap the header to guest optimistically in the
+ * click frame and let this run in the background — no blank header
+ * slot, no page refresh, no navigation away from the current page
+ * (the client itself sends dashboard logouts home). Same Origin +
+ * CSRF checks as logoutAction, via the shared performLogout.
+ */
+export async function logoutInPlaceAction(
+  formData: FormData,
+): Promise<{ ok: boolean }> {
+  return { ok: await performLogout(formData) };
 }
 
 /** CSRF token for the in-place bookmark auth modal (fetched on open,

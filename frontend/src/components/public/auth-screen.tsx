@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { validatePasswordCharacters, validateRegistrationPasswords } from "@/lib/registration-validation";
 
 export type AuthChoice = { operation: "login" | "register"; provider: "email" | "google" | "github"; role: "USER" | "AUTHOR"; password?: string; confirmPassword?: string };
@@ -20,6 +21,8 @@ export function AuthScreen({ registration = false, simulate }: { registration?: 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({ email: "", password: "", confirmPassword: "" });
+  const [passwordValue, setPasswordValue] = useState("");
+  const [confirmValue, setConfirmValue] = useState("");
   const title = registration ? "ثبت‌نام" : "ورود";
 
   async function submit(provider: AuthChoice["provider"], passwords?: { password: string; confirmPassword: string }) {
@@ -56,9 +59,9 @@ export function AuthScreen({ registration = false, simulate }: { registration?: 
             <legend className="mb-2 font-medium">نوع ورود</legend>
             {([ ["USER", "کاربر"], ["AUTHOR", "نویسنده"] ] as const).map(([value, label]) => <label key={value} className="flex min-h-12 items-center gap-2"><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />{label}</label>)}
           </fieldset>}
-          <Field label="ایمیل" htmlFor="auth-email"><Input id="auth-email" name="email" type="email" dir="ltr" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} /><p id="email-error" className="text-sm text-destructive">{errors.email}</p></Field>
-          <Field label="گذرواژه" htmlFor="auth-password"><Input id="auth-password" name="password" type="password" autoComplete={registration ? "new-password" : "current-password"} aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : registration ? "password-hint" : undefined} />{registration && <p id="password-hint" className="text-sm text-muted-foreground">دست‌کم ۸ نویسه، شامل حرف انگلیسی، رقم انگلیسی و نماد؛ بدون فاصله یا نویسهٔ فارسی و غیرانگلیسی.</p>}<p id="password-error" className="text-sm text-destructive">{errors.password}</p></Field>
-          {registration && <Field label="تکرار گذرواژه" htmlFor="auth-confirm-password"><Input id="auth-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined} /><p id="confirm-password-error" className="text-sm text-destructive">{errors.confirmPassword}</p></Field>}
+          <Field label="ایمیل" htmlFor="auth-email"><Input id="auth-email" name="email" type="email" dir="ltr" autoComplete="email" onChange={event => { if (errors.email) setErrors(current => ({ ...current, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(event.target.value.trim()) ? "" : "یک ایمیل معتبر وارد کنید." })); }} aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} /><p id="email-error" className="text-sm text-destructive">{errors.email}</p></Field>
+          <Field label="گذرواژه" htmlFor="auth-password"><PasswordInput id="auth-password" name="password" autoComplete={registration ? "new-password" : "current-password"} onChange={event => { const value = event.target.value; setPasswordValue(value); if (errors.password || errors.confirmPassword) { const checked = registration ? validateRegistrationPasswords(value, confirmValue) : { password: validatePasswordCharacters(value), confirmPassword: "" }; setErrors(current => ({ ...current, password: errors.password ? checked.password : current.password, confirmPassword: errors.confirmPassword ? checked.confirmPassword : current.confirmPassword })); } }} aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : registration ? "password-hint" : undefined} />{registration && <p id="password-hint" className="text-sm text-muted-foreground">دست‌کم ۸ نویسه، شامل حرف انگلیسی، رقم انگلیسی و نماد؛ بدون فاصله یا نویسهٔ فارسی و غیرانگلیسی.</p>}<p id="password-error" className="text-sm text-destructive">{errors.password}</p></Field>
+          {registration && <Field label="تکرار گذرواژه" htmlFor="auth-confirm-password"><PasswordInput id="auth-confirm-password" name="confirmPassword" autoComplete="new-password" onChange={event => { const value = event.target.value; setConfirmValue(value); if (errors.confirmPassword) setErrors(current => ({ ...current, confirmPassword: validateRegistrationPasswords(passwordValue, value).confirmPassword })); }} aria-invalid={!!errors.confirmPassword} aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined} /><p id="confirm-password-error" className="text-sm text-destructive">{errors.confirmPassword}</p></Field>}
           <Button type="submit" size="lg" className="w-full">{title} با ایمیل</Button>
           <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
             <span className="h-px flex-1 bg-border" />

@@ -164,6 +164,43 @@ export function invalidateViewerContext(refetch = false) {
     ensureViewerContext(window.location.pathname);
 }
 
+/**
+ * Optimistic logout: the header swaps to the guest login/register
+ * entry in the same frame as the click instead of dropping to the
+ * reserved empty "loading" slot for the whole backend round-trip
+ * (the old submit invalidated to loading, cleared the hint, then
+ * waited on the server action + redirect + router.refresh, so the
+ * corner sat blank for seconds and the page visibly refreshed).
+ * The real logout runs in the background; refreshViewerContextInPlace
+ * then reconciles with the server without a loading flash — a failed
+ * logout simply brings the verified account back.
+ */
+export function optimisticLogoutViewerContext() {
+  contextEpoch += 1;
+  unavailableRetries = 0;
+  if (unavailableRetryTimer !== null) {
+    clearTimeout(unavailableRetryTimer);
+    unavailableRetryTimer = null;
+  }
+  contextState = { status: "guest" };
+  contextRequested = false;
+  contextAttemptPath = null;
+  toggleOverrides.clear();
+  emitContext();
+}
+
+/**
+ * Re-resolve the viewer without dropping the current state to
+ * "loading" first, so reconciling after an optimistic change never
+ * blanks the header or flashes the wrong entry.
+ */
+export function refreshViewerContextInPlace() {
+  if (typeof window === "undefined") return;
+  contextEpoch += 1;
+  contextRequested = false;
+  ensureViewerContext(window.location.pathname, true);
+}
+
 /** Keep every ribbon of the same article on the page in sync after a toggle. */
 export function noteBookmarkToggled(postId: string, saved: boolean) {
   toggleOverrides.set(postId, saved);

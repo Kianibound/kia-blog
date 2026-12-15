@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { oauthMessages } from "@/i18n/messages/oauth.fa";
 import {
   initialAuthFormState,
@@ -91,14 +92,70 @@ export function BookmarkAuthModal({
     onAuthenticated();
   }, [state, onAuthenticated]);
 
-  const serverField = state.status === "error" ? state.field : undefined;
+  const [passwordValue, setPasswordValue] = useState("");
+  const [confirmValue, setConfirmValue] = useState("");
+  const liveMismatch =
+    registration &&
+    passwordValue !== "" &&
+    confirmValue !== "" &&
+    passwordValue !== confirmValue;
+  // A server field error describes the submitted value, not the one
+  // now being typed: editing that field dismisses the stale message
+  // and live validation takes over. (Errors used to be recomputed
+  // only on submit, so a password-policy error stayed visible even
+  // after every rule was satisfied.)
+  const [dismissedServerState, setDismissedServerState] =
+    useState<ModalAuthFormState | null>(null);
+  const serverField =
+    state.status === "error" && dismissedServerState !== state
+      ? state.field
+      : undefined;
   const emailError =
     errors.email || (serverField === "email" ? state.message : "");
   const passwordError =
     errors.password || (serverField === "password" ? state.message : "");
   const confirmError =
     errors.confirmPassword ||
-    (serverField === "confirmPassword" ? state.message : "");
+    (serverField === "confirmPassword" ? state.message : "") ||
+    (liveMismatch ? "رمزها با هم یکی نیستن." : "");
+
+  // Live revalidation for a field whose error is already shown:
+  // fixing it updates/clears the message on that keystroke, while
+  // typing in a fresh form stays quiet.
+  function onEmailChange(value: string) {
+    if (serverField === "email") setDismissedServerState(state);
+    if (emailError)
+      setErrors((current) => ({ ...current, email: validateEmailValue(value) }));
+  }
+
+  function onPasswordChange(value: string) {
+    setPasswordValue(value);
+    if (serverField === "password" || serverField === "confirmPassword")
+      setDismissedServerState(state);
+    if (passwordError || confirmError) {
+      const checked = registration
+        ? validateRegistrationPasswords(value, confirmValue)
+        : { password: validatePasswordCharacters(value), confirmPassword: "" };
+      setErrors((current) => ({
+        ...current,
+        password: passwordError ? checked.password : current.password,
+        confirmPassword: confirmError
+          ? checked.confirmPassword
+          : current.confirmPassword,
+      }));
+    }
+  }
+
+  function onConfirmChange(value: string) {
+    setConfirmValue(value);
+    if (serverField === "confirmPassword") setDismissedServerState(state);
+    if (confirmError)
+      setErrors((current) => ({
+        ...current,
+        confirmPassword: validateRegistrationPasswords(passwordValue, value)
+          .confirmPassword,
+      }));
+  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
@@ -174,6 +231,10 @@ export function BookmarkAuthModal({
             onClick={() => {
               setMode(value);
               setErrors({ email: "", password: "", confirmPassword: "" });
+              // The confirm field unmounts in login mode, so its
+              // tracked value must not outlive the field itself.
+              setConfirmValue("");
+              setDismissedServerState(null);
             }}
             className={cn(
               "min-h-10 cursor-pointer rounded-control text-sm font-black transition-colors focus-visible:outline-2 focus-visible:outline-ring",
@@ -216,6 +277,7 @@ export function BookmarkAuthModal({
             placeholder="you@example.com"
             className="min-h-11"
             data-autofocus=""
+            onChange={(event) => onEmailChange(event.target.value)}
             aria-invalid={!!emailError}
             aria-describedby={emailError ? "bookmark-auth-email-error" : undefined}
           />
@@ -226,14 +288,13 @@ export function BookmarkAuthModal({
           )}
         </Field>
         <Field label="رمز عبور" htmlFor="bookmark-auth-password">
-          <Input
+          <PasswordInput
             id="bookmark-auth-password"
             name="password"
-            type="password"
-            dir="ltr"
             autoComplete={registration ? "new-password" : "current-password"}
             placeholder="••••••••"
             className="min-h-11"
+            onChange={(event) => onPasswordChange(event.target.value)}
             aria-invalid={!!passwordError}
             aria-describedby={
               passwordError ? "bookmark-auth-password-error" : undefined
@@ -247,14 +308,13 @@ export function BookmarkAuthModal({
         </Field>
         {registration && (
           <Field label="تکرار رمز عبور" htmlFor="bookmark-auth-confirm">
-            <Input
+            <PasswordInput
               id="bookmark-auth-confirm"
               name="confirmPassword"
-              type="password"
-              dir="ltr"
               autoComplete="new-password"
               placeholder="••••••••"
               className="min-h-11"
+              onChange={(event) => onConfirmChange(event.target.value)}
               aria-invalid={!!confirmError}
               aria-describedby={
                 confirmError ? "bookmark-auth-confirm-error" : undefined

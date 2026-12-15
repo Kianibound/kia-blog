@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { LogOut, PenLine, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { logoutAction } from "@/app/(public)/auth-actions";
+import { logoutInPlaceAction } from "@/app/(public)/auth-actions";
 import { dashboardMessages } from "@/i18n/messages/dashboard.fa";
 import { messages } from "@/i18n/messages/fa";
 import { fa } from "@/lib/utils";
 import { avatarUrl } from "@/lib/cloudinary";
-import { clearViewerHint, invalidateViewerContext } from "./viewer-context";
+import { toast } from "@/components/ui/toast";
+import {
+  clearViewerHint,
+  optimisticLogoutViewerContext,
+  refreshViewerContextInPlace,
+} from "./viewer-context";
 import type { PublicAccount } from "@/lib/auth/current-user";
 
 export function AccountEntry({
@@ -46,19 +51,50 @@ export function AccountEntry({
     },
     [open, menuOpen, onMenuOpenChange],
   );
-  const pathname = usePathname() ?? "/";
-  const returnToRef = useRef<HTMLInputElement>(null);
-  // Logout stays on this page: the server validates returnTo and only
-  // auth-only pages (dashboard) land home instead.
-  const captureReturnTo = () => {
-    if (returnToRef.current)
-      returnToRef.current.value =
-        window.location.pathname + window.location.search;
-  };
   const menuRef = useRef<HTMLDivElement>(null);
   const logoutDialogRef = useRef<HTMLDialogElement>(null);
   const logoutTitleId = useId();
   const logoutDescriptionId = useId();
+  const pathname = usePathname() ?? "/";
+  const router = useRouter();
+  const loggingOutRef = useRef(false);
+  // Optimistic in-place logout: the header swaps to the guest
+  // login/register entry in the click frame and the backend logout
+  // runs in the background — no blank header slot while waiting, no
+  // redirect back to the same page, no router.refresh. The reader
+  // stays exactly where they are; only auth-only pages (the
+  // dashboard) go home, immediately. If the backend logout fails,
+  // the in-place refresh brings the verified account back and an
+  // error toast explains why.
+  const handleLogout = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+    const formData = new FormData(event.currentTarget);
+    const authOnlyPage =
+      !showIdentity ||
+      pathname === "/dashboard" ||
+      pathname.startsWith("/dashboard/");
+    setOpen(false);
+    logoutDialogRef.current?.close();
+    clearViewerHint();
+    optimisticLogoutViewerContext();
+    if (authOnlyPage) router.push("/");
+    void (async () => {
+      let ok = false;
+      try {
+        ok = (await logoutInPlaceAction(formData)).ok;
+      } catch {
+        ok = false;
+      }
+      toast(
+        ok
+          ? "از حسابت خارج شدی."
+          : "خروج از حساب انجام نشد؛ دوباره تلاش کن.",
+      );
+      refreshViewerContextInPlace();
+    })();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -122,10 +158,9 @@ export function AccountEntry({
             >
               {confirmCopy.cancel}
             </Button>
-            <form action={logoutAction} onSubmit={() => { clearViewerHint(); invalidateViewerContext(); }}>
+            <form onSubmit={handleLogout}>
               <input type="hidden" name="csrfToken" value={account.csrfToken} />
-              <input ref={returnToRef} type="hidden" name="returnTo" defaultValue={pathname} />
-              <Button type="submit" variant="destructive" size="md" className="min-h-11 gap-2" onClick={captureReturnTo}>
+              <Button type="submit" variant="destructive" size="md" className="min-h-11 gap-2">
                 <LogOut aria-hidden="true" className="size-4.5" strokeWidth={2} />
                 {confirmCopy.confirm}
               </Button>
@@ -186,10 +221,9 @@ export function AccountEntry({
                 {messages.public.newArticle}
               </Link>
             )}
-            <form action={logoutAction} onSubmit={() => { clearViewerHint(); invalidateViewerContext(); }}>
+            <form onSubmit={handleLogout}>
               <input type="hidden" name="csrfToken" value={account.csrfToken} />
-              <input ref={returnToRef} type="hidden" name="returnTo" defaultValue={pathname} />
-              <button type="submit" role="menuitem" className={menuItemClass} onClick={captureReturnTo}>
+              <button type="submit" role="menuitem" className={menuItemClass}>
                 <LogOut aria-hidden="true" className="size-[18px]" strokeWidth={2} />
                 {messages.public.logout}
               </button>
