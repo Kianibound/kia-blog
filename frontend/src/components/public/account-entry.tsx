@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { LogOut, PenLine, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/app/(public)/auth-actions";
@@ -13,7 +13,19 @@ import { avatarUrl } from "@/lib/cloudinary";
 import { clearViewerHint, invalidateViewerContext } from "./viewer-context";
 import type { PublicAccount } from "@/lib/auth/current-user";
 
-export function AccountEntry({ account, showIdentity = true }: { account: PublicAccount; showIdentity?: boolean }) {
+export function AccountEntry({
+  account,
+  showIdentity = true,
+  menuOpen,
+  onMenuOpenChange,
+}: {
+  account: PublicAccount;
+  showIdentity?: boolean;
+  /** Controlled from AccountHeader so a menu opened on the hint shell
+   *  stays open when the verified entry replaces it. */
+  menuOpen?: boolean;
+  onMenuOpenChange?: (open: boolean) => void;
+}) {
   const emailPrefix = account.user.email.split("@")[0] ?? "";
   const label =
     account.user.name ?? (emailPrefix ? emailPrefix : account.user.username);
@@ -24,7 +36,16 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
       : account.user.role === "AUTHOR"
         ? messages.public.roleAuthor
         : messages.public.roleUser;
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = menuOpen ?? uncontrolledOpen;
+  const setOpen = useCallback(
+    (value: boolean | ((current: boolean) => boolean)) => {
+      const next = typeof value === "function" ? value(open) : value;
+      if (menuOpen === undefined) setUncontrolledOpen(next);
+      onMenuOpenChange?.(next);
+    },
+    [open, menuOpen, onMenuOpenChange],
+  );
   const pathname = usePathname() ?? "/";
   const returnToRef = useRef<HTMLInputElement>(null);
   // Logout stays on this page: the server validates returnTo and only
@@ -53,7 +74,7 @@ export function AccountEntry({ account, showIdentity = true }: { account: Public
       document.removeEventListener("pointerdown", handlePointer);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [open ]);
+  }, [open, setOpen]);
 
   const menuItemClass =
     "flex min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-sm font-medium text-start hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring";

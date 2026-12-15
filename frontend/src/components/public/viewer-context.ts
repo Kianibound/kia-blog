@@ -44,7 +44,7 @@ let contextEpoch = 0;
  *  bounded so a genuinely down backend is not hammered. */
 let unavailableRetries = 0;
 let unavailableRetryTimer: ReturnType<typeof setTimeout> | null = null;
-const UNAVAILABLE_RETRY_DELAYS_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
+const UNAVAILABLE_RETRY_DELAYS_MS = [1_000, 2_500, 5_000, 10_000, 20_000];
 const contextListeners = new Set<() => void>();
 /** Toggles made on this page win over the loaded snapshot. */
 const toggleOverrides = new Map<string, boolean>();

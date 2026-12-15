@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { PenLine } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LayoutDashboard, PenLine } from "lucide-react";
 import { AccountEntry } from "./account-entry";
 import { SiteHeader } from "./site-header";
 import { useViewerContext } from "./viewer-context";
@@ -18,8 +18,47 @@ import type { Category } from "@/lib/categories";
  * of an empty reserved slot. The hint is display-only — the viewer
  * context resolves the real session right after and reconciles; a stale
  * hint is replaced by the verified state and cleared server-side.
+ *
+ * The avatar is a real menu button here too, exactly like the verified
+ * AccountEntry: it used to be a plain link to /dashboard, so a click
+ * that landed before verification finished (slow/cold backend) went
+ * straight to the dashboard instead of opening the dropdown, and the
+ * reader had to click several times to ever see the menu. The hint
+ * menu carries only what the hint knows (dashboard, new article);
+ * name/role/logout appear when the verified entry replaces it, and
+ * the open state is shared so an already-open menu stays open.
  */
-function HintShell({ hint }: { hint: ViewerHint }) {
+function HintShell({
+  hint,
+  menuOpen,
+  onMenuOpenChange,
+}: {
+  hint: ViewerHint;
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
+}) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handlePointer(event: PointerEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node))
+        onMenuOpenChange(false);
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onMenuOpenChange(false);
+    }
+    document.addEventListener("pointerdown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [menuOpen, onMenuOpenChange]);
+
+  const menuItemClass =
+    "flex min-h-11 w-full items-center gap-2 rounded-[8px] px-3 text-sm font-medium text-start hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring";
+
   return (
     <div className="flex min-h-11 flex-wrap items-center justify-end gap-3">
       {hint.canWrite && (
@@ -31,30 +70,70 @@ function HintShell({ hint }: { hint: ViewerHint }) {
           {messages.public.newArticle}
         </Link>
       )}
-      <Link
-        href="/dashboard"
-        aria-label={messages.public.myDashboard}
-        className="inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-      >
-        {hint.avatarUrl ? (
-          // Hint avatar URL only; replaced by the verified account entry.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={avatarUrl(hint.avatarUrl)}
-            alt=""
-            width={38}
-            height={38}
-            className="size-9.5 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-brand-foreground"
+      <div ref={menuRef} className="relative">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={messages.public.userMenu}
+          onClick={() => onMenuOpenChange(!menuOpen)}
+          className="inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        >
+          {hint.avatarUrl ? (
+            // Hint avatar URL only; replaced by the verified account entry.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarUrl(hint.avatarUrl)}
+              alt=""
+              width={38}
+              height={38}
+              className="size-9.5 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-9.5 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-brand-foreground"
+            >
+              {fa(hint.initial)}
+            </span>
+          )}
+        </button>
+        {menuOpen && (
+          <div
+            role="menu"
+            className="absolute end-0 top-full z-30 mt-2 w-56 nb-menu rounded-[12px] border border-border bg-popover p-1.5 shadow-overlay"
           >
-            {fa(hint.initial)}
-          </span>
+            <Link
+              href="/dashboard"
+              role="menuitem"
+              onClick={() => onMenuOpenChange(false)}
+              className={menuItemClass}
+            >
+              <LayoutDashboard
+                aria-hidden="true"
+                className="size-[18px]"
+                strokeWidth={2}
+              />
+              {messages.public.myDashboard}
+            </Link>
+            {hint.canWrite && (
+              <Link
+                href="/dashboard/posts/new"
+                role="menuitem"
+                onClick={() => onMenuOpenChange(false)}
+                className={menuItemClass}
+              >
+                <PenLine
+                  aria-hidden="true"
+                  className="size-[18px]"
+                  strokeWidth={2}
+                />
+                {messages.public.newArticle}
+              </Link>
+            )}
+          </div>
         )}
-      </Link>
+      </div>
     </div>
   );
 }
@@ -71,6 +150,16 @@ export function AccountHeader({
   categories: Category[] | null;
 }) {
   const viewer = useViewerContext();
+  // Shared between the hint shell and the verified entry so the menu
+  // never closes (or navigates) just because verification landed.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // A stale hint menu must not reopen by itself after a later login:
+  // close it as soon as the session verifies as guest.
+  const [prevViewerStatus, setPrevViewerStatus] = useState(viewer.status);
+  if (viewer.status !== prevViewerStatus) {
+    setPrevViewerStatus(viewer.status);
+    if (viewer.status === "guest") setMenuOpen(false);
+  }
   // The hint cookie is rewritten when the session changes in place
   // (modal login, logout); re-read it whenever the viewer state moves
   // so the shell never paints the previous session's corner.
@@ -89,7 +178,13 @@ export function AccountHeader({
         <SiteHeader
           categories={categories}
           mobileAccount={{ canWrite: hint.canWrite }}
-          accountEntry={<HintShell hint={hint} />}
+          accountEntry={
+            <HintShell
+              hint={hint}
+              menuOpen={menuOpen}
+              onMenuOpenChange={setMenuOpen}
+            />
+          }
         />
       );
     }
@@ -124,7 +219,13 @@ export function AccountHeader({
         canWrite:
           account.user.role === "AUTHOR" || account.user.role === "ADMIN",
       }}
-      accountEntry={<AccountEntry account={account} />}
+      accountEntry={
+        <AccountEntry
+          account={account}
+          menuOpen={menuOpen}
+          onMenuOpenChange={setMenuOpen}
+        />
+      }
     />
   );
 }

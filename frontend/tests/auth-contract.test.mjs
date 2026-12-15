@@ -439,3 +439,35 @@ test("viewer hint carries only the display shell, never identity", () => {
   assert.ok(!encoded.includes("example.test"));
   assert.ok(!encoded.includes("AUTHOR"));
 });
+
+import { retryUnavailable } from "../src/lib/auth/retry.ts";
+
+test("account lookup retries transient unavailable, never terminal states", async () => {
+  const noSleep = async () => {};
+  // Cold backend: first hop unavailable, second lands the account.
+  let calls = 0;
+  const recovered = await retryUnavailable(async () => {
+    calls += 1;
+    return calls < 2
+      ? { status: "unavailable" }
+      : { status: "authenticated" };
+  }, [0, 0], noSleep);
+  assert.equal(recovered.status, "authenticated");
+  assert.equal(calls, 2);
+  // Terminal unauthenticated / guest is never retried.
+  calls = 0;
+  const terminal = await retryUnavailable(async () => {
+    calls += 1;
+    return { status: "unauthenticated" };
+  }, [0, 0], noSleep);
+  assert.equal(terminal.status, "unauthenticated");
+  assert.equal(calls, 1);
+  // Genuinely down backend fails closed after the bounded attempts.
+  calls = 0;
+  const down = await retryUnavailable(async () => {
+    calls += 1;
+    return { status: "unavailable" };
+  }, [0, 0], noSleep);
+  assert.equal(down.status, "unavailable");
+  assert.equal(calls, 3);
+});
