@@ -1,4 +1,5 @@
 import { vi as jest } from 'vitest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   INestApplication,
   InternalServerErrorException,
@@ -19,7 +20,7 @@ import { CloudinaryService } from '../../src/media/cloudinary.service';
 import { userAdminListSelect, userAdminSelect, userPublicSelect } from '../../src/users/user.select';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { Prisma } from '../../src/generated/prisma/client';
-import { setupSwagger, setupSwaggerForEnvironment } from '../../src/swagger';
+import { setupSwagger, setupSwaggerIfEnabled } from '../../src/swagger';
 import { GOOGLE_OAUTH_CLIENT } from '../../src/auth/services/google-oauth.service';
 import { GITHUB_FETCH } from '../../src/auth/services/github-oauth.service';
 import type {
@@ -31,6 +32,7 @@ import type {
 const query = () => jest.fn<(args: unknown) => Promise<unknown>>();
 const taxonomy = () => ({
   create: query(),
+  findFirst: query(),
   findUnique: query(),
   findMany: query(),
   update: query(),
@@ -67,6 +69,7 @@ describe('Backend contracts with isolated I/O', () => {
     user: {
       updateMany: query(),
       delete: query(),
+      deleteMany: query(),
       findFirst: query(),
       findUnique: query(),
       findMany: query(),
@@ -82,7 +85,16 @@ describe('Backend contracts with isolated I/O', () => {
       update: query(),
       updateMany: query(),
     },
-    emailVerificationToken: { create: query() },
+    emailVerificationToken: {
+      create: query(),
+      findUnique: query(),
+      updateMany: query(),
+    },
+    passwordResetToken: {
+      create: query(),
+      findUnique: query(),
+      updateMany: query(),
+    },
     category: taxonomy(),
     tag: taxonomy(),
     post: {
@@ -93,6 +105,7 @@ describe('Backend contracts with isolated I/O', () => {
       findUnique: query(),
       findMany: query(),
       count: query(),
+      groupBy: query(),
     },
     comment: {
       create: query(),
@@ -103,6 +116,7 @@ describe('Backend contracts with isolated I/O', () => {
       updateMany: query(),
       count: query(),
       delete: query(),
+      groupBy: query(),
     },
     bookmark: {
       create: query(),
@@ -110,7 +124,7 @@ describe('Backend contracts with isolated I/O', () => {
       findMany: query(),
       delete: query(),
     },
-    postLike: { create: query() },
+    postLike: { create: query(), findUnique: query(), delete: query(), count: query() },
     media: {
       findUnique: query(),
       findMany: query(),
@@ -131,6 +145,7 @@ describe('Backend contracts with isolated I/O', () => {
     verifyIdToken: jest.fn(),
   };
   const settings: Record<string, string> = {
+    NODE_ENV: 'test',
     GITHUB_CLIENT_ID: 'isolated-github-client',
     GITHUB_CLIENT_SECRET: 'isolated-github-secret',
     GITHUB_REDIRECT_URI: 'http://localhost:3001/auth/github/callback',
@@ -191,6 +206,9 @@ describe('Backend contracts with isolated I/O', () => {
       })
       .compile();
     app = module.createNestApplication();
+    // Mirror main.ts: rich documents may reach 262144 bytes, above the
+    // Express 100kb JSON default.
+    (app as NestExpressApplication).useBodyParser('json', { limit: '1mb' });
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -206,7 +224,9 @@ describe('Backend contracts with isolated I/O', () => {
     jest.clearAllMocks();
     persistence.$transaction.mockReset();
     persistence.$transaction.mockImplementation(async (run) =>
-      run(persistence),
+      // Prisma supports both the callback form and the array-of-operations
+      // form (used by email-verification / password-reset token rotation).
+      Array.isArray(run) ? Promise.all(run) : run(persistence),
     );
     githubFetch.mockReset();
     persistence.githubOAuthState.create.mockReset();
@@ -299,13 +319,29 @@ describe('Backend contracts with isolated I/O', () => {
       user: safeUser,
     });
     persistence.refreshToken.findMany.mockResolvedValue([]);
+    // Rotation claims the presented session conditionally; default: claim wins.
+    persistence.refreshToken.updateMany.mockResolvedValue({ count: 1 });
+    persistence.refreshToken.update.mockResolvedValue({ id: 'session-1' });
+    for (const delegate of [
+      persistence.emailVerificationToken,
+      persistence.passwordResetToken,
+    ]) {
+      Object.values(delegate).forEach((fn) => fn.mockReset());
+      delegate.create.mockResolvedValue({ id: 'token-1' });
+      delegate.findUnique.mockResolvedValue(null);
+      delegate.updateMany.mockResolvedValue({ count: 1 });
+    }
     persistence.post.findFirst.mockResolvedValue(null);
     persistence.post.findUnique.mockReset();
     persistence.post.create.mockReset();
     persistence.post.update.mockReset();
     persistence.post.delete.mockReset();
     persistence.post.findMany.mockReset();
+    persistence.post.findMany.mockResolvedValue([]);
     persistence.post.count.mockReset();
+    persistence.post.count.mockResolvedValue(0);
+    persistence.post.groupBy.mockReset();
+    persistence.post.groupBy.mockResolvedValue([]);
     persistence.media.findUnique.mockResolvedValue(null);
     persistence.media.findMany.mockReset();
     persistence.media.delete.mockReset();
@@ -314,12 +350,17 @@ describe('Backend contracts with isolated I/O', () => {
     persistence.bookmark.findUnique.mockReset();
     persistence.bookmark.delete.mockReset();
     for (const fn of Object.values(persistence.comment)) fn.mockReset();
+    persistence.comment.groupBy.mockResolvedValue([]);
+    persistence.comment.findMany.mockResolvedValue([]);
+    persistence.comment.count.mockResolvedValue(0);
     for (const delegate of [persistence.category, persistence.tag]) {
       Object.values(delegate).forEach((fn) => fn.mockReset());
+      delegate.findFirst.mockResolvedValue(null);
       delegate.findUnique.mockResolvedValue({
         id: 'term-1',
         name: 'Old Name',
         slug: 'old-name',
+        previousSlugs: [],
       });
       delegate.findMany.mockResolvedValue([]);
       delegate.create.mockImplementation(async (args) => ({
@@ -1288,9 +1329,15 @@ describe('Backend contracts with isolated I/O', () => {
         }
         for (const result of Object.values(operation.responses)) {
           if (!result || '$ref' in result) continue;
-          expect(Object.values(result.content ?? {})[0]?.schema).toBeDefined();
-          for (const media of Object.values(result.content!))
-            checkSchema(media.schema!);
+          const media = Object.values(result.content ?? {});
+          if (!media.length) {
+            // Description-only error response (e.g. health/db 401): it must
+            // still be documented, it just carries no body schema.
+            expect(result.description).toBeDefined();
+            continue;
+          }
+          expect(media[0]?.schema).toBeDefined();
+          for (const item of media) checkSchema(item.schema!);
         }
       }
     }
@@ -1322,10 +1369,29 @@ describe('Backend contracts with isolated I/O', () => {
       default: 'DRAFT',
     });
     const detail = resolve(document.components!.schemas!.PostDetailResponseDto);
-    expect(detail.required).toEqual(
+    // Inherited DTOs are documented as allOf; flatten before asserting.
+    const flatten = (schema: SchemaObject): SchemaObject => ({
+      ...schema,
+      properties: Object.assign(
+        {},
+        ...(schema.allOf ?? []).map(
+          (part) => flatten(resolve(part)).properties ?? {},
+        ),
+        schema.properties ?? {},
+      ),
+      required: [
+        ...new Set([
+          ...(schema.allOf ?? []).flatMap(
+            (part) => flatten(resolve(part)).required ?? [],
+          ),
+          ...(schema.required ?? []),
+        ]),
+      ],
+    });
+    expect(flatten(detail).required).toEqual(
       expect.arrayContaining(['author', 'categories', 'tags']),
     );
-    expect(detail.properties!.publishedAt).toMatchObject({
+    expect(flatten(detail).properties!.publishedAt).toMatchObject({
       type: 'string',
       format: 'date-time',
       nullable: true,
@@ -1333,13 +1399,13 @@ describe('Backend contracts with isolated I/O', () => {
     const feed = resolve(document.components!.schemas!.PostFeedResponseDto);
     expect(feed.properties!.data).toMatchObject({
       type: 'array',
-      items: { $ref: '#/components/schemas/PostDetailResponseDto' },
+      items: { $ref: '#/components/schemas/PostSummaryResponseDto' },
     });
     expect(
       resolve(document.components!.schemas!.MyPostsResponseDto).properties!
         .data,
     ).toMatchObject({
-      items: { $ref: '#/components/schemas/PostResponseDto' },
+      items: { $ref: '#/components/schemas/MyPostSummaryResponseDto' },
     });
     expect(document.paths['/posts/mine/{id}'].get!.security).toEqual([
       { 'access-token': [] },
@@ -1536,7 +1602,7 @@ describe('Backend contracts with isolated I/O', () => {
         .expect(200);
       expect(delegate().update).toHaveBeenCalledWith({
         where: { id: 'term-1' },
-        data: { name: 'Renamed', slug: 'renamed' },
+        data: { name: 'Renamed', slug: 'renamed', previousSlugs: ['old-name'] },
       });
     });
     it.each([
@@ -1545,7 +1611,13 @@ describe('Backend contracts with isolated I/O', () => {
     ])(
       'maps a concurrent name/slug collision on $label to 409',
       async ({ method, where }) => {
-        if (where) delegate().findUnique.mockResolvedValue(where);
+        if (where)
+          delegate().findUnique.mockResolvedValue({
+            ...where,
+            name: 'Old Name',
+            slug: 'old-name',
+            previousSlugs: [],
+          });
         const target = method === 'post' ? `/${route}` : `/${route}/term-1`;
         const call = request(app.getHttpServer())
           [method](target)
@@ -1628,7 +1700,11 @@ describe('Backend contracts with isolated I/O', () => {
         .expect(200);
       expect(delegate().update).toHaveBeenCalledWith({
         where: { id: 'term-1' },
-        data: { name: 'Renamed Term', slug: 'renamed-term' },
+        data: {
+          name: 'Renamed Term',
+          slug: 'renamed-term',
+          previousSlugs: ['old-name'],
+        },
       });
     });
     it.each(['patch', 'delete'] as const)(
@@ -2375,7 +2451,10 @@ describe('Backend contracts with isolated I/O', () => {
       const listed = await request(app.getHttpServer())
         .get('/posts')
         .expect(200);
-      expect(listed.body.data[0].contentDocument).toEqual(edited);
+      expect(listed.body.data[0].title).toBe('Rich article');
+      // Feed rows are summaries: the body only comes from detail/write.
+      expect(listed.body.data[0]).not.toHaveProperty('contentDocument');
+      expect(listed.body.data[0]).not.toHaveProperty('content');
     });
 
     it('rejects excessively deep raw JSON safely before DTO transformation', async () => {
@@ -2877,7 +2956,8 @@ describe('Backend contracts with isolated I/O', () => {
         .get('/posts?search=NeedleWord')
         .expect(200);
       expect(found.body.meta.total).toBe(1);
-      expect(found.body.data[0].content).toBe('NeedleWord Guide');
+      expect(found.body.data[0].title).toBe('Search article');
+      expect(found.body.data[0]).not.toHaveProperty('content');
       for (const term of ['secret-keyword', 'paragraph']) {
         const absent = await request(app.getHttpServer())
           .get('/posts')
@@ -2901,7 +2981,24 @@ describe('Backend contracts with isolated I/O', () => {
           'application/json': { schema: { oneOf: expect.any(Array) } },
         },
       });
-      const post = api.components!.schemas!.PostResponseDto as SchemaObject;
+      const flatten = (schema: SchemaObject): SchemaObject => ({
+        ...schema,
+        properties: Object.assign(
+          {},
+          ...(schema.allOf ?? []).map(
+            (part) =>
+              flatten(
+                ('$ref' in part
+                  ? api.components!.schemas![part.$ref.split('/').pop()!]
+                  : part) as SchemaObject,
+              ).properties ?? {},
+          ),
+          schema.properties ?? {},
+        ),
+      });
+      const post = flatten(
+        api.components!.schemas!.PostDetailResponseDto as SchemaObject,
+      );
       expect(post.properties!.content).toMatchObject({ type: 'string' });
       expect(post.properties!.contentDocument).toMatchObject({
         nullable: true,
@@ -3269,15 +3366,33 @@ describe('Backend contracts with isolated I/O', () => {
         format: 'uuid',
         nullable: true,
       });
-      const post = api.components!.schemas!.PostResponseDto as SchemaObject;
+      const flatten = (schema: SchemaObject): SchemaObject => ({
+        ...schema,
+        properties: Object.assign(
+          {},
+          ...(schema.allOf ?? []).map(
+            (part) =>
+              flatten(
+                ('$ref' in part
+                  ? api.components!.schemas![part.$ref.split('/').pop()!]
+                  : part) as SchemaObject,
+              ).properties ?? {},
+          ),
+          schema.properties ?? {},
+        ),
+      });
+      const post = flatten(
+        api.components!.schemas!.PostDetailResponseDto as SchemaObject,
+      );
       expect(post.properties).not.toHaveProperty('coverMediaId');
       expect(post.properties).not.toHaveProperty('coverAlt');
       expect(post.properties!.coverImage).toMatchObject({ nullable: true });
       expect(JSON.stringify(post.properties!.coverImage)).toContain(
         '#/components/schemas/CoverImageResponseDto',
       );
-      const cover = api.components!.schemas!
-        .CoverImageResponseDto as SchemaObject;
+      const cover = flatten(
+        api.components!.schemas!.CoverImageResponseDto as SchemaObject,
+      );
       expect(Object.keys(cover.properties!).sort()).toEqual([
         'alt',
         'height',
@@ -3783,12 +3898,25 @@ describe('Backend contracts with isolated I/O', () => {
       expect(response.body[0].post).toMatchObject({
         id: 'post-1',
         title: 'Bookmarked',
-        contentMedia: [],
         coverImage: null,
         author: { id: 'user-1', username: 'reader' },
         categories: [],
         tags: [],
       });
+      // Card projection only: no body fields in the saved-article list.
+      expect(response.body[0].post).not.toHaveProperty('contentMedia');
+      expect(persistence.bookmark.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: {
+            post: {
+              select: expect.not.objectContaining({
+                content: true,
+                contentDocument: true,
+              }),
+            },
+          },
+        }),
+      );
     });
 
     it('scopes bookmark access to the authenticated user', async () => {
@@ -3944,10 +4072,15 @@ describe('Backend contracts with isolated I/O', () => {
         .expect(200);
       expect(persistence.comment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { postId: 'post-1', parentId: null, status: 'APPROVED' },
+          where: {
+            postId: 'post-1',
+            parentId: null,
+            status: 'APPROVED',
+            deletedAt: null,
+          },
           include: expect.objectContaining({
             replies: expect.objectContaining({
-              where: { status: 'APPROVED' },
+              where: { status: 'APPROVED', deletedAt: null },
             }),
           }),
         }),
@@ -4137,7 +4270,12 @@ describe('Backend contracts with isolated I/O', () => {
         take: 2,
       });
       expect(args.select).not.toHaveProperty('postId');
-      expect(args.select).not.toHaveProperty('parentId');
+      // Moderation needs reply/deleted state to render the inventory.
+      expect(args.select).toMatchObject({
+        parentId: true,
+        deletedAt: true,
+        deletedBy: true,
+      });
       expect(response.body.meta).toEqual({
         page: 2,
         limit: 2,
@@ -4186,7 +4324,7 @@ describe('Backend contracts with isolated I/O', () => {
       );
       const response = await approve('c1', { version: 2 }).expect(200);
       expect(persistence.comment.updateMany).toHaveBeenCalledWith({
-        where: { id: 'c1', status: 'PENDING', version: 2 },
+        where: { id: 'c1', status: 'PENDING', deletedAt: null, version: 2 },
         data: { status: 'APPROVED', version: { increment: 1 } },
       });
       expect(response.body.status).toBe('APPROVED');
@@ -4259,7 +4397,10 @@ describe('Backend contracts with isolated I/O', () => {
         'author',
         'content',
         'createdAt',
+        'deletedAt',
+        'deletedBy',
         'id',
+        'parentId',
         'status',
         'updatedAt',
         'version',
@@ -4400,7 +4541,7 @@ describe('Backend contracts with isolated I/O', () => {
       );
     });
 
-    it('enforces ownership on delete and removal from both lists', async () => {
+    it('enforces ownership on soft delete and removal from the public list', async () => {
       interface Row {
         id: string;
         content: string;
@@ -4409,10 +4550,14 @@ describe('Backend contracts with isolated I/O', () => {
         postId: string;
         authorId: string;
         parentId: string | null;
+        deletedAt: Date | null;
+        deletedBy: string | null;
         createdAt: Date;
         updatedAt: Date;
       }
-      const rows: Row[] = [row({ status: 'APPROVED' }) as Row];
+      const rows: Row[] = [
+        row({ status: 'APPROVED', deletedAt: null, deletedBy: null }) as Row,
+      ];
       persistence.comment.findMany.mockImplementation(async (raw) => {
         const where = (raw as { where: Record<string, unknown> }).where;
         if (typeof where.authorId === 'string')
@@ -4421,7 +4566,8 @@ describe('Backend contracts with isolated I/O', () => {
           (entry) =>
             entry.postId === where.postId &&
             entry.parentId === where.parentId &&
-            entry.status === where.status,
+            entry.status === where.status &&
+            entry.deletedAt === where.deletedAt,
         );
       });
       persistence.comment.count.mockImplementation(async (raw) => {
@@ -4434,11 +4580,28 @@ describe('Backend contracts with isolated I/O', () => {
         const id = (raw as { where: { id: string } }).where.id;
         return rows.find((entry) => entry.id === id) ?? null;
       });
-      persistence.comment.delete.mockImplementation(async (raw) => {
-        const id = (raw as { where: { id: string } }).where.id;
-        const index = rows.findIndex((entry) => entry.id === id);
-        if (index >= 0) rows.splice(index, 1);
-        return {};
+      // Soft delete: updateMany cascades to replies, update marks the row.
+      persistence.comment.updateMany.mockImplementation(async (raw) => {
+        const { where, data } = raw as {
+          where: { parentId: string; deletedAt: null };
+          data: { deletedAt: Date; deletedBy: string };
+        };
+        const replies = rows.filter(
+          (entry) =>
+            entry.parentId === where.parentId &&
+            entry.deletedAt === where.deletedAt,
+        );
+        for (const reply of replies) Object.assign(reply, data);
+        return { count: replies.length };
+      });
+      persistence.comment.update.mockImplementation(async (raw) => {
+        const { where, data } = raw as {
+          where: { id: string };
+          data: { deletedAt: Date; deletedBy: string };
+        };
+        const entry = rows.find((item) => item.id === where.id);
+        if (entry) Object.assign(entry, data);
+        return entry ?? {};
       });
 
       const mine = () =>
@@ -4459,7 +4622,13 @@ describe('Backend contracts with isolated I/O', () => {
       expect(rows).toHaveLength(1);
 
       await removeMine(authAs('user-1')).expect(200);
-      expect((await mine().expect(200)).body.data).toHaveLength(0);
+      expect(persistence.comment.delete).not.toHaveBeenCalled();
+      // Owner list keeps the soft-deleted row with who deleted it; the
+      // public thread no longer shows it.
+      const mineAfter = (await mine().expect(200)).body.data;
+      expect(mineAfter).toHaveLength(1);
+      expect(mineAfter[0].deletedAt).toEqual(expect.any(String));
+      expect(mineAfter[0].deletedBy).toBe('AUTHOR');
       expect((await publicList().expect(200)).body).toHaveLength(0);
     });
 
@@ -5155,17 +5324,30 @@ describe('Backend contracts with isolated I/O', () => {
         const session = sessions.find((session) => session.id === where.id);
         return session ? { ...session, user: { ...author } } : null;
       });
-      persistence.refreshToken.findMany.mockImplementation(async () =>
-        sessions.filter((session) => !session.revokedAt),
-      );
+      persistence.refreshToken.findMany.mockImplementation(async (args) => {
+        const where = (args as { where?: { userId?: string; revokedAt?: null } })
+          .where;
+        return sessions.filter(
+          (session) =>
+            (!where?.userId || session.userId === where.userId) &&
+            // Refresh queries omit revokedAt so reuse can be detected;
+            // logout queries pin revokedAt: null.
+            (where?.revokedAt === undefined ||
+              session.revokedAt === where.revokedAt),
+        );
+      });
       persistence.refreshToken.updateMany.mockImplementation(async (args) => {
         const { where, data } = args as {
-          where: { userId: string; revokedAt: null };
+          where: { id?: string; userId?: string; revokedAt: null };
           data: { revokedAt: Date };
         };
+        // Rotation claim targets one session by id; revocation targets
+        // every active session of a user.
         const active = sessions.filter(
           (session) =>
-            session.userId === where.userId &&
+            (where.id
+              ? session.id === where.id
+              : session.userId === where.userId) &&
             session.revokedAt === where.revokedAt,
         );
         for (const session of active) session.revokedAt = data.revokedAt;
@@ -5512,7 +5694,6 @@ describe('Backend contracts with isolated I/O', () => {
         { ...valid, name: null },
         { ...valid, name: 42 },
         { ...valid, email: 'invalid' },
-        { ...valid, email: ' new-author@example.com ' },
         { name: valid.name, email: valid.email },
         ...[
           'Ab1!',
@@ -5541,6 +5722,18 @@ describe('Backend contracts with isolated I/O', () => {
       expect(persistence.user.create).not.toHaveBeenCalled();
       expect(persistence.refreshToken.create).not.toHaveBeenCalled();
       expect(persistence.emailVerificationToken.create).not.toHaveBeenCalled();
+      // Surrounding whitespace / case in the email is normalized, not
+      // rejected, and only the normalized form is persisted.
+      await request(app.getHttpServer())
+        .post('/admin/authors')
+        .auth(auth(), { type: 'bearer' })
+        .send({ ...valid, email: '  New-Author@Example.COM ' })
+        .expect(201);
+      expect(persistence.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ email: 'new-author@example.com' }),
+        }),
+      );
     });
 
     it('sanitizes AUTHOR persistence failures that could contain credential diagnostics', async () => {
@@ -5564,10 +5757,18 @@ describe('Backend contracts with isolated I/O', () => {
     });
 
     it('enforces USER-to-AUTHOR rejection at persistence time after a concurrent role change', async () => {
-      persistence.user.findUnique.mockResolvedValue({
-        id: 'user-1',
-        role: { name: 'ADMIN' },
-      });
+      // First read is the last-active-ADMIN pre-check (target not ADMIN);
+      // the service then reads a concurrently-changed ADMIN role.
+      persistence.user.findUnique
+        .mockResolvedValueOnce({
+          id: 'user-2',
+          role: { name: 'AUTHOR' },
+          disabledAt: null,
+        })
+        .mockResolvedValue({
+          id: 'user-2',
+          role: { name: 'ADMIN' },
+        });
       persistence.user.update.mockRejectedValue(
         new Prisma.PrismaClientKnownRequestError(
           'test-only-missing-conditional-update',
@@ -5575,13 +5776,13 @@ describe('Backend contracts with isolated I/O', () => {
         ),
       );
       await request(app.getHttpServer())
-        .patch('/admin/users/user-1/role')
+        .patch('/admin/users/user-2/role')
         .auth(auth(), { type: 'bearer' })
         .send({ role: 'AUTHOR' })
         .expect(409);
       expect(persistence.user.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'user-1', NOT: { role: { is: { name: 'USER' } } } },
+          where: { id: 'user-2', NOT: { role: { is: { name: 'USER' } } } },
         }),
       );
     });
@@ -5629,7 +5830,7 @@ describe('Backend contracts with isolated I/O', () => {
 
     it('does not promote an existing USER to AUTHOR through role administration', async () => {
       await request(app.getHttpServer())
-        .patch('/admin/users/user-1/role')
+        .patch('/admin/users/user-2/role')
         .auth(auth(), { type: 'bearer' })
         .send({ role: 'AUTHOR' })
         .expect(409);
@@ -5780,7 +5981,7 @@ describe('Backend contracts with isolated I/O', () => {
       expect(list.body.meta).toMatchObject({ page: 1, limit: 10, total: 1 });
       expect(detail.body.passwordHash).toBeUndefined();
       expect(persistence.user.findMany).toHaveBeenCalledWith({
-        where: {},
+        where: { AND: [] },
         select: userAdminListSelect,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: 0,
@@ -5801,7 +6002,7 @@ describe('Backend contracts with isolated I/O', () => {
     });
     it('resolves a seeded role and updates only the role reference', async () => {
       await request(app.getHttpServer())
-        .patch('/admin/users/user-1/role')
+        .patch('/admin/users/user-2/role')
         .auth(auth(), { type: 'bearer' })
         .send({ role: 'ADMIN' })
         .expect(200);
@@ -5809,7 +6010,7 @@ describe('Backend contracts with isolated I/O', () => {
         where: { name: 'ADMIN' },
       });
       expect(persistence.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+        where: { id: 'user-2' },
         data: { roleId: 'role-id' },
         select: userAdminSelect,
       });
@@ -5835,7 +6036,7 @@ describe('Backend contracts with isolated I/O', () => {
     it('reports a missing seeded role as a server configuration error without updating', async () => {
       persistence.role.findUnique.mockResolvedValue(null);
       await request(app.getHttpServer())
-        .patch('/admin/users/user-1/role')
+        .patch('/admin/users/user-2/role')
         .auth(auth(), { type: 'bearer' })
         .send({ role: 'ADMIN' })
         .expect(500);
@@ -5904,15 +6105,24 @@ describe('Backend contracts with isolated I/O', () => {
         .post('/auth/refresh')
         .send({ refreshToken: login.body.refreshToken })
         .expect(200);
+      // Rotation: a replacement refresh token is returned and the
+      // presented one is revoked, so logout uses the replacement.
+      expect(refreshed.body.refreshToken).toEqual(expect.any(String));
+      expect(refreshed.body.refreshToken).not.toBe(login.body.refreshToken);
       await request(app.getHttpServer())
         .post('/auth/logout')
-        .send({ refreshToken: login.body.refreshToken })
+        .send({ refreshToken: refreshed.body.refreshToken })
         .expect(200);
       for (const token of [login.body.accessToken, refreshed.body.accessToken])
         await request(app.getHttpServer())
           .get('/auth/me')
           .auth(token, { type: 'bearer' })
           .expect(401);
+      await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .send({ refreshToken: refreshed.body.refreshToken })
+        .expect(401);
+      // The rotated-away original token is dead too.
       await request(app.getHttpServer())
         .post('/auth/refresh')
         .send({ refreshToken: login.body.refreshToken })
@@ -6039,7 +6249,6 @@ describe('Backend contracts with isolated I/O', () => {
         { ...valid, roleId: 'admin-id' },
         { ...valid, username: '   ' },
         { ...valid, name: '   ' },
-        { ...valid, email: ' new@example.com ' },
       ]) {
         await request(app.getHttpServer())
           .post('/auth/register')
@@ -6048,6 +6257,17 @@ describe('Backend contracts with isolated I/O', () => {
       }
       expect(persistence.user.create).not.toHaveBeenCalled();
       expect(persistence.emailVerificationToken.create).not.toHaveBeenCalled();
+      // Surrounding whitespace / case in the email is normalized, not
+      // rejected, and only the normalized form is persisted.
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ ...valid, email: '  New@Example.COM ' })
+        .expect(201);
+      expect(persistence.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ email: 'new@example.com' }),
+        }),
+      );
     });
     it('reports database uniqueness conflicts without creating verification or session state', async () => {
       persistence.user.create.mockRejectedValue(
@@ -6216,7 +6436,7 @@ describe('Backend contracts with isolated I/O', () => {
     it('rejects a signed token that matches no stored session', async () => {
       const refreshToken = jwt.sign(
         { sub: 'user-1' },
-        { secret: settings.JWT_REFRESH_SECRET },
+        { secret: settings.JWT_REFRESH_SECRET, algorithm: 'HS256', issuer: 'kia-blog', audience: 'kia-blog-refresh' },
       );
       persistence.refreshToken.findMany.mockResolvedValue([
         { id: 'unrelated', tokenHash: passwordHash },
@@ -6228,30 +6448,44 @@ describe('Backend contracts with isolated I/O', () => {
       expect(persistence.user.findUnique).not.toHaveBeenCalled();
       expect(persistence.refreshToken.create).not.toHaveBeenCalled();
     });
-    it('rejects revoked/expired sessions and queries only active sessions', async () => {
+    it('rejects revoked/expired sessions and revokes every session on reuse', async () => {
       const refreshToken = jwt.sign(
         { sub: 'user-1' },
-        { secret: settings.JWT_REFRESH_SECRET },
+        { secret: settings.JWT_REFRESH_SECRET, algorithm: 'HS256', issuer: 'kia-blog', audience: 'kia-blog-refresh' },
       );
+      // The presented token matches an already-revoked (rotated-away)
+      // session: reuse, so every session for the account is revoked.
+      persistence.refreshToken.findMany.mockResolvedValue([
+        {
+          id: 'rotated-away',
+          tokenHash: await argon2.hash(refreshToken),
+          revokedAt: new Date(),
+        },
+      ]);
       await request(app.getHttpServer())
         .post('/auth/refresh')
         .send({ refreshToken })
         .expect(401);
+      // Revoked rows are included in the lookup so reuse is detectable.
       expect(persistence.refreshToken.findMany).toHaveBeenCalledWith({
         where: {
           userId: 'user-1',
-          revokedAt: null,
           expiresAt: { gt: expect.any(Date) },
         },
       });
+      expect(persistence.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+      expect(persistence.refreshToken.create).not.toHaveBeenCalled();
     });
     it('refreshes using the current database role rather than a stale token role', async () => {
       const refreshToken = jwt.sign(
         { sub: 'user-1', role: 'USER' },
-        { secret: settings.JWT_REFRESH_SECRET },
+        { secret: settings.JWT_REFRESH_SECRET, algorithm: 'HS256', issuer: 'kia-blog', audience: 'kia-blog-refresh' },
       );
       persistence.refreshToken.findMany.mockResolvedValue([
-        { id: 's', tokenHash: await argon2.hash(refreshToken) },
+        { id: 's', tokenHash: await argon2.hash(refreshToken), revokedAt: null },
       ]);
       persistence.user.findUnique.mockResolvedValue({
         ...safeUser,
@@ -6264,11 +6498,19 @@ describe('Backend contracts with isolated I/O', () => {
       expect(jwt.verify(response.body.accessToken)).toEqual(
         expect.objectContaining({ role: 'AUTHOR' }),
       );
+      // Rotation: presented session claimed, replacement token issued.
+      expect(persistence.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { id: 's', revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+      expect(response.body.refreshToken).toEqual(expect.any(String));
+      expect(response.body.refreshToken).not.toBe(refreshToken);
+      expect(persistence.refreshToken.create).toHaveBeenCalledTimes(1);
     });
     it('logs out only the matching session', async () => {
       const refreshToken = jwt.sign(
         { sub: 'user-1' },
-        { secret: settings.JWT_REFRESH_SECRET },
+        { secret: settings.JWT_REFRESH_SECRET, algorithm: 'HS256', issuer: 'kia-blog', audience: 'kia-blog-refresh' },
       );
       persistence.refreshToken.findMany.mockResolvedValue([
         { id: 'other', tokenHash: passwordHash },
@@ -6470,8 +6712,8 @@ describe('Backend contracts with isolated I/O', () => {
       });
     });
 
-    describe('production docs gate', () => {
-      it('serves /api only outside production', async () => {
+    describe('swagger docs gate', () => {
+      it('serves /api only when ENABLE_SWAGGER is exactly "true"', async () => {
         const lockedModule = await buildModule(allowAll);
         const lockedApp = lockedModule.createNestApplication();
         lockedApp.useGlobalPipes(
@@ -6481,7 +6723,8 @@ describe('Backend contracts with isolated I/O', () => {
             transform: true,
           }),
         );
-        setupSwaggerForEnvironment(lockedApp, 'production');
+        // Fail-closed: no explicit opt-in, no docs, whatever NODE_ENV says.
+        setupSwaggerIfEnabled(lockedApp, undefined);
         await lockedApp.init();
         await request(lockedApp.getHttpServer()).get('/api').expect(404);
         await lockedApp.close();
@@ -6495,7 +6738,7 @@ describe('Backend contracts with isolated I/O', () => {
             transform: true,
           }),
         );
-        setupSwaggerForEnvironment(openApp, 'test');
+        setupSwaggerIfEnabled(openApp, 'true');
         await openApp.init();
         await request(openApp.getHttpServer()).get('/api').expect(200);
         await openApp.close();

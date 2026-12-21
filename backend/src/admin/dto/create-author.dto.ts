@@ -1,6 +1,6 @@
 import { ApiProperty, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { RegisterDto } from '../../auth/dto/register.dto';
 
 export class CreateAuthorDto extends PickType(RegisterDto, [
@@ -9,6 +9,7 @@ export class CreateAuthorDto extends PickType(RegisterDto, [
 ] as const) {
   @ApiProperty({
     minLength: 1,
+    maxLength: 60,
     description: 'Required display name; trimmed before validation.',
   })
   @Transform(({ value }: { value: unknown }) =>
@@ -16,6 +17,7 @@ export class CreateAuthorDto extends PickType(RegisterDto, [
   )
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
   name: string;
 
   @ApiProperty({

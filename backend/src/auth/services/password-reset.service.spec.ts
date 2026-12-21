@@ -19,6 +19,9 @@ describe('PasswordResetService', () => {
       refreshToken: {
         updateMany: jest.fn(),
       },
+      emailVerificationToken: {
+        updateMany: jest.fn(),
+      },
     };
 
     const prisma = {
@@ -49,6 +52,9 @@ describe('PasswordResetService', () => {
     transaction.passwordResetToken.updateMany.mockResolvedValue({ count: 1 });
     transaction.user.update.mockResolvedValue({ id: 'user-id' });
     transaction.refreshToken.updateMany.mockResolvedValue({ count: 2 });
+    transaction.emailVerificationToken.updateMany.mockResolvedValue({
+      count: 1,
+    });
 
     await expect(
       service.resetPassword({
@@ -65,6 +71,19 @@ describe('PasswordResetService', () => {
     expect(transaction.refreshToken.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: 'user-id', revokedAt: null },
+      }),
+    );
+    // Outstanding reset and verification links are spent too.
+    expect(transaction.passwordResetToken.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-id', usedAt: null },
+      }),
+    );
+    expect(
+      transaction.emailVerificationToken.updateMany,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-id', usedAt: null },
       }),
     );
   });
@@ -89,5 +108,75 @@ describe('PasswordResetService', () => {
 
     expect(transaction.user.update).not.toHaveBeenCalled();
     expect(transaction.refreshToken.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('PasswordResetService forgotPassword', () => {
+  const build = (env: Record<string, string | undefined>) => {
+    const prisma = {
+      user: {
+        findUnique: jest.fn(async () => ({
+          id: 'user-id',
+          email: 'owner@example.com',
+        })),
+      },
+      passwordResetToken: {
+        updateMany: jest.fn(async () => ({ count: 1 })),
+        create: jest.fn(async () => ({ id: 'reset-1' })),
+      },
+      $transaction: jest.fn(async (operations: Promise<unknown>[]) =>
+        Promise.all(operations),
+      ),
+    };
+    const config = {
+      getOrThrow: jest.fn(() => 'https://example.test'),
+      get: jest.fn((key: string) => env[key]),
+    };
+    const mail = { sendPasswordReset: jest.fn(async () => undefined) };
+    const service = new PasswordResetService(
+      prisma as unknown as PrismaService,
+      config as unknown as ConfigService,
+      mail as unknown as MailService,
+    );
+    return { mail, prisma, service };
+  };
+
+  it('normalizes the email and invalidates earlier reset tokens', async () => {
+    const { prisma, service } = build({ NODE_ENV: 'development' });
+    const result = await service.forgotPassword({
+      email: '  Owner@Example.COM ',
+    });
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { email: 'owner@example.com' },
+    });
+    expect(prisma.passwordResetToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-id', usedAt: null },
+      data: { usedAt: expect.any(Date) },
+    });
+    // No opt-in: no resetUrl in the response, even outside production.
+    expect(result).not.toHaveProperty('resetUrl');
+  });
+
+  it('never returns resetUrl in production, opt-in or not', async () => {
+    const { service } = build({
+      NODE_ENV: 'production',
+      ALLOW_DEV_AUTH_LINKS: 'true',
+    });
+    const result = await service.forgotPassword({
+      email: 'owner@example.com',
+    });
+    expect(result).not.toHaveProperty('resetUrl');
+  });
+
+  it('returns resetUrl only with the opt-in outside production', async () => {
+    const { service } = build({
+      NODE_ENV: 'development',
+      ALLOW_DEV_AUTH_LINKS: 'true',
+      EMAIL_ENABLED: 'false',
+    });
+    const result = await service.forgotPassword({
+      email: 'owner@example.com',
+    });
+    expect(result).toHaveProperty('resetUrl');
   });
 });

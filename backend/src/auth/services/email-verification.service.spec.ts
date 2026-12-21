@@ -87,3 +87,38 @@ describe('EmailVerificationService', () => {
     expect(transaction.user.update).not.toHaveBeenCalled();
   });
 });
+
+describe('EmailVerificationService createAndSend', () => {
+  it('invalidates earlier tokens and stores only a hash', async () => {
+    const prisma = {
+      emailVerificationToken: {
+        updateMany: jest.fn(async () => ({ count: 1 })),
+        create: jest.fn<(args: unknown) => Promise<{ id: string }>>(
+          async () => ({ id: 'verify-1' }),
+        ),
+      },
+      $transaction: jest.fn(async (operations: Promise<unknown>[]) =>
+        Promise.all(operations),
+      ),
+    };
+    const config = {
+      getOrThrow: jest.fn(() => 'https://example.test'),
+      get: jest.fn(() => 'false'),
+    };
+    const service = new EmailVerificationService(
+      config as unknown as ConfigService,
+      prisma as unknown as PrismaService,
+      {} as MailService,
+    );
+    const url = await service.createAndSend('user-id', 'owner@example.com');
+    expect(prisma.emailVerificationToken.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-id', usedAt: null },
+      data: { usedAt: expect.any(Date) },
+    });
+    const created = prisma.emailVerificationToken.create.mock.calls[0][0] as {
+      data: { tokenHash: string };
+    };
+    expect(created.data.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(url).not.toContain(created.data.tokenHash);
+  });
+});

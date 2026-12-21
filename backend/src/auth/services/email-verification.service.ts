@@ -25,13 +25,23 @@ export class EmailVerificationService {
 
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    await this.prisma.emailVerificationToken.create({
-      data: {
-        tokenHash,
-        userId,
-        expiresAt,
-      },
-    });
+    // A new verification link invalidates every earlier outstanding
+    // one, so at most one live verification token exists per account.
+    // Tokens are stored only as SHA-256 hashes and claimed single-use
+    // in verifyEmail below.
+    await this.prisma.$transaction([
+      this.prisma.emailVerificationToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.emailVerificationToken.create({
+        data: {
+          tokenHash,
+          userId,
+          expiresAt,
+        },
+      }),
+    ]);
 
     const verificationUrl =
       `${this.configService.getOrThrow<string>('APP_URL')}` +

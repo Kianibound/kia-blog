@@ -5,13 +5,18 @@ import {
   IsNotEmpty,
   IsString,
   Matches,
+  MaxLength,
   MinLength,
   ValidateIf,
 } from 'class-validator';
 
 export class RegisterDto {
-  @ApiProperty({ format: 'email' })
+  @ApiProperty({ format: 'email', maxLength: 254 })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
+  @MaxLength(254)
   email: string;
 
   @ApiPropertyOptional({
@@ -25,6 +30,7 @@ export class RegisterDto {
   )
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   username?: string;
 
   @ApiProperty({
@@ -63,5 +69,6 @@ export class RegisterDto {
   )
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   name?: string;
 }

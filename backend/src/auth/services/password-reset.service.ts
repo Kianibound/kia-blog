@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
@@ -8,9 +12,13 @@ import { hashToken } from '../utils/hash-token.util';
 import type { ForgotPasswordDto } from '../dto/forgot-password.dto';
 import type { ResetPasswordDto } from '../dto/reset-password.dto';
 import { MailService } from '../../mail/mail.service';
+import { normalizeEmail } from '../utils/normalize-email.util';
+import { allowDevAuthLinks } from '../utils/dev-auth-links.util';
 
 @Injectable()
 export class PasswordResetService {
+  private readonly logger = new Logger(PasswordResetService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
@@ -26,13 +34,21 @@ export class PasswordResetService {
     // Reset token is valid for one hour
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
 
-    await this.prisma.passwordResetToken.create({
-      data: {
-        tokenHash,
-        userId,
-        expiresAt,
-      },
-    });
+    // A new reset link invalidates every earlier outstanding one, so at
+    // most one live reset token exists per account.
+    await this.prisma.$transaction([
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.passwordResetToken.create({
+        data: {
+          tokenHash,
+          userId,
+          expiresAt,
+        },
+      }),
+    ]);
 
     return rawToken;
   }
@@ -41,7 +57,7 @@ export class PasswordResetService {
     // Find user by email
     const user = await this.prisma.user.findUnique({
       where: {
-        email: dto.email,
+        email: normalizeEmail(dto.email),
       },
     });
 
@@ -66,7 +82,12 @@ export class PasswordResetService {
     return {
       message:
         'If an account with that email exists, a password reset link has been sent.',
-      ...(process.env.NODE_ENV !== 'production' && {
+      ...(allowDevAuthLinks({
+        ALLOW_DEV_AUTH_LINKS: this.configService.get<string>(
+          'ALLOW_DEV_AUTH_LINKS',
+        ),
+        NODE_ENV: this.configService.get<string>('NODE_ENV'),
+      }) && {
         resetUrl,
       }),
     };
@@ -134,6 +155,22 @@ export class PasswordResetService {
         data: {
           revokedAt: now,
         },
+      });
+
+      // No other outstanding credential link survives a password reset:
+      // remaining reset tokens and email-verification tokens are spent.
+      await transaction.passwordResetToken.updateMany({
+        where: { userId: resetToken.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+      await transaction.emailVerificationToken.updateMany({
+        where: { userId: resetToken.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+
+      this.logger.log({
+        action: 'auth.password_reset.completed',
+        target: resetToken.userId,
       });
 
       return {

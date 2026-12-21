@@ -21,7 +21,8 @@ import { MediaModule } from './media/media.module';
 import { AdminModule } from './admin/admin.module';
 import { ContactModule } from './contact/contact.module';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ProxyAwareThrottlerGuard } from './common/guards/proxy-aware-throttler.guard';
 
 @Module({
   imports: [
@@ -52,8 +53,11 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
   providers: [
     AppService,
     {
+      // Per-client-IP throttling behind the frontend server: the forwarded
+      // x-client-ip is trusted only with a valid x-proxy-secret header
+      // (PROXY_SHARED_SECRET), so direct callers cannot spoof it.
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: ProxyAwareThrottlerGuard,
     },
   ],
 })

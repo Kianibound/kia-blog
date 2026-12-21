@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { PrismaExceptionFilter } from '../src/common/filters/prisma-exception.filter';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
@@ -76,7 +77,10 @@ describe('AppController (e2e)', () => {
     await prisma.$connect();
 
     // Keep E2E behavior consistent with the real application
-    app.useGlobalFilters(new PrismaExceptionFilter());
+    app.useGlobalFilters(
+      new PrismaExceptionFilter(),
+      new AllExceptionsFilter(),
+    );
 
     app.useGlobalPipes(
       new ValidationPipe({

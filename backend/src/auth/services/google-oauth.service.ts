@@ -15,6 +15,7 @@ import { AuthService } from '../auth.service';
 import { RolesService } from '../../roles/roles.service';
 import { Prisma } from '../../generated/prisma/client';
 import { isEmail } from 'class-validator';
+import { normalizeEmail } from '../utils/normalize-email.util';
 
 export const GOOGLE_OAUTH_CLIENT = Symbol('GOOGLE_OAUTH_CLIENT');
 const digest = (value: string) =>
@@ -51,7 +52,11 @@ export class GoogleOAuthService {
           !(
             url.protocol === 'http:' &&
             url.hostname === 'localhost' &&
-            this.config.get('NODE_ENV') !== 'production'
+            // Fail closed: plain-http localhost callbacks only in an
+            // explicitly declared development/test environment.
+            ['development', 'test'].includes(
+              this.config.get<string>('NODE_ENV') ?? '',
+            )
           ))
       )
         throw new Error();
@@ -158,7 +163,7 @@ export class GoogleOAuthService {
     const user = await this.prisma.user
       .create({
         data: {
-          email: identity.email,
+          email: normalizeEmail(identity.email),
           name: displayName,
           username: `google_${createHash('sha256').update(identity.sub).digest('hex')}`,
           emailVerified: true,

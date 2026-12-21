@@ -43,6 +43,8 @@ export type AuthClientOptions = {
   apiBaseUrl: string;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
+  /** Server-only client-IP forwarding + proxy secret headers. */
+  proxyHeaders?: Record<string, string>;
 };
 
 const ROLES = new Set(["USER", "AUTHOR", "ADMIN"]);
@@ -150,6 +152,7 @@ async function postAuth(
     response = await fetchImpl(new URL(path, options.apiBaseUrl), {
       method: "POST",
       headers: {
+        ...options.proxyHeaders,
         Accept: "application/json",
         "Content-Type": "application/json",
       },

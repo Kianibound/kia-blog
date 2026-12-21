@@ -8,9 +8,10 @@ import {
   handleLogoutMutation,
 } from "@/lib/session/server";
 import { loginWithNest, registerWithNest } from "@/lib/auth/nest-auth";
+import { backendProxyHeaders } from "@/lib/backend-proxy-server";
 import { loadAuthCsrfSecret } from "@/lib/auth/csrf-token";
 import { executeLogin, executeRegister } from "@/lib/auth/action-flow";
-import { safeRedirectPath } from "@/lib/session/csrf";
+import { assertSameOrigin, safeRedirectPath } from "@/lib/session/csrf";
 import {
   authFailureMessage,
   type AuthFormState,
@@ -46,7 +47,7 @@ export async function loginAction(
         expectedOrigin: loadAppOrigin(),
         csrfSecret: loadAuthCsrfSecret(),
         loginNest: (credentials) =>
-          loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+          backendProxyHeaders().then((proxyHeaders) => loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl(), proxyHeaders })),
         createSession: createBrowserSession,
       },
     );
@@ -87,7 +88,7 @@ export async function registerAction(
         expectedOrigin: loadAppOrigin(),
         csrfSecret: loadAuthCsrfSecret(),
         registerNest: (credentials) =>
-          registerWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+          backendProxyHeaders().then((proxyHeaders) => registerWithNest(credentials, { apiBaseUrl: loadApiBaseUrl(), proxyHeaders })),
       },
     );
   } catch {
@@ -147,6 +148,14 @@ export async function logoutInPlaceAction(
 /** CSRF token for the in-place bookmark auth modal (fetched on open,
  *  so static/ISR public pages carry no token in their HTML). */
 export async function bookmarkAuthTokenAction(): Promise<string> {
+  // Token issuance is a POST; require our own Origin explicitly (on top of
+  // Next's built-in server-action origin check) and fail closed.
+  try {
+    const requestHeaders = await headers();
+    assertSameOrigin(requestHeaders.get("origin"), loadAppOrigin());
+  } catch {
+    return "";
+  }
   return getAuthFormToken() ?? "";
 }
 
@@ -171,7 +180,7 @@ export async function modalLoginAction(
         expectedOrigin: loadAppOrigin(),
         csrfSecret: loadAuthCsrfSecret(),
         loginNest: (credentials) =>
-          loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+          backendProxyHeaders().then((proxyHeaders) => loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl(), proxyHeaders })),
         createSession: createBrowserSession,
       },
     );
@@ -208,7 +217,7 @@ export async function modalRegisterAction(
         expectedOrigin: loadAppOrigin(),
         csrfSecret: loadAuthCsrfSecret(),
         registerNest: (credentials) =>
-          registerWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+          backendProxyHeaders().then((proxyHeaders) => registerWithNest(credentials, { apiBaseUrl: loadApiBaseUrl(), proxyHeaders })),
       },
     );
     if (registered.status === "error") return registered;
@@ -224,7 +233,7 @@ export async function modalRegisterAction(
         expectedOrigin: loadAppOrigin(),
         csrfSecret: loadAuthCsrfSecret(),
         loginNest: (credentials) =>
-          loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl() }),
+          backendProxyHeaders().then((proxyHeaders) => loginWithNest(credentials, { apiBaseUrl: loadApiBaseUrl(), proxyHeaders })),
         createSession: createBrowserSession,
       },
     );

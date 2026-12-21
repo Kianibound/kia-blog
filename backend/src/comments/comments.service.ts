@@ -24,6 +24,8 @@ function normalizeCommentContent(content: unknown): string {
   if (typeof content !== 'string')
     throw new BadRequestException('Comment content must be a string.');
   const trimmed = content.trim();
+  if (trimmed.length > 5000)
+    throw new BadRequestException('Comment content is too long.');
   if (!trimmed)
     throw new BadRequestException('Comment content cannot be blank.');
   return trimmed;
@@ -80,7 +82,7 @@ export class CommentsService {
 
     // Create a top-level comment.
     // parentId stays null because this is not a reply.
-    return this.prisma.comment.create({
+    const created = await this.prisma.comment.create({
       data: {
         content,
         postId,
@@ -99,6 +101,13 @@ export class CommentsService {
         },
       },
     });
+    this.logger.log({
+      action: 'comment.created',
+      actor: authorId,
+      target: created.id,
+      post: postId,
+    });
+    return created;
   }
 
   async findByPost(postId: string) {
@@ -318,20 +327,20 @@ export class CommentsService {
     authorRole: RoleName,
     dto: CreateCommentDto,
   ) {
-    // Make sure the parent comment exists. An ADMIN reply is born
-    // APPROVED, so its parent must be a root, already-approved comment:
-    // replying to a PENDING root would publish a reply under hidden
-    // text, and replying to a reply creates a nested row public reads
-    // never show. Approve the root first (409, nothing created).
+    // The parent must be a root, already-APPROVED comment on a published
+    // post, whoever is replying: replying under PENDING/REJECTED text
+    // would attach a reply to hidden content, and replying to a reply
+    // creates a nested row public reads never show (depth is capped at
+    // one reply level, matching the public thread shape). The reply
+    // inherits the parent's postId, so it always lands on the same post.
     const isAdmin = authorRole === ROLE.ADMIN;
     const parentComment = await this.prisma.comment.findFirst({
       where: {
         id: parentCommentId,
         deletedAt: null,
+        parentId: null,
+        status: CommentStatus.APPROVED,
         post: this.publishedPosts.where(),
-        ...(isAdmin
-          ? { parentId: null, status: CommentStatus.APPROVED }
-          : {}),
       },
       select: {
         id: true,
@@ -359,7 +368,7 @@ export class CommentsService {
     const content = normalizeCommentContent(dto.content);
 
     // Create a reply using the same Comment model
-    return this.prisma.comment.create({
+    const created = await this.prisma.comment.create({
       data: {
         content,
         authorId,
@@ -386,6 +395,14 @@ export class CommentsService {
         },
       },
     });
+    this.logger.log({
+      action: 'comment.reply_created',
+      actor: authorId,
+      target: created.id,
+      parent: parentComment.id,
+      post: parentComment.postId,
+    });
+    return created;
   }
 
   async update(

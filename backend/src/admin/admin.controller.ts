@@ -1,6 +1,7 @@
 import { ErrorResponseDto } from '../common/dto/response.dto';
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -50,6 +51,37 @@ export class AdminController {
 
   constructor(private readonly usersService: UsersService) {}
 
+  // Lockout guards, checked before delegating. The users service also
+  // refuses ADMIN targets for block/delete/deactivate; these checks add
+  // the acting-admin and last-active-ADMIN rules at the boundary.
+  // (A fully race-proof version belongs in a users-service transaction;
+  // this pre-check closes the ordinary sequential path.)
+  private async assertNotLastActiveAdmin(id: string) {
+    const target = await this.usersService.findAdminById(id);
+    if (target.role?.name !== ROLE.ADMIN || target.disabledAt) return;
+    const admins = await this.usersService.findAdminUsers({
+      page: 1,
+      limit: 100,
+      role: ROLE.ADMIN,
+    });
+    const activeAdmins = admins.data.filter((row) => !row.disabledAt);
+    if (admins.meta.total <= 100 && activeAdmins.length <= 1) {
+      throw new ConflictException(
+        'The last active ADMIN cannot be demoted, deactivated or deleted.',
+      );
+    }
+  }
+
+  private assertNotSelf(
+    id: string,
+    admin: AccessTokenPayload,
+    action: string,
+  ) {
+    if (id === admin.sub) {
+      throw new ConflictException(`You cannot ${action} your own account.`);
+    }
+  }
+
   @Patch('authors/:id/deactivate')
   @ApiOperation({
     summary: 'Deactivate an AUTHOR (admin only)',
@@ -86,6 +118,8 @@ export class AdminController {
     @Param('id') id: string,
     @CurrentUser() admin: AccessTokenPayload,
   ) {
+    this.assertNotSelf(id, admin, 'deactivate');
+    await this.assertNotLastActiveAdmin(id);
     const result = await this.usersService.deactivateAuthor(id);
     this.logger.log({
       action: 'admin.author.deactivated',
@@ -234,6 +268,8 @@ export class AdminController {
     @Param('id') id: string,
     @CurrentUser() admin: AccessTokenPayload,
   ) {
+    this.assertNotSelf(id, admin, 'block');
+    await this.assertNotLastActiveAdmin(id);
     const result = await this.usersService.blockUser(id, admin.sub);
     this.logger.log({
       action: 'admin.user.blocked',
@@ -296,6 +332,8 @@ export class AdminController {
     @Param('id') id: string,
     @CurrentUser() admin: AccessTokenPayload,
   ) {
+    this.assertNotSelf(id, admin, 'delete');
+    await this.assertNotLastActiveAdmin(id);
     const result = await this.usersService.deleteUser(id, admin.sub);
     this.logger.log({
       action: 'admin.user.deleted',
@@ -342,6 +380,10 @@ export class AdminController {
     @Body() dto: UpdateUserRoleDto,
     @CurrentUser() admin: AccessTokenPayload,
   ) {
+    this.assertNotSelf(id, admin, 'change the role of');
+    if (dto.role !== ROLE.ADMIN) {
+      await this.assertNotLastActiveAdmin(id);
+    }
     const result = await this.usersService.updateRole(id, dto.role);
     this.logger.log({
       action: 'admin.user.role_changed',

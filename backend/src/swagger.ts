@@ -5,11 +5,54 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export const swaggerAssetBaseUrl =
   'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.33.0/';
 
+/**
+ * CSP for the JSON API itself: it serves no documents, scripts or frames, so
+ * everything is denied. Used whenever Swagger is disabled (the default).
+ */
+export const apiCspDirectives = {
+  defaultSrc: ["'none'"],
+  scriptSrc: ["'none'"],
+  styleSrc: ["'none'"],
+  imgSrc: ["'none'"],
+  connectSrc: ["'none'"],
+  fontSrc: ["'none'"],
+  mediaSrc: ["'none'"],
+  objectSrc: ["'none'"],
+  frameSrc: ["'none'"],
+  frameAncestors: ["'none'"],
+  baseUri: ["'none'"],
+  formAction: ["'none'"],
+};
+
+/** Relaxed CSP that only applies while the Swagger UI is explicitly enabled. */
 export const swaggerCspDirectives = {
+  defaultSrc: ["'self'"],
   scriptSrc: ["'self'", swaggerAssetBaseUrl],
   styleSrc: ["'self'", "'unsafe-inline'", swaggerAssetBaseUrl],
   imgSrc: ["'self'", 'data:', 'https:'],
+  connectSrc: ["'self'"],
+  objectSrc: ["'none'"],
+  frameAncestors: ["'none'"],
+  baseUri: ["'self'"],
+  formAction: ["'self'"],
 };
+
+/**
+ * Swagger is fail-closed: it mounts only when `ENABLE_SWAGGER` is exactly
+ * `'true'`, regardless of `NODE_ENV`. A missing/mis-set `NODE_ENV` in
+ * production can therefore never expose `/api` or the OpenAPI document.
+ */
+export function isSwaggerEnabled(
+  flag: string | undefined = process.env.ENABLE_SWAGGER,
+): boolean {
+  return flag === 'true';
+}
+
+export function resolveCspDirectives(
+  flag: string | undefined = process.env.ENABLE_SWAGGER,
+) {
+  return isSwaggerEnabled(flag) ? swaggerCspDirectives : apiCspDirectives;
+}
 
 export function setupSwagger(app: INestApplication): void {
   const adapter = app.getHttpAdapter();
@@ -64,13 +107,15 @@ export function setupSwagger(app: INestApplication): void {
 }
 
 /**
- * API docs are a development aid, never a production surface. The Swagger UI,
- * its asset redirects and the OpenAPI document are only mounted outside production.
+ * Mounts the Swagger UI, its asset redirects and the OpenAPI document only
+ * when explicitly enabled (`ENABLE_SWAGGER=true`). Returns whether it mounted
+ * so bootstrap can pick the matching CSP. `NODE_ENV` plays no role.
  */
-export function setupSwaggerForEnvironment(
+export function setupSwaggerIfEnabled(
   app: INestApplication,
-  environment = process.env.NODE_ENV,
-): void {
-  if (environment === 'production') return;
+  flag: string | undefined = process.env.ENABLE_SWAGGER,
+): boolean {
+  if (!isSwaggerEnabled(flag)) return false;
   setupSwagger(app);
+  return true;
 }

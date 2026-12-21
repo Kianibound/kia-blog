@@ -20,12 +20,29 @@ import { PasswordResetService } from './services/password-reset.service';
 import { SessionService } from './services/session.service';
 import { RolesService } from '../roles/roles.service';
 import { isRoleName } from '../roles/constants/role.constants';
+import { randomBytes } from 'node:crypto';
+import { normalizeEmail } from './utils/normalize-email.util';
+import { allowDevAuthLinks } from './utils/dev-auth-links.util';
 
 @Injectable()
 export class AuthService {
   // Console audit trail for failed authentication. Never log emails, passwords
   // or tokens: those fields stay out of the payload by construction.
   private readonly logger = new Logger(AuthService.name);
+
+  // Lazily computed Argon2 hash of a random throwaway password. Login
+  // verifies against it when the account is unknown, disabled or has no
+  // password, so response timing does not reveal whether an email exists.
+  private dummyPasswordHash: Promise<string> | null = null;
+
+  private async verifyDummyPassword(password: string): Promise<void> {
+    this.dummyPasswordHash ??= argon2.hash(
+      randomBytes(32).toString('base64url'),
+    );
+    await argon2
+      .verify(await this.dummyPasswordHash, password)
+      .catch(() => false);
+  }
 
   constructor(
     private readonly usersService: UsersService,
@@ -45,9 +62,10 @@ export class AuthService {
         'confirmPassword must exactly match password',
       );
     }
+    const email = normalizeEmail(dto.email);
     const username =
       dto.username ??
-      `user_${createHash('sha256').update(dto.email).digest('hex')}`;
+      `user_${createHash('sha256').update(email).digest('hex')}`;
     // Hash password before saving
     const passwordHash = await argon2.hash(dto.password);
 
@@ -57,7 +75,7 @@ export class AuthService {
     // Create user
     const user = await this.usersService
       .create({
-        email: dto.email,
+        email,
         username,
         name: dto.name ?? username,
         passwordHash,
@@ -85,7 +103,7 @@ export class AuthService {
       user,
       message:
         'Registration successful. Log in with your email and password. No session was created.',
-      ...(process.env.NODE_ENV !== 'production' && {
+      ...(allowDevAuthLinks() && {
         verificationUrl,
       }),
     };
@@ -93,11 +111,16 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     // Find the user with password hash and role for authentication
-    const user = await this.usersService.findByEmailForAuth(dto.email);
+    const user = await this.usersService.findByEmailForAuth(
+      normalizeEmail(dto.email),
+    );
 
     // Use the same error for unknown email or missing password
     // to avoid leaking whether an email exists
     if (!user || user.disabledAt || !user.passwordHash) {
+      // Burn the same Argon2 work as a real password check so timing
+      // does not enumerate accounts.
+      await this.verifyDummyPassword(dto.password);
       this.logger.warn({
         action: 'auth.login.failed',
         target: user?.id ?? 'unknown',

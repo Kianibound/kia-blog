@@ -31,9 +31,22 @@ export class CloudinaryService {
         {
           resource_type: 'image',
           folder: 'kia-blog',
+          // Server-side format allowlist (the multipart MIME check is
+          // client-supplied and spoofable): anything else is refused by
+          // Cloudinary before it is stored.
+          allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+          // Never return embedded metadata (EXIF/GPS) to callers.
+          image_metadata: false,
           // Cap the stored original: at most 1600px wide, quality 80.
           // Display sizes are requested per context via delivery URLs.
-          transformation: { width: 1600, crop: 'limit', quality: 80 },
+          // strip_profile drops the embedded ICC/EXIF profile from the
+          // stored original.
+          transformation: {
+            width: 1600,
+            crop: 'limit',
+            quality: 80,
+            flags: 'strip_profile',
+          },
         },
         (error, result) => {
           if (error || !result) {

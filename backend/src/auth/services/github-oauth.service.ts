@@ -14,6 +14,7 @@ import { AuthService } from '../auth.service';
 import { RolesService } from '../../roles/roles.service';
 import { isEmail } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
+import { normalizeEmail } from '../utils/normalize-email.util';
 
 export const GITHUB_FETCH = Symbol('GITHUB_FETCH');
 const digest = (value: string) =>
@@ -52,7 +53,11 @@ export class GithubOAuthService {
           !(
             url.protocol === 'http:' &&
             url.hostname === 'localhost' &&
-            this.config.get('NODE_ENV') !== 'production'
+            // Fail closed: plain-http localhost callbacks only in an
+            // explicitly declared development/test environment.
+            ['development', 'test'].includes(
+              this.config.get<string>('NODE_ENV') ?? '',
+            )
           ))
       )
         throw new Error();
@@ -183,7 +188,7 @@ export class GithubOAuthService {
     const user = await this.prisma.user
       .create({
         data: {
-          email,
+          email: normalizeEmail(email),
           name: displayName,
           emailVerified: true,
           roleId: role.id,

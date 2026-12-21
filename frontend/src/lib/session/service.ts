@@ -47,6 +47,11 @@ export type SessionServiceOptions = {
   /** Epoch seconds; injectable for deterministic tests. */
   now?: () => number;
   timeoutMs?: number;
+  /**
+   * Extra server-only headers for backend calls (client-IP forwarding +
+   * shared proxy secret). Resolved per request; never sent to the browser.
+   */
+  proxyHeaders?: () => Promise<Record<string, string>>;
 };
 
 export type MutationRequestInit = RequestInit & {
@@ -64,6 +69,13 @@ function readAccessToken(payload: unknown): string | null {
   return typeof token === "string" && token.length > 0 ? token : null;
 }
 
+/** Present only when the backend rotates refresh tokens on /auth/refresh. */
+function readRotatedRefreshToken(payload: unknown): string | null {
+  if (!isRecord(payload)) return null;
+  const token = payload.refreshToken;
+  return typeof token === "string" && token.length > 0 ? token : null;
+}
+
 /**
  * Server-only session service. Browser state is just an opaque session ID;
  * tokens, CSRF secrets and expiries live encrypted in the session store.
@@ -76,7 +88,15 @@ export class SessionService {
   private readonly fetchImpl: FetchLike;
   private readonly now: () => number;
   private readonly timeoutMs: number;
+  private readonly proxyHeaders?: () => Promise<Record<string, string>>;
   private readonly inFlight = new Map<string, Promise<string>>();
+  /**
+   * Latest record after a refresh in this instance. loadSession is
+   * request-cached, so without this a second call in the same request would
+   * see the pre-refresh record and could replay the rotated-out refresh
+   * token (which reuse-detection on the backend may treat as theft).
+   */
+  private readonly refreshedRecords = new Map<string, SessionRecord>();
 
   constructor(options: SessionServiceOptions) {
     if (options.encryptionKey.length !== 32)
@@ -88,6 +108,19 @@ export class SessionService {
     this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.now = options.now ?? (() => Math.floor(Date.now() / 1000));
     this.timeoutMs = options.timeoutMs ?? 5000;
+    this.proxyHeaders = options.proxyHeaders;
+  }
+
+  private async backendHeaders(
+    base: Record<string, string>,
+  ): Promise<Record<string, string>> {
+    if (!this.proxyHeaders) return base;
+    try {
+      // Proxy headers first so explicit call-site headers always win.
+      return { ...(await this.proxyHeaders()), ...base };
+    } catch {
+      return base;
+    }
   }
 
   private key(sessionId: string): string {
@@ -150,6 +183,11 @@ export class SessionService {
 
   async loadSession(sessionId: unknown): Promise<SessionRecord | null> {
     if (!isSessionId(sessionId)) return null;
+    const refreshed = this.refreshedRecords.get(sessionId);
+    if (refreshed) {
+      if (refreshed.refreshExpiresAt > this.now()) return refreshed;
+      this.refreshedRecords.delete(sessionId);
+    }
     return this.cachedLoadSession(sessionId);
   }
 
@@ -200,8 +238,11 @@ export class SessionService {
   }
 
   /**
-   * Nest reissues access tokens only; the refresh token is reused. Concurrent
-   * callers within one server instance share a single refresh request.
+   * Nest rotates refresh tokens: /auth/refresh returns
+   * { accessToken, refreshToken } and the old refresh token must never be
+   * replayed. A response without refreshToken (older backend) keeps the
+   * existing one. Concurrent callers within one server instance share a
+   * single refresh request.
    */
   async refreshAccessToken(sessionId: unknown): Promise<string> {
     if (!isSessionId(sessionId)) throw new UnauthenticatedError();
@@ -227,10 +268,10 @@ export class SessionService {
     try {
       response = await this.fetchImpl(`${this.apiBaseUrl}/auth/refresh`, {
         method: "POST",
-        headers: {
+        headers: await this.backendHeaders({
           "Content-Type": "application/json",
           Accept: "application/json",
-        },
+        }),
         body: JSON.stringify({ refreshToken: record.refreshToken }),
         cache: "no-store",
         signal: AbortSignal.timeout(this.timeoutMs),
@@ -254,22 +295,40 @@ export class SessionService {
     const accessToken = readAccessToken(payload);
     if (!accessToken) throw new AuthenticationUnavailableError();
 
+    // Rotation: persist the replacement refresh token (and its expiry) so
+    // the next refresh presents the new token, never the rotated-out one.
+    // The browser cookie keeps its original maxAge; the stored record may
+    // outlive it, which is harmless (no cookie, no session).
+    const rotatedRefreshToken = readRotatedRefreshToken(payload);
+    const refreshExpiresAt = rotatedRefreshToken
+      ? (decodeJwtExpiry(rotatedRefreshToken) ??
+        this.now() + DEFAULT_REFRESH_TTL_SECONDS)
+      : record.refreshExpiresAt;
+    if (refreshExpiresAt <= this.now()) {
+      await this.invalidate(sessionId);
+      throw new UnauthenticatedError();
+    }
+
     const refreshed: SessionRecord = {
       ...record,
       accessToken,
       accessExpiresAt:
         decodeJwtExpiry(accessToken) ?? this.now() + DEFAULT_ACCESS_TTL_SECONDS,
+      refreshToken: rotatedRefreshToken ?? record.refreshToken,
+      refreshExpiresAt,
     };
     const saved = await this.saveIfPresent(sessionId, refreshed);
     if (!saved) {
       // Logout/invalidation won the race. Never recreate the session.
       throw new UnauthenticatedError();
     }
+    this.refreshedRecords.set(sessionId, refreshed);
     return accessToken;
   }
 
   async invalidate(sessionId: unknown): Promise<void> {
     if (!isSessionId(sessionId)) return;
+    this.refreshedRecords.delete(sessionId);
     await this.store.delete(this.key(sessionId));
   }
 
@@ -281,10 +340,10 @@ export class SessionService {
       try {
         await this.fetchImpl(`${this.apiBaseUrl}/auth/logout`, {
           method: "POST",
-          headers: {
+          headers: await this.backendHeaders({
             "Content-Type": "application/json",
             Accept: "application/json",
-          },
+          }),
           body: JSON.stringify({ refreshToken: record.refreshToken }),
           cache: "no-store",
           signal: AbortSignal.timeout(this.timeoutMs),
@@ -347,6 +406,12 @@ export class SessionService {
   ): Promise<Response> {
     const send = async (token: string) => {
       const headers = new Headers(requestInit.headers);
+      // Proxy identity first; Authorization is set after and cannot be
+      // overridden by forwarded headers.
+      for (const [name, value] of Object.entries(
+        await this.backendHeaders({}),
+      ))
+        if (!headers.has(name)) headers.set(name, value);
       headers.set("Authorization", `Bearer ${token}`);
       return this.fetchImpl(this.apiUrl(path), {
         ...requestInit,

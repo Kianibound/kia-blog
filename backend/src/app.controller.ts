@@ -1,7 +1,21 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Headers,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AppService } from './app.service';
 import { PrismaService } from './database/prisma.service';
-import { ApiResponse } from '@nestjs/swagger';
+import { ApiHeader, ApiResponse } from '@nestjs/swagger';
+import { timingSafeSecretEqual } from './common/security/http-security';
+
+const healthResponseSchema = {
+  type: 'object',
+  required: ['status'],
+  properties: {
+    status: { type: 'string', enum: ['ok'] },
+  },
+};
 
 @Controller()
 export class AppController {
@@ -19,43 +33,41 @@ export class AppController {
     return this.appService.getHello();
   }
 
-  @ApiResponse({
-    status: 200,
-    schema: {
-      type: 'object',
-      required: ['status', 'timestamp'],
-      properties: {
-        status: { type: 'string', enum: ['ok'] },
-        timestamp: { type: 'string', format: 'date-time' },
-      },
-    },
-  })
+  /**
+   * Public liveness probe. Deliberately minimal (`{ status: 'ok' }`): no
+   * timestamp, version or dependency detail for unauthenticated callers.
+   */
+  @ApiResponse({ status: 200, schema: healthResponseSchema })
   @Get('health')
   getHealth() {
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-    };
+    return { status: 'ok' };
   }
 
+  /**
+   * Database round-trip used by the keep-alive script/cron to wake the
+   * database compute. Because it runs a real query it is not public: callers
+   * must send `x-health-secret` matching the `HEALTH_CHECK_SECRET` env value
+   * (timing-safe compare, fail-closed when the env value is unset).
+   */
+  @ApiHeader({
+    name: 'x-health-secret',
+    required: true,
+    description: 'Shared secret matching the HEALTH_CHECK_SECRET env value.',
+  })
+  @ApiResponse({ status: 200, schema: healthResponseSchema })
   @ApiResponse({
-    status: 200,
-    schema: {
-      type: 'object',
-      required: ['status', 'timestamp'],
-      properties: {
-        status: { type: 'string', enum: ['ok'] },
-        timestamp: { type: 'string', format: 'date-time' },
-      },
-    },
+    status: 401,
+    description: 'Missing or invalid health secret.',
   })
   @Get('health/db')
-  async getDbHealth() {
+  async getDbHealth(@Headers('x-health-secret') healthSecret?: string) {
+    if (
+      !timingSafeSecretEqual(healthSecret, process.env.HEALTH_CHECK_SECRET)
+    ) {
+      throw new UnauthorizedException();
+    }
     // Runs a real query so a keep-alive ping wakes the database compute.
     await this.prisma.$queryRaw`SELECT 1`;
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-    };
+    return { status: 'ok' };
   }
 }

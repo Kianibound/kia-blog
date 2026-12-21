@@ -1,18 +1,13 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ConflictException,
-  ExceptionFilter,
-} from '@nestjs/common';
+import { Catch } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
+import { AllExceptionsFilter } from './all-exceptions.filter';
 
+/**
+ * Prisma-scoped alias of the catch-all filter, kept for existing imports.
+ * It inherits the exact same handling (P2002 -> generic 409, any other
+ * Prisma failure -> generic 500 with no code/message leak), so registration
+ * order between this filter and `AllExceptionsFilter` cannot reopen the old
+ * behavior of rethrowing raw Prisma errors to the client.
+ */
 @Catch(Prisma.PrismaClientKnownRequestError)
-export class PrismaExceptionFilter implements ExceptionFilter {
-  catch(exception: Prisma.PrismaClientKnownRequestError, host: ArgumentsHost) {
-    if (exception.code === 'P2002') {
-      throw new ConflictException('A record with this value already exists.');
-    }
-
-    throw exception;
-  }
-}
+export class PrismaExceptionFilter extends AllExceptionsFilter {}

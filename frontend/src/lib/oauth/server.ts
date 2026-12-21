@@ -17,6 +17,7 @@ import {
   isOAuthProvider,
   type OAuthProvider,
 } from "./flow.ts";
+import { backendProxyHeaders } from "../backend-proxy-server.ts";
 
 export type OAuthCookie = {
   name: string;
@@ -33,7 +34,15 @@ function deps(provider: OAuthProvider) {
   return {
     provider,
     apiBaseUrl: config.apiBaseUrl,
-    fetchImpl: (input: string | URL, init?: RequestInit) => fetch(input, init),
+    // Forward client IP + proxy secret so backend OAuth rate limits are
+    // per-visitor; explicit call-site headers still win.
+    fetchImpl: async (input: string | URL, init?: RequestInit) => {
+      const merged = new Headers(await backendProxyHeaders());
+      new Headers(init?.headers).forEach((value, name) =>
+        merged.set(name, value),
+      );
+      return fetch(input, { ...init, headers: merged });
+    },
     store: new UpstashSessionStore({
       url: config.redisUrl,
       token: config.redisToken,

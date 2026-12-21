@@ -605,7 +605,11 @@ environment variable, frontend change or new infrastructure is required.
 
 ## API Documentation
 
-Swagger UI is available at:
+Swagger UI is fail-closed: it mounts only when `ENABLE_SWAGGER=true` is set
+explicitly, regardless of `NODE_ENV`. Leave it unset/false in production, so
+`/api` and `/api-json` return 404 there.
+
+When enabled, Swagger UI is available at:
 
 ```text
 /api
@@ -615,12 +619,6 @@ Local example:
 
 ```text
 http://localhost:3000/api
-```
-
-Production:
-
-```text
-https://kia-blog-pi.vercel.app/api
 ```
 
 Swagger can also be used to test authenticated endpoints using a JWT access token through the **Authorize** button.
@@ -672,8 +670,20 @@ NODE_ENV=development
 PORT=3000
 APP_URL=http://localhost:3000
 
-# CORS
-CORS_ORIGINS=http://localhost:3001
+# Swagger UI (/api): only the exact value "true" enables it. Off in production.
+ENABLE_SWAGGER=
+
+# CORS: browser never calls this API directly; leave empty to allow no
+# browser origin. Exact comma-separated origins only; "*" is never honored.
+CORS_ORIGINS=
+
+# Required by GET /health/db (x-health-secret header); keep-alive/cron send
+# the same value. Unset = endpoint closed.
+HEALTH_CHECK_SECRET=
+
+# Frontend server sends x-proxy-secret + x-client-ip with this shared secret
+# so throttling buckets by real client IP. Must match the frontend value.
+PROXY_SHARED_SECRET=
 
 # Database
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DATABASE
@@ -760,7 +770,7 @@ The API runs by default at:
 http://localhost:3000
 ```
 
-Health check:
+Health check (public, deliberately minimal):
 
 ```text
 GET /health
@@ -770,10 +780,13 @@ Example response:
 
 ```json
 {
-  "status": "ok",
-  "timestamp": "2026-10-03T10:00:00.000Z"
+  "status": "ok"
 }
 ```
+
+`GET /health/db` runs a real `SELECT 1` (keep-alive/cron) and is not public:
+it requires the `x-health-secret` header matching `HEALTH_CHECK_SECRET`
+(fail-closed when unset) and returns the same minimal body.
 
 ## Testing
 

@@ -76,7 +76,11 @@ describe('JwtAuthGuard', () => {
     jwtService.verifyAsync.mockResolvedValue(payload);
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(jwtService.verifyAsync).toHaveBeenCalledWith('valid');
+    expect(jwtService.verifyAsync).toHaveBeenCalledWith('valid', {
+      algorithms: ['HS256'],
+      issuer: 'kia-blog',
+      audience: 'kia-blog-access',
+    });
     expect(request).toHaveProperty('user', payload);
   });
 });

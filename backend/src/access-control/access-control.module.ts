@@ -5,6 +5,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { DatabaseModule } from '../database/database.module';
+import {
+  JWT_ACCESS_AUDIENCE,
+  JWT_ALGORITHM,
+  JWT_ISSUER,
+} from './jwt.constants';
 
 @Module({
   imports: [
@@ -15,6 +20,9 @@ import { DatabaseModule } from '../database/database.module';
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
         signOptions: {
+          algorithm: JWT_ALGORITHM,
+          issuer: JWT_ISSUER,
+          audience: JWT_ACCESS_AUDIENCE,
           expiresIn: Number(
             configService.getOrThrow<string>('JWT_ACCESS_EXPIRES_IN'),
           ),

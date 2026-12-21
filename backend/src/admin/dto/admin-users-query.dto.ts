@@ -1,6 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ROLE, type RoleName } from '../../roles/constants/role.constants';
 
 export class AdminUsersQueryDto {
@@ -32,9 +40,11 @@ export class AdminUsersQueryDto {
   role?: RoleName;
 
   @ApiPropertyOptional({
+    maxLength: 100,
     description: 'Case-insensitive match on name, email or username.',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   search?: string;
 }

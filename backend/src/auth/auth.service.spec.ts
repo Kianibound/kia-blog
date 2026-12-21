@@ -102,3 +102,113 @@ describe('AuthService failed-login logging', () => {
     createSession.mockRestore();
   });
 });
+
+describe('AuthService email normalization and dev-link gating', () => {
+  const buildRegisterService = () => {
+    const create = jest.fn(async (data: Record<string, unknown>) => ({
+      id: 'user-1',
+      ...data,
+    }));
+    const service = new AuthService(
+      { create } as unknown as UsersService,
+      {} as TokenService,
+      {
+        createAndSend: jest.fn(async () => 'https://example.test/verify'),
+      } as unknown as EmailVerificationService,
+      {} as PasswordResetService,
+      {} as SessionService,
+      {
+        findRequiredByName: jest.fn(async () => ({ id: 'role-user' })),
+      } as unknown as RolesService,
+    );
+    return { create, service };
+  };
+
+  const dto = {
+    email: '  Owner@Example.COM ',
+    password: 'CorrectPassword123!',
+  };
+
+  afterEach(() => {
+    delete process.env.ALLOW_DEV_AUTH_LINKS;
+    delete process.env.NODE_ENV;
+  });
+
+  it('registers with the normalized email', async () => {
+    const { create, service } = buildRegisterService();
+    await service.register(dto);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'owner@example.com' }),
+    );
+  });
+
+  it('omits verificationUrl when NODE_ENV is unset (fail closed)', async () => {
+    delete process.env.NODE_ENV;
+    delete process.env.ALLOW_DEV_AUTH_LINKS;
+    const { service } = buildRegisterService();
+    const result = await service.register(dto);
+    expect(result).not.toHaveProperty('verificationUrl');
+  });
+
+  it('omits verificationUrl in production even with the opt-in', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.ALLOW_DEV_AUTH_LINKS = 'true';
+    const { service } = buildRegisterService();
+    const result = await service.register(dto);
+    expect(result).not.toHaveProperty('verificationUrl');
+  });
+
+  it('includes verificationUrl only with opt-in outside production', async () => {
+    process.env.NODE_ENV = 'development';
+    process.env.ALLOW_DEV_AUTH_LINKS = 'true';
+    const { service } = buildRegisterService();
+    const result = await service.register(dto);
+    expect(result).toHaveProperty(
+      'verificationUrl',
+      'https://example.test/verify',
+    );
+  });
+
+  it('looks up login by normalized email and refuses unknown accounts', async () => {
+    const findByEmailForAuth = jest.fn(async () => null);
+    const service = new AuthService(
+      { findByEmailForAuth } as unknown as UsersService,
+      {} as TokenService,
+      {} as EmailVerificationService,
+      {} as PasswordResetService,
+      {} as SessionService,
+      {} as RolesService,
+    );
+    await expect(
+      service.login({
+        email: '  Owner@Example.COM ',
+        password: 'CorrectPassword123!',
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(findByEmailForAuth).toHaveBeenCalledWith('owner@example.com');
+  });
+
+  it('refuses disabled and passwordless accounts with the same error', async () => {
+    for (const account of [
+      { id: 'u1', disabledAt: new Date(), passwordHash: 'x' },
+      { id: 'u2', disabledAt: null, passwordHash: null },
+    ]) {
+      const service = new AuthService(
+        {
+          findByEmailForAuth: jest.fn(async () => account),
+        } as unknown as UsersService,
+        {} as TokenService,
+        {} as EmailVerificationService,
+        {} as PasswordResetService,
+        {} as SessionService,
+        {} as RolesService,
+      );
+      await expect(
+        service.login({
+          email: 'owner@example.com',
+          password: 'CorrectPassword123!',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+  });
+});

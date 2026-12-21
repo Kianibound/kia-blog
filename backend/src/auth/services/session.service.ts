@@ -44,9 +44,20 @@ export class SessionService {
       },
     });
 
+    this.logger.log({ action: 'auth.logout_all', target: userId });
     return {
       message: 'Logged out from all devices successfully.',
     };
+  }
+
+  // Revoke every active session for the user. Used on refresh-token
+  // reuse: a revoked token being presented again means it was copied,
+  // so no session for this account can be trusted anymore.
+  private async revokeAllSessions(userId: string) {
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   async refresh(refreshToken: string) {
@@ -64,11 +75,12 @@ export class SessionService {
       throw new UnauthorizedException('Invalid or expired refresh token.');
     }
 
-    // Find active refresh-token sessions for this user
+    // Find this user's unexpired sessions, revoked ones included: a match
+    // against a revoked row is token reuse and must be detected, not
+    // treated as an unknown token.
     const tokens = await this.prisma.refreshToken.findMany({
       where: {
         userId: payload.sub,
-        revokedAt: null,
         expiresAt: {
           gt: new Date(),
         },
@@ -83,13 +95,25 @@ export class SessionService {
       })),
     );
 
-    const validToken = matches.find((item) => item.matches);
+    const matched = matches.find((item) => item.matches);
 
-    if (!validToken) {
+    if (!matched) {
       this.logger.warn({
         action: 'auth.refresh.failed',
         target: payload.sub,
         reason: 'unknown_session',
+      });
+      throw new UnauthorizedException('Invalid or expired refresh token.');
+    }
+
+    if (matched.token.revokedAt) {
+      // Reuse of an already-rotated/revoked refresh token: revoke every
+      // session for this user and refuse. Identifiers only in the log.
+      await this.revokeAllSessions(payload.sub);
+      this.logger.warn({
+        action: 'auth.refresh.reuse_detected',
+        target: payload.sub,
+        session: matched.token.id,
       });
       throw new UnauthorizedException('Invalid or expired refresh token.');
     }
@@ -131,15 +155,51 @@ export class SessionService {
       throw new UnauthorizedException('User role is invalid.');
     }
 
-    // Create a new access token with the user's current role
+    // Rotate: claim the presented session with a conditional write so two
+    // concurrent refreshes of the same token cannot both succeed. The
+    // loser is indistinguishable from reuse, so it revokes everything.
+    const claimed = await this.prisma.refreshToken.updateMany({
+      where: { id: matched.token.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (claimed.count !== 1) {
+      await this.revokeAllSessions(payload.sub);
+      this.logger.warn({
+        action: 'auth.refresh.reuse_detected',
+        target: payload.sub,
+        session: matched.token.id,
+      });
+      throw new UnauthorizedException('Invalid or expired refresh token.');
+    }
+
+    // Issue the replacement refresh token and store only its hash. The
+    // client must replace its stored refresh token with this one; the
+    // presented token is revoked from this moment on.
+    const newRefreshToken = await this.tokenService.createRefreshToken({
+      sub: user.id,
+    });
+    const session = await this.storeRefreshToken(
+      user.id,
+      newRefreshToken,
+      new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    );
+
+    // Create a new access token with the user's current role, bound to
+    // the new session so the previous access token stops working too.
     const accessToken = await this.tokenService.createAccessToken({
       sub: user.id,
       email: user.email,
       role: user.role.name,
-      sid: validToken.token.id,
+      sid: session.id,
+    });
+    this.logger.log({
+      action: 'auth.refresh.rotated',
+      target: user.id,
+      session: session.id,
     });
     return {
       accessToken,
+      refreshToken: newRefreshToken,
     };
   }
   async logout(refreshToken: string) {

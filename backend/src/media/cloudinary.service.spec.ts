@@ -10,7 +10,7 @@ type UploadCallback = (
 ) => void;
 
 describe('CloudinaryService', () => {
-  it('caps stored uploads at 1600px wide with quality 80', async () => {
+  it('caps uploads, allowlists formats and strips embedded profiles', async () => {
     const config = {
       getOrThrow: jest.fn(() => 'test-value'),
     } as unknown as ConfigService;
@@ -46,7 +46,14 @@ describe('CloudinaryService', () => {
         expect.objectContaining({
           resource_type: 'image',
           folder: 'kia-blog',
-          transformation: { width: 1600, crop: 'limit', quality: 80 },
+          allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+          image_metadata: false,
+          transformation: {
+            width: 1600,
+            crop: 'limit',
+            quality: 80,
+            flags: 'strip_profile',
+          },
         }),
         expect.any(Function),
       );

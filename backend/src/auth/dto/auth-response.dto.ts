@@ -10,6 +10,14 @@ export class AccessTokenResponseDto {
   accessToken: string;
 }
 
+export class RefreshTokenResponseDto extends AccessTokenResponseDto {
+  @ApiProperty({
+    description:
+      'Rotated refresh credential. The presented refresh token is revoked; store this replacement and never reuse the old one (reuse revokes every session).',
+  })
+  refreshToken: string;
+}
+
 export class LoginResponseDto extends AccessTokenResponseDto {
   @ApiProperty({
     description:
@@ -27,13 +35,17 @@ export class RegisterResponseDto extends MessageResponseDto {
       'Created USER account; registration does not return session tokens.',
   })
   user: UserResponseDto;
-  @ApiPropertyOptional({ description: 'Only returned outside production.' })
+  @ApiPropertyOptional({
+    description:
+      'Only returned when ALLOW_DEV_AUTH_LINKS=true outside production.',
+  })
   verificationUrl?: string;
 }
 
 export class ForgotPasswordResponseDto extends MessageResponseDto {
   @ApiPropertyOptional({
-    description: 'Only returned outside production for an existing account.',
+    description:
+      'Only returned for an existing account when ALLOW_DEV_AUTH_LINKS=true outside production.',
   })
   resetUrl?: string;
 }

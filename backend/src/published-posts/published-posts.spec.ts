@@ -423,7 +423,13 @@ describe('Published Post visibility across features', () => {
     });
     expect(repository.comment.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'parent-published', deletedAt: null, post: extraRule },
+        where: {
+          id: 'parent-published',
+          deletedAt: null,
+          parentId: null,
+          status: 'APPROVED',
+          post: extraRule,
+        },
       }),
     );
     expect(repository.bookmark.findMany).toHaveBeenCalledWith(

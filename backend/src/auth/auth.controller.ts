@@ -1,7 +1,7 @@
 import {
   RegisterResponseDto,
   LoginResponseDto,
-  AccessTokenResponseDto,
+  RefreshTokenResponseDto,
   ForgotPasswordResponseDto,
 } from './dto/auth-response.dto';
 import { UserResponseDto } from '../users/dto/user-response.dto';
@@ -248,7 +248,11 @@ export class AuthController {
     return this.authService.getMe(user.sub);
   }
 
-  @ApiOperation({ summary: 'Refresh the access token' })
+  @ApiOperation({
+    summary: 'Refresh the access token (rotates the refresh token)',
+    description:
+      'Returns a new access token and a replacement refresh token; the presented refresh token is revoked. Reusing a revoked refresh token revokes every session for the account.',
+  })
   @ApiBody({
     type: RefreshTokenDto,
     examples: {
@@ -260,9 +264,10 @@ export class AuthController {
     },
   })
   @ApiResponse({
-    type: AccessTokenResponseDto,
+    type: RefreshTokenResponseDto,
     status: 200,
-    description: 'A new access token is returned.',
+    description:
+      'A new access token and the rotated refresh token are returned.',
   })
   @HttpCode(200)
   @Post('refresh')

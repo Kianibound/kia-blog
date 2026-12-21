@@ -9,6 +9,11 @@ import { JwtService } from '@nestjs/jwt';
 import type { AccessTokenPayload } from '../types/access-token-payload.type';
 import { PrismaService } from '../../database/prisma.service';
 import { isRoleName } from '../../roles/constants/role.constants';
+import {
+  JWT_ACCESS_AUDIENCE,
+  JWT_ALGORITHM,
+  JWT_ISSUER,
+} from '../jwt.constants';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -29,7 +34,11 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload =
-        await this.jwtService.verifyAsync<AccessTokenPayload>(token);
+        await this.jwtService.verifyAsync<AccessTokenPayload>(token, {
+          algorithms: [JWT_ALGORITHM],
+          issuer: JWT_ISSUER,
+          audience: JWT_ACCESS_AUDIENCE,
+        });
 
       if (
         typeof payload.sub !== 'string' ||

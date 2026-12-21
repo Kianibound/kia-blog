@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsEnum,
   IsNotEmpty,
@@ -17,9 +18,10 @@ import { RichDocumentConstraint } from '../rich-document';
 import { TiptapDocumentDto } from './tiptap-document.dto';
 
 export class CreatePostDto {
-  @ApiProperty({ minLength: 1 })
+  @ApiProperty({ minLength: 1, maxLength: 300 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(300)
   title: string;
 
   @ApiPropertyOptional({
@@ -59,6 +61,7 @@ export class CreatePostDto {
   slug?: string;
 
   @ApiPropertyOptional({
+    type: String,
     maxLength: 320,
     nullable: true,
     description:
@@ -97,12 +100,14 @@ export class CreatePostDto {
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   @IsUUID('4', { each: true })
   categoryIds?: string[];
 
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   @IsUUID('4', { each: true })
   tagIds?: string[];
 }

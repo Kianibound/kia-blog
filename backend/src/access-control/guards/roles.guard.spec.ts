@@ -10,9 +10,14 @@ describe('RolesGuard', () => {
   const createFixture = (
     requiredRoles: RoleName[] | undefined,
     currentRole: RoleName = ROLE.USER,
+    allowAnyAuthenticatedRole = false,
   ) => {
     const reflector = {
-      getAllAndOverride: jest.fn(() => requiredRoles),
+      getAllAndOverride: jest.fn((key: string) =>
+        key === 'anyAuthenticatedRole'
+          ? allowAnyAuthenticatedRole
+          : requiredRoles,
+      ),
     };
     const context = {
       getHandler: jest.fn(),
@@ -32,8 +37,20 @@ describe('RolesGuard', () => {
     return { context, guard };
   };
 
-  it('allows a route without role metadata', () => {
+  it('fails closed on a route without role metadata', () => {
     const { context, guard } = createFixture(undefined);
+
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+  });
+
+  it('fails closed on empty role metadata', () => {
+    const { context, guard } = createFixture([]);
+
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+  });
+
+  it('allows any authenticated role only with the explicit marker', () => {
+    const { context, guard } = createFixture(undefined, ROLE.USER, true);
 
     expect(guard.canActivate(context)).toBe(true);
   });

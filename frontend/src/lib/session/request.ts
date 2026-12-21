@@ -17,6 +17,7 @@ import {
 } from "./read-handler.ts";
 import { SessionService } from "./service.ts";
 import { UpstashSessionStore } from "./store.ts";
+import { backendProxyHeaders } from "../backend-proxy-server.ts";
 import type { SessionCredentials } from "./service.ts";
 
 let cachedConfig: SessionConfig | null = null;
@@ -39,6 +40,9 @@ export function getSessionService(): SessionService {
     encryptionKey: parseEncryptionKey(config.encryptionKey),
     apiBaseUrl: config.apiBaseUrl,
     appOrigin: config.appOrigin,
+    // Forward the real client IP (+ shared proxy secret) so backend
+    // per-IP rate limits see visitors, not one shared egress address.
+    proxyHeaders: backendProxyHeaders,
     // Refresh concurrently arrives at most once per session per instance.
   });
   return cachedService;

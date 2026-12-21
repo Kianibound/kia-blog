@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CommentsService } from './comments.service';
 import type { PrismaService } from '../database/prisma.service';
 import type { PublishedPosts } from '../published-posts/published-posts';
@@ -11,6 +11,7 @@ describe('CommentsService reject and sample seed', () => {
     updateMany: jest.fn<(args: unknown) => Promise<unknown>>(),
     update: jest.fn<(args: unknown) => Promise<unknown>>(),
     findUnique: jest.fn<(args: unknown) => Promise<unknown>>(),
+    findFirst: jest.fn<(args: unknown) => Promise<unknown>>(),
     create: jest.fn<(args: unknown) => Promise<unknown>>(),
   };
   const post = {
@@ -23,9 +24,13 @@ describe('CommentsService reject and sample seed', () => {
       Promise.all(operations),
     ),
   };
+  const publishedPosts = {
+    where: jest.fn(() => ({ status: 'PUBLISHED' })),
+    requireById: jest.fn(async () => undefined),
+  };
   const service = new CommentsService(
     prisma as unknown as PrismaService,
-    {} as PublishedPosts,
+    publishedPosts as unknown as PublishedPosts,
   );
 
   beforeEach(() => {
@@ -139,6 +144,46 @@ describe('CommentsService reject and sample seed', () => {
     await expect(service.seedSampleComments('admin-1')).rejects.toBeInstanceOf(
       ConflictException,
     );
+    expect(comment.create).not.toHaveBeenCalled();
+  });
+
+  it('only allows replies to an APPROVED root comment (depth cap)', async () => {
+    comment.findFirst.mockResolvedValue({ id: 'c-1', postId: 'p-1' });
+    comment.create.mockImplementation(async (args: unknown) => ({
+      id: 'c-2',
+      ...(args as { data: Record<string, unknown> }).data,
+    }));
+    await expect(
+      service.reply('c-1', 'u-1', 'USER', { content: 'reply' }),
+    ).resolves.toMatchObject({ parentId: 'c-1', postId: 'p-1', status: 'PENDING' });
+    // The parent lookup itself enforces APPROVED + root + published post.
+    expect(comment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'c-1',
+          parentId: null,
+          status: 'APPROVED',
+          deletedAt: null,
+        }),
+      }),
+    );
+  });
+
+  it('refuses replies to PENDING/REJECTED or nested parents for users', async () => {
+    comment.findFirst.mockResolvedValue(null);
+    await expect(
+      service.reply('c-pending', 'u-1', 'USER', { content: 'reply' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(comment.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the admin 409 for an existing but unapproved parent', async () => {
+    comment.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'c-pending' });
+    await expect(
+      service.reply('c-pending', 'admin-1', 'ADMIN', { content: 'reply' }),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(comment.create).not.toHaveBeenCalled();
   });
 });
