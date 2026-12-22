@@ -1,5 +1,9 @@
 import { jest } from '@jest/globals';
-import { Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
 import type { UsersService } from '../users/users.service';
@@ -95,11 +99,54 @@ describe('AuthService failed-login logging', () => {
       .spyOn(service, 'createSession')
       .mockResolvedValue({ accessToken: 'a', refreshToken: 'r' } as never);
 
-    await service.login({ email, password });
+    await service.login({ email, password }, 'admin');
 
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(warn).not.toHaveBeenCalled();
     createSession.mockRestore();
+  });
+
+  it('rejects a correct admin password on the public portal', async () => {
+    const createSession = jest.spyOn(service, 'createSession');
+    await expect(service.login({ email, password }, 'public')).rejects.toEqual(
+      expect.objectContaining({
+        response: expect.objectContaining({
+          code: 'ADMIN_PORTAL_REQUIRED',
+        }),
+      }),
+    );
+    await expect(
+      service.login({ email, password }, 'public'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(createSession).not.toHaveBeenCalled();
+    createSession.mockRestore();
+  });
+
+  it('keeps a wrong admin password generic on the public portal', async () => {
+    await expect(
+      service.login({ email, password: 'WrongPassword123!' }, 'public'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects a non-admin account on the admin portal generically', async () => {
+    findByEmailForAuth.mockResolvedValueOnce(
+      user({
+        passwordHash: await argon2.hash(password),
+        role: { name: 'USER' },
+      }),
+    );
+    await expect(
+      service.login({ email, password }, 'admin'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('never creates an ADMIN session from OAuth', async () => {
+    await expect(
+      service.createSession(
+        { id: 'user-1', email, disabledAt: null, role: { name: 'ADMIN' } },
+        'oauth',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
 

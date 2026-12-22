@@ -27,6 +27,7 @@ export function validateEmailValue(value: unknown): string {
 
 export function authFailureMessage(
   kind:
+    | "admin-portal-required"
     | "invalid-credentials"
     | "duplicate-email"
     | "rate-limit"
@@ -37,6 +38,8 @@ export function authFailureMessage(
   operation: "login" | "register",
 ): string {
   switch (kind) {
+    case "admin-portal-required":
+      return "این حساب ادمینه و از این صفحه وارد نمی‌شه. از صفحه‌ی اختصاصی ورود ادمین وارد شو.";
     case "invalid-credentials":
       return "ایمیل یا گذرواژه نادرست است.";
     case "duplicate-email":
@@ -80,6 +83,7 @@ export type RecoveryOperation =
 
 export function recoveryFailureMessage(
   kind:
+    | "admin-portal-required"
     | "invalid-credentials"
     | "duplicate-email"
     | "rate-limit"

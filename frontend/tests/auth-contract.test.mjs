@@ -614,3 +614,45 @@ test("reset success reports sessions closed; invalid token stays generic", async
   assert.equal(invalid.status, "error");
   assert.match(invalid.message, /معتبر نیست یا منقضی شده/);
 });
+
+test("admin portal login uses the dedicated endpoint and secret header", async () => {
+  let request;
+  const result = await loginWithNest(
+    { email: "admin@example.test", password: "Secret1!" },
+    {
+      ...client(async (url, init) => {
+        request = { url: String(url), headers: init.headers };
+        return jsonResponse({
+          accessToken: "access-token",
+          refreshToken: "refresh-token",
+          user: { ...USER, role: { name: "ADMIN" } },
+        });
+      }),
+      adminPortalSecret: "portal-secret",
+    },
+  );
+  assert.equal(request.url, "https://api.test/auth/admin-login");
+  assert.equal(request.headers["x-admin-portal-secret"], "portal-secret");
+  assert.equal(result.user.role, "ADMIN");
+});
+
+test("correct admin password on public login maps to the portal message", async () => {
+  await assert.rejects(
+    loginWithNest(
+      { email: "admin@example.test", password: "Secret1!" },
+      client(async () =>
+        jsonResponse(
+          { code: "ADMIN_PORTAL_REQUIRED", message: "use admin page" },
+          403,
+        ),
+      ),
+    ),
+    (error) =>
+      error instanceof AuthRequestError &&
+      error.kind === "admin-portal-required",
+  );
+  assert.match(
+    authFailureMessage("admin-portal-required", "login"),
+    /صفحه‌ی اختصاصی ورود ادمین/,
+  );
+});

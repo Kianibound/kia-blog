@@ -166,7 +166,7 @@ export class GithubOAuthService {
       where: { subject },
       include: { user: { include: { role: true } } },
     });
-    if (linked) return this.auth.createSession(linked.user);
+    if (linked) return this.auth.createSession(linked.user, 'oauth');
     let email: string;
     try {
       email = await this.verifiedPrimaryEmail(accessToken);
@@ -208,7 +208,7 @@ export class GithubOAuthService {
         }
         throw error;
       });
-    return this.auth.createSession(user);
+    return this.auth.createSession(user, 'oauth');
   }
 
   private async verifiedPrimaryEmail(token: string): Promise<string> {

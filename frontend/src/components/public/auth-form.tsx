@@ -48,6 +48,8 @@ type Props = {
   next?: string;
   notice?: string;
   available?: boolean;
+  /** Dedicated admin login page: no OAuth, no register/forgot links. */
+  admin?: boolean;
 };
 
 export function AuthForm({
@@ -57,9 +59,10 @@ export function AuthForm({
   next = "/",
   notice,
   available = true,
+  admin = false,
 }: Props) {
   const registration = mode === "register";
-  const title = registration ? "ثبت‌نام" : "ورود";
+  const title = registration ? "ثبت‌نام" : admin ? "ورود ادمین" : "ورود";
   const [state, formAction, pending] = useActionState(
     action,
     initialAuthFormState,
@@ -184,6 +187,8 @@ export function AuthForm({
         <h1 className="text-center text-2xl font-black">{title}</h1>
         {registration ? (
           <p className="text-center text-sm text-muted-foreground">یه حساب بساز تا بتونی مقاله بنویسی و نظر بدی.</p>
+        ) : admin ? (
+          <p className="text-center text-sm text-muted-foreground">این صفحه فقط برای ورود ادمینه.</p>
         ) : (
           <p className="text-center text-sm text-muted-foreground">خوش برگشتی! برای ادامه وارد حسابت شو.</p>
         )}
@@ -268,7 +273,7 @@ export function AuthForm({
             </p>
           </Field>
 
-          {!registration && (
+          {!registration && !admin && (
             <p className="text-sm text-muted-foreground">
               <Link
                 href="/forgot-password"
@@ -325,6 +330,8 @@ export function AuthForm({
           </Button>
         </form>
 
+        {!admin && (
+          <>
         <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
           <span className="h-px flex-1 bg-border" />
           {registration ? "یا ثبت‌نام با" : "یا ورود با"}
@@ -346,6 +353,8 @@ export function AuthForm({
           </Link>
         </div>
         <p className="text-center text-sm text-muted-foreground">{oauthMessages.help}</p>
+          </>
+        )}
 
         <div className="min-h-12" aria-live="polite" aria-atomic="true">
           {state.status === "error" && !state.field && (
@@ -355,6 +364,7 @@ export function AuthForm({
           )}
         </div>
 
+        {!admin && (
         <p className="text-center text-sm text-muted-foreground">
           {registration ? "قبلاً حساب ساختی؟ " : "هنوز حساب نداری؟ "}
           <Link
@@ -364,6 +374,7 @@ export function AuthForm({
             {registration ? "وارد شو" : "ثبت‌نام کن"}
           </Link>
         </p>
+        )}
       </div>
     </Card>
   );

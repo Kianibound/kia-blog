@@ -148,7 +148,7 @@ export class GoogleOAuthService {
       where: { subject: identity.sub },
       include: { user: { include: { role: true } } },
     });
-    if (linked) return this.auth.createSession(linked.user);
+    if (linked) return this.auth.createSession(linked.user, 'oauth');
     // Email is not a provider identity. Never attach Google to an existing User
     // on the strength of matching email, including case variants.
     const collision = await this.prisma.user.findFirst({
@@ -183,6 +183,6 @@ export class GoogleOAuthService {
         }
         throw error;
       });
-    return this.auth.createSession(user);
+    return this.auth.createSession(user, 'oauth');
   }
 }

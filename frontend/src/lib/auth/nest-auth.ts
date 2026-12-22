@@ -20,6 +20,7 @@ export type RegisterResult = {
 };
 
 export type AuthFailureKind =
+  | "admin-portal-required"
   | "invalid-credentials"
   | "duplicate-email"
   | "rate-limit"
@@ -86,12 +87,18 @@ export function parseAuthenticatedUser(
 
 export async function loginWithNest(
   credentials: { email: string; password: string },
-  options: AuthClientOptions,
+  options: AuthClientOptions & {
+    /** Dedicated admin portal: separate endpoint + shared secret header. */
+    adminPortalSecret?: string;
+  },
 ): Promise<LoginResult> {
   const payload = await postAuth(
     options,
-    "/auth/login",
+    options.adminPortalSecret ? "/auth/admin-login" : "/auth/login",
     { email: credentials.email, password: credentials.password },
+    options.adminPortalSecret
+      ? { "x-admin-portal-secret": options.adminPortalSecret }
+      : undefined,
   );
   const user = parseAuthenticatedUser(payload.user);
   if (
@@ -143,6 +150,7 @@ async function postAuth(
   options: AuthClientOptions,
   path: string,
   body: Record<string, string>,
+  extraHeaders?: Record<string, string>,
 ): Promise<Record<string, unknown>> {
   const fetchImpl =
     options.fetchImpl ?? ((input: string | URL, init?: RequestInit) =>
@@ -153,6 +161,7 @@ async function postAuth(
       method: "POST",
       headers: {
         ...options.proxyHeaders,
+        ...extraHeaders,
         Accept: "application/json",
         "Content-Type": "application/json",
       },
@@ -166,7 +175,17 @@ async function postAuth(
     throw new AuthRequestError("uncertain");
   }
 
-  if (!response.ok) throw new AuthRequestError(failureForStatus(response.status));
+  if (!response.ok) {
+    // The one error code the UI acts on: a correct admin password on
+    // the public login page. Everything else stays a generic kind;
+    // upstream bodies are never surfaced.
+    if (response.status === 403) {
+      const body: unknown = await response.json().catch(() => null);
+      if (isRecord(body) && body.code === "ADMIN_PORTAL_REQUIRED")
+        throw new AuthRequestError("admin-portal-required");
+    }
+    throw new AuthRequestError(failureForStatus(response.status));
+  }
 
   let payload: unknown;
   try {

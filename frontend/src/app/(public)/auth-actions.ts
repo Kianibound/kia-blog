@@ -393,3 +393,57 @@ export async function resetPasswordAction(
     };
   }
 }
+
+
+/**
+ * Dedicated admin login. The page path and the portal secret live
+ * only in server env (ADMIN_LOGIN_PATH / ADMIN_LOGIN_SECRET); the
+ * secret is sent server-to-server to Nest, which rejects ADMIN
+ * accounts on the public login endpoint and non-admin accounts here.
+ * Result renders under the same form — no alert, no notification.
+ */
+export async function adminLoginAction(
+  _previous: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const adminPortalSecret = process.env.ADMIN_LOGIN_SECRET?.trim();
+  if (!adminPortalSecret)
+    return {
+      status: "error",
+      message: authFailureMessage("unavailable", "login"),
+    };
+  let result: Awaited<ReturnType<typeof executeLogin>>;
+  try {
+    const requestHeaders = await headers();
+    result = await executeLogin(
+      {
+        email: readField(formData, "email"),
+        password: readField(formData, "password"),
+        next: "/dashboard",
+        csrfToken: formData.get("csrfToken"),
+        origin: requestHeaders.get("origin"),
+      },
+      {
+        expectedOrigin: loadAppOrigin(),
+        csrfSecret: loadAuthCsrfSecret(),
+        loginNest: (credentials) =>
+          backendProxyHeaders().then((proxyHeaders) =>
+            loginWithNest(credentials, {
+              apiBaseUrl: loadApiBaseUrl(),
+              proxyHeaders,
+              adminPortalSecret,
+            }),
+          ),
+        createSession: createBrowserSession,
+      },
+    );
+  } catch {
+    return {
+      status: "error",
+      message: authFailureMessage("unavailable", "login"),
+    };
+  }
+  if (result.status !== "success") return result;
+  await writeViewerHintForUser(result.user);
+  redirect(`/dashboard?loggedIn=1&role=${result.user.role}`);
+}

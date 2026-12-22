@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
 } from '@nestjs/common';
@@ -110,7 +111,17 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
+  /**
+   * Portal separation: ADMIN accounts can only sign in through the
+   * dedicated admin portal (POST /auth/admin-login, which itself
+   * requires the frontend-server shared secret). The public login
+   * rejects a correct admin password with ADMIN_PORTAL_REQUIRED so
+   * the form can point the admin to the dedicated page; a wrong
+   * password stays the generic error, so the admin email cannot be
+   * probed. Non-admin accounts are rejected on the admin portal
+   * with the same generic error.
+   */
+  async login(dto: LoginDto, portal: 'public' | 'admin' = 'public') {
     // Find the user with password hash and role for authentication
     const user = await this.usersService.findByEmailForAuth(
       normalizeEmail(dto.email),
@@ -145,15 +156,50 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password.');
     }
 
+    const isAdmin = user.role?.name === 'ADMIN';
+    if (isAdmin && portal !== 'admin') {
+      this.logger.warn({
+        action: 'auth.login.failed',
+        target: user.id,
+        reason: 'admin_portal_required',
+      });
+      throw new ForbiddenException({
+        code: 'ADMIN_PORTAL_REQUIRED',
+        message:
+          'Admin accounts must sign in through the dedicated admin login page.',
+      });
+    }
+    if (!isAdmin && portal === 'admin') {
+      this.logger.warn({
+        action: 'auth.login.failed',
+        target: user.id,
+        reason: 'admin_portal_only',
+      });
+      throw new UnauthorizedException('Invalid email or password.');
+    }
+
     return this.createSession(user);
   }
 
-  async createSession(user: {
-    id: string;
-    email: string;
-    disabledAt: Date | null;
-    role: { name: string } | null;
-  }) {
+  async createSession(
+    user: {
+      id: string;
+      email: string;
+      disabledAt: Date | null;
+      role: { name: string } | null;
+    },
+    source: 'password' | 'oauth' = 'password',
+  ) {
+    // OAuth never creates an ADMIN session: the admin account signs
+    // in only with email + password on the dedicated admin page.
+    if (source === 'oauth' && user.role?.name === 'ADMIN') {
+      this.logger.warn({
+        action: 'auth.login.failed',
+        target: user.id,
+        reason: 'admin_oauth_blocked',
+      });
+      throw new UnauthorizedException('Account is unavailable.');
+    }
     if (user.disabledAt)
       throw new UnauthorizedException('Account is unavailable.');
 

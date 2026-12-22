@@ -12,11 +12,15 @@ import {
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
+  Headers,
   HttpCode,
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { timingSafeEqual } from 'node:crypto';
 import { AuthService } from './auth.service';
 import { GoogleOAuthService } from './services/google-oauth.service';
 import { GithubOAuthService } from './services/github-oauth.service';
@@ -54,7 +58,25 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly googleOAuth: GoogleOAuthService,
     private readonly githubOAuth: GithubOAuthService,
+    private readonly configService: ConfigService,
   ) {}
+
+  /**
+   * The admin portal endpoint only answers the frontend server:
+   * it must present the shared ADMIN_LOGIN_SECRET (same value in
+   * the frontend server env and here). Unset secret = closed.
+   * Direct API callers and the public login page cannot use it.
+   */
+  private assertAdminPortalSecret(presented: string | undefined): void {
+    const expected =
+      this.configService.get<string>('ADMIN_LOGIN_SECRET')?.trim() ?? '';
+    const given = presented?.trim() ?? '';
+    const ok =
+      expected.length > 0 &&
+      given.length === expected.length &&
+      timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+    if (!ok) throw new ForbiddenException('Forbidden.');
+  }
 
   @Post('github')
   @HttpCode(200)
@@ -232,7 +254,41 @@ export class AuthController {
     },
   })
   login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+    return this.authService.login(dto, 'public');
+  }
+
+  @ApiOperation({
+    summary: 'Admin login (dedicated portal, server adapter only)',
+    description:
+      'Requires the x-admin-portal-secret header matching ' +
+      'ADMIN_LOGIN_SECRET. Only ADMIN accounts can sign in here; ' +
+      'ADMIN accounts are rejected on the public login endpoint.',
+  })
+  @ApiBody({ type: LoginDto })
+  @ApiResponse({
+    type: LoginResponseDto,
+    status: 200,
+    description: 'Admin login successful.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 403,
+    description: 'Admin portal secret missing or invalid.',
+  })
+  @HttpCode(200)
+  @Post('admin-login')
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60_000,
+    },
+  })
+  adminLogin(
+    @Body() dto: LoginDto,
+    @Headers('x-admin-portal-secret') portalSecret: string | undefined,
+  ) {
+    this.assertAdminPortalSecret(portalSecret);
+    return this.authService.login(dto, 'admin');
   }
 
   @ApiBearerAuth('access-token')
