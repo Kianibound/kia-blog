@@ -694,10 +694,13 @@ JWT_ACCESS_SECRET=replace_with_a_strong_secret
 JWT_ACCESS_EXPIRES_IN=3600
 JWT_REFRESH_SECRET=replace_with_another_strong_secret
 
-# Email
-EMAIL_ENABLED=false
-RESEND_API_KEY=replace_with_resend_api_key
-EMAIL_FROM=no-reply@example.com
+# Mail relay (Google Apps Script) — contact form + auth mail
+# (email verification / password reset). APP_URL must be the
+# frontend origin; links point at APP_URL/verify-email and
+# APP_URL/reset-password.
+APPS_SCRIPT_URL=
+APPS_SCRIPT_SECRET=
+ADMIN_EMAIL=
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME=replace_with_cloud_name

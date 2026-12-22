@@ -55,3 +55,52 @@ export function authFailureMessage(
       return "پاسخ نامعتبر از سرور دریافت شد. دوباره تلاش کنید.";
   }
 }
+
+/**
+ * Email verification / password reset forms. The result — pending,
+ * success or error — is shown under the same form; these flows never
+ * use browser alerts or page-level notifications.
+ */
+export type RecoveryFormState = {
+  status: "idle" | "error" | "success";
+  message: string;
+  field?: AuthField;
+};
+
+export const initialRecoveryFormState: RecoveryFormState = {
+  status: "idle",
+  message: "",
+};
+
+export type RecoveryOperation =
+  | "forgot-password"
+  | "reset-password"
+  | "verify-email"
+  | "resend-verification";
+
+export function recoveryFailureMessage(
+  kind:
+    | "invalid-credentials"
+    | "duplicate-email"
+    | "rate-limit"
+    | "validation"
+    | "unavailable"
+    | "uncertain"
+    | "protocol",
+  operation: RecoveryOperation,
+): string {
+  switch (kind) {
+    case "invalid-credentials":
+      return operation === "verify-email"
+        ? "این لینک تأیید معتبر نیست یا منقضی شده. یک لینک تازه بخواه."
+        : "این لینک بازیابی معتبر نیست یا منقضی شده. دوباره درخواست بده.";
+    case "rate-limit":
+      return "تلاش‌های بیش از حد. کمی بعد دوباره امتحان کن.";
+    case "validation":
+      return "اطلاعات واردشده معتبر نیست. فیلدها رو بازبینی کن.";
+    case "uncertain":
+      return "پاسخ سرور دریافت نشد و نتیجه مشخص نیست. کمی بعد دوباره تلاش کن.";
+    default:
+      return "سرویس در حال حاضر در دسترس نیست. دوباره تلاش کن.";
+  }
+}

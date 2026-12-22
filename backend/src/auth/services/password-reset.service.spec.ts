@@ -118,6 +118,7 @@ describe('PasswordResetService forgotPassword', () => {
         findUnique: jest.fn(async () => ({
           id: 'user-id',
           email: 'owner@example.com',
+          disabledAt: null,
         })),
       },
       passwordResetToken: {
@@ -157,6 +158,20 @@ describe('PasswordResetService forgotPassword', () => {
     expect(result).not.toHaveProperty('resetUrl');
   });
 
+  it('sends the reset link through the mail relay to the frontend page', async () => {
+    const { mail, service } = build({ NODE_ENV: 'production' });
+    await service.forgotPassword({ email: 'owner@example.com' });
+    expect(mail.sendPasswordReset).toHaveBeenCalledTimes(1);
+    const [to, url] = mail.sendPasswordReset.mock.calls[0] as unknown as [
+      string,
+      string,
+    ];
+    expect(to).toBe('owner@example.com');
+    expect(url).toMatch(
+      /^https:\/\/example\.test\/reset-password\?token=[0-9a-f]{64}$/,
+    );
+  });
+
   it('never returns resetUrl in production, opt-in or not', async () => {
     const { service } = build({
       NODE_ENV: 'production',
@@ -172,7 +187,6 @@ describe('PasswordResetService forgotPassword', () => {
     const { service } = build({
       NODE_ENV: 'development',
       ALLOW_DEV_AUTH_LINKS: 'true',
-      EMAIL_ENABLED: 'false',
     });
     const result = await service.forgotPassword({
       email: 'owner@example.com',

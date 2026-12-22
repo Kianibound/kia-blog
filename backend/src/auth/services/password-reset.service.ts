@@ -61,8 +61,9 @@ export class PasswordResetService {
       },
     });
 
-    // Always return the same message to prevent email enumeration
-    if (!user) {
+    // Always return the same message to prevent email enumeration.
+    // Disabled accounts get no link but the identical response.
+    if (!user || user.disabledAt) {
       return {
         message:
           'If an account with that email exists, a password reset link has been sent.',
@@ -71,13 +72,17 @@ export class PasswordResetService {
 
     const resetToken = await this.createPasswordResetToken(user.id);
 
-    const resetUrl =
-      `${this.configService.getOrThrow<string>('APP_URL')}` +
-      `/auth/reset-password?token=${resetToken}`;
+    const appUrl = this.configService
+      .getOrThrow<string>('APP_URL')
+      .replace(/\/+$/, '');
+    const resetUrl = `${appUrl}/reset-password?token=${resetToken}`;
 
-    if (this.configService.get<string>('EMAIL_ENABLED') === 'true') {
-      await this.mailService.sendPasswordReset(user.email, resetUrl);
-    }
+    // Fire-and-forget: mail latency/failure must not change the
+    // response or its timing. MailService logs failures without
+    // the address or the link.
+    void this.mailService
+      .sendPasswordReset(user.email, resetUrl)
+      .catch(() => undefined);
 
     return {
       message:

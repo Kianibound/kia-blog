@@ -15,7 +15,6 @@ import {
   Get,
   HttpCode,
   Post,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
@@ -37,12 +36,13 @@ import type { AccessTokenPayload } from '../access-control/types/access-token-pa
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
   ApiBody,
   ApiOperation,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -313,16 +313,42 @@ export class AuthController {
 
   @ApiOperation({
     summary: 'Verify an email address using a verification token',
+    description:
+      'POST only: the token travels in the body, never in a URL that ' +
+      'mail scanners prefetch or proxies log. The emailed link opens ' +
+      'the frontend page, which confirms with this call.',
   })
+  @ApiBody({ type: VerifyEmailDto })
   @ApiResponse({
     type: MessageResponseDto,
     status: 200,
     description: 'Email verified successfully.',
   })
-  @Get('verify-email')
-  @ApiQuery({ name: 'token', type: String, required: true })
-  verifyEmail(@Query('token') token: string) {
-    return this.authService.verifyEmail(token);
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 401,
+    description: 'Invalid, used or expired verification token.',
+  })
+  @HttpCode(200)
+  @Post('verify-email')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
+  }
+
+  @ApiOperation({ summary: 'Resend the email verification link' })
+  @ApiBody({ type: ResendVerificationDto })
+  @ApiResponse({
+    type: MessageResponseDto,
+    status: 200,
+    description:
+      'Generic response whether or not an unverified account exists.',
+  })
+  @HttpCode(200)
+  @Post('resend-verification')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto);
   }
 
   @ApiOperation({ summary: 'Request a password reset' })

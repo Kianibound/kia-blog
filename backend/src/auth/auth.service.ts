@@ -14,6 +14,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { TokenService } from './services/token.service';
 import { EmailVerificationService } from './services/email-verification.service';
 import { PasswordResetService } from './services/password-reset.service';
@@ -213,6 +214,10 @@ export class AuthService {
 
   async verifyEmail(token: string) {
     return this.emailVerificationService.verifyEmail(token);
+  }
+
+  async resendVerification(dto: ResendVerificationDto) {
+    return this.emailVerificationService.resendVerification(dto);
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {

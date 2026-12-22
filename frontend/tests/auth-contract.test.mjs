@@ -5,6 +5,10 @@ import {
   loginWithNest,
   parseAuthenticatedUser,
   registerWithNest,
+  requestPasswordReset,
+  resendVerificationEmail,
+  resetPasswordWithToken,
+  verifyEmailWithToken,
 } from "../src/lib/auth/nest-auth.ts";
 import {
   createAuthCsrfToken,
@@ -19,8 +23,12 @@ import {
   assertTrustedMutation,
 } from "../src/lib/auth/action-guard.ts";
 import {
+  executeForgotPassword,
   executeLogin,
   executeRegister,
+  executeResendVerification,
+  executeResetPassword,
+  executeVerifyEmail,
 } from "../src/lib/auth/action-flow.ts";
 import { SessionService } from "../src/lib/session/service.ts";
 import {
@@ -501,4 +509,108 @@ test("account lookup retries transient unavailable, never terminal states", asyn
   }, [0, 0], noSleep);
   assert.equal(down.status, "unavailable");
   assert.equal(calls, 3);
+});
+
+
+test("recovery client posts tokens in the body to the auth endpoints", async () => {
+  const requests = [];
+  const fetchImpl = async (url, init) => {
+    requests.push({ url: String(url), body: JSON.parse(init.body) });
+    return jsonResponse({ message: "ok" });
+  };
+  const token = "a".repeat(64);
+  await requestPasswordReset("user@example.test", client(fetchImpl));
+  await resendVerificationEmail("user@example.test", client(fetchImpl));
+  await verifyEmailWithToken(token, client(fetchImpl));
+  await resetPasswordWithToken(token, "Secret1!", client(fetchImpl));
+  assert.deepEqual(requests, [
+    { url: "https://api.test/auth/forgot-password", body: { email: "user@example.test" } },
+    { url: "https://api.test/auth/resend-verification", body: { email: "user@example.test" } },
+    { url: "https://api.test/auth/verify-email", body: { token } },
+    { url: "https://api.test/auth/reset-password", body: { token, newPassword: "Secret1!" } },
+  ]);
+});
+
+test("forgot/resend success wording never reveals whether the account exists", async () => {
+  const now = 1000;
+  const secret = Buffer.alloc(32, 7);
+  const csrfToken = createAuthCsrfToken(secret, now);
+  const deps = { expectedOrigin: "https://app.test", csrfSecret: secret, now };
+  const forgot = await executeForgotPassword(
+    { email: "ghost@example.test", csrfToken, origin: "https://app.test" },
+    { ...deps, requestReset: async () => undefined },
+  );
+  assert.equal(forgot.status, "success");
+  assert.match(forgot.message, /اگه حسابی/);
+  const resend = await executeResendVerification(
+    { email: "ghost@example.test", csrfToken, origin: "https://app.test" },
+    { ...deps, resendVerification: async () => undefined },
+  );
+  assert.equal(resend.status, "success");
+  assert.match(resend.message, /اگه حسابی/);
+});
+
+test("recovery flows reject bad origin/CSRF and malformed tokens before Nest", async () => {
+  const now = 1000;
+  const secret = Buffer.alloc(32, 8);
+  const csrfToken = createAuthCsrfToken(secret, now);
+  const deps = { expectedOrigin: "https://app.test", csrfSecret: secret, now };
+  let called = 0;
+  const count = async () => { called += 1; };
+
+  const badOrigin = await executeForgotPassword(
+    { email: "user@example.test", csrfToken, origin: "https://evil.test" },
+    { ...deps, requestReset: count },
+  );
+  assert.equal(badOrigin.status, "error");
+
+  const badToken = await executeVerifyEmail(
+    { token: "not-a-token", csrfToken, origin: "https://app.test" },
+    { ...deps, verifyEmail: count },
+  );
+  assert.equal(badToken.status, "error");
+  assert.match(badToken.message, /معتبر نیست/);
+
+  const weak = await executeResetPassword(
+    {
+      token: "b".repeat(64),
+      password: "weak",
+      confirmPassword: "weak",
+      csrfToken,
+      origin: "https://app.test",
+    },
+    { ...deps, resetPassword: count },
+  );
+  assert.equal(weak.status, "error");
+  assert.equal(weak.field, "password");
+  assert.equal(called, 0);
+});
+
+test("reset success reports sessions closed; invalid token stays generic", async () => {
+  const now = 1000;
+  const secret = Buffer.alloc(32, 9);
+  const csrfToken = createAuthCsrfToken(secret, now);
+  const deps = { expectedOrigin: "https://app.test", csrfSecret: secret, now };
+  const input = {
+    token: "c".repeat(64),
+    password: "Secret1!",
+    confirmPassword: "Secret1!",
+    csrfToken,
+    origin: "https://app.test",
+  };
+  const ok = await executeResetPassword(input, {
+    ...deps,
+    resetPassword: async () => undefined,
+  });
+  assert.equal(ok.status, "success");
+  assert.match(ok.message, /نشست‌های قبلی بسته شدن/);
+
+  const invalid = await executeResetPassword(input, {
+    ...deps,
+    resetPassword: async () => {
+      throw new AuthRequestError("invalid-credentials");
+    },
+  });
+  assert.equal(invalid.status, "error");
+  assert.match(invalid.message, /معتبر نیست یا منقضی شده/);
 });

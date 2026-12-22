@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { randomBytes, createHash } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { MailService } from '../../mail/mail.service';
+import { normalizeEmail } from '../utils/normalize-email.util';
+import type { ResendVerificationDto } from '../dto/resend-verification.dto';
 
 @Injectable()
 export class EmailVerificationService {
@@ -43,16 +45,41 @@ export class EmailVerificationService {
       }),
     ]);
 
-    const verificationUrl =
-      `${this.configService.getOrThrow<string>('APP_URL')}` +
-      `/auth/verify-email?token=${rawToken}`;
+    const appUrl = this.configService
+      .getOrThrow<string>('APP_URL')
+      .replace(/\/+$/, '');
+    const verificationUrl = `${appUrl}/verify-email?token=${rawToken}`;
 
-    if (this.configService.get<string>('EMAIL_ENABLED') === 'true') {
-      // Send real email when email delivery is enabled
-      await this.mailService.sendEmailVerification(email, verificationUrl);
-    }
+    // Fire-and-forget: mail latency/failure must not change the
+    // registration or resend response (account probing / timing).
+    // MailService logs failures without address or link.
+    void this.mailService
+      .sendEmailVerification(email, verificationUrl)
+      .catch(() => undefined);
 
     return verificationUrl;
+  }
+
+  /**
+   * Resend the verification link. The response is identical whether
+   * the account exists, is already verified, or is disabled, so the
+   * endpoint cannot enumerate accounts. A fresh link invalidates
+   * every earlier outstanding one (see createAndSend).
+   */
+  async resendVerification(dto: ResendVerificationDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizeEmail(dto.email) },
+      select: { id: true, email: true, emailVerified: true, disabledAt: true },
+    });
+
+    if (user && !user.emailVerified && !user.disabledAt) {
+      await this.createAndSend(user.id, user.email);
+    }
+
+    return {
+      message:
+        'If an unverified account with that email exists, a verification link has been sent.',
+    };
   }
 
   async verifyEmail(rawToken: string) {

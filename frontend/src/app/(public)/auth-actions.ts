@@ -7,15 +7,31 @@ import {
   createBrowserSession,
   handleLogoutMutation,
 } from "@/lib/session/server";
-import { loginWithNest, registerWithNest } from "@/lib/auth/nest-auth";
+import {
+  loginWithNest,
+  registerWithNest,
+  requestPasswordReset,
+  resendVerificationEmail,
+  resetPasswordWithToken,
+  verifyEmailWithToken,
+} from "@/lib/auth/nest-auth";
 import { backendProxyHeaders } from "@/lib/backend-proxy-server";
 import { loadAuthCsrfSecret } from "@/lib/auth/csrf-token";
-import { executeLogin, executeRegister } from "@/lib/auth/action-flow";
+import {
+  executeForgotPassword,
+  executeLogin,
+  executeRegister,
+  executeResendVerification,
+  executeResetPassword,
+  executeVerifyEmail,
+} from "@/lib/auth/action-flow";
 import { assertSameOrigin, safeRedirectPath } from "@/lib/session/csrf";
 import {
   authFailureMessage,
+  recoveryFailureMessage,
   type AuthFormState,
   type ModalAuthFormState,
+  type RecoveryFormState,
 } from "@/lib/auth/form-state";
 import { getAuthFormToken } from "@/lib/auth/form-token";
 import { postLogoutPath } from "@/lib/auth/redirects";
@@ -244,6 +260,136 @@ export async function modalRegisterAction(
     return {
       status: "error",
       message: authFailureMessage("unavailable", "register"),
+    };
+  }
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Email verification + password reset actions.                        */
+/* Results return as form state and render under the same form;        */
+/* no alert, no page-level notification, no redirect on success.       */
+/* ------------------------------------------------------------------ */
+
+async function recoveryDeps() {
+  const requestHeaders = await headers();
+  return {
+    origin: requestHeaders.get("origin"),
+    expectedOrigin: loadAppOrigin(),
+    csrfSecret: loadAuthCsrfSecret(),
+    nest: async () => ({
+      apiBaseUrl: loadApiBaseUrl(),
+      proxyHeaders: await backendProxyHeaders(),
+    }),
+  };
+}
+
+export async function forgotPasswordAction(
+  _previous: RecoveryFormState,
+  formData: FormData,
+): Promise<RecoveryFormState> {
+  try {
+    const deps = await recoveryDeps();
+    return await executeForgotPassword(
+      {
+        email: readField(formData, "email"),
+        csrfToken: formData.get("csrfToken"),
+        origin: deps.origin,
+      },
+      {
+        expectedOrigin: deps.expectedOrigin,
+        csrfSecret: deps.csrfSecret,
+        requestReset: async (email) =>
+          requestPasswordReset(email, await deps.nest()),
+      },
+    );
+  } catch {
+    return {
+      status: "error",
+      message: recoveryFailureMessage("unavailable", "forgot-password"),
+    };
+  }
+}
+
+export async function resendVerificationAction(
+  _previous: RecoveryFormState,
+  formData: FormData,
+): Promise<RecoveryFormState> {
+  try {
+    const deps = await recoveryDeps();
+    return await executeResendVerification(
+      {
+        email: readField(formData, "email"),
+        csrfToken: formData.get("csrfToken"),
+        origin: deps.origin,
+      },
+      {
+        expectedOrigin: deps.expectedOrigin,
+        csrfSecret: deps.csrfSecret,
+        resendVerification: async (email) =>
+          resendVerificationEmail(email, await deps.nest()),
+      },
+    );
+  } catch {
+    return {
+      status: "error",
+      message: recoveryFailureMessage("unavailable", "resend-verification"),
+    };
+  }
+}
+
+export async function verifyEmailAction(
+  _previous: RecoveryFormState,
+  formData: FormData,
+): Promise<RecoveryFormState> {
+  try {
+    const deps = await recoveryDeps();
+    return await executeVerifyEmail(
+      {
+        token: readField(formData, "token"),
+        csrfToken: formData.get("csrfToken"),
+        origin: deps.origin,
+      },
+      {
+        expectedOrigin: deps.expectedOrigin,
+        csrfSecret: deps.csrfSecret,
+        verifyEmail: async (token) =>
+          verifyEmailWithToken(token, await deps.nest()),
+      },
+    );
+  } catch {
+    return {
+      status: "error",
+      message: recoveryFailureMessage("unavailable", "verify-email"),
+    };
+  }
+}
+
+export async function resetPasswordAction(
+  _previous: RecoveryFormState,
+  formData: FormData,
+): Promise<RecoveryFormState> {
+  try {
+    const deps = await recoveryDeps();
+    return await executeResetPassword(
+      {
+        token: readField(formData, "token"),
+        password: readField(formData, "password"),
+        confirmPassword: readField(formData, "confirmPassword"),
+        csrfToken: formData.get("csrfToken"),
+        origin: deps.origin,
+      },
+      {
+        expectedOrigin: deps.expectedOrigin,
+        csrfSecret: deps.csrfSecret,
+        resetPassword: async (token, newPassword) =>
+          resetPasswordWithToken(token, newPassword, await deps.nest()),
+      },
+    );
+  } catch {
+    return {
+      status: "error",
+      message: recoveryFailureMessage("unavailable", "reset-password"),
     };
   }
 }

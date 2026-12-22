@@ -177,3 +177,39 @@ async function postAuth(
   if (!isRecord(payload)) throw new AuthRequestError("protocol");
   return payload;
 }
+
+/**
+ * Email verification + password reset. The backend answers
+ * forgot-password / resend-verification generically (no account
+ * enumeration), so success here only means "request accepted".
+ * Tokens are one-time, hashed at rest server-side, and only ever
+ * travel from this server to Nest in a POST body.
+ */
+export async function requestPasswordReset(
+  email: string,
+  options: AuthClientOptions,
+): Promise<void> {
+  await postAuth(options, "/auth/forgot-password", { email });
+}
+
+export async function resendVerificationEmail(
+  email: string,
+  options: AuthClientOptions,
+): Promise<void> {
+  await postAuth(options, "/auth/resend-verification", { email });
+}
+
+export async function verifyEmailWithToken(
+  token: string,
+  options: AuthClientOptions,
+): Promise<void> {
+  await postAuth(options, "/auth/verify-email", { token });
+}
+
+export async function resetPasswordWithToken(
+  token: string,
+  newPassword: string,
+  options: AuthClientOptions,
+): Promise<void> {
+  await postAuth(options, "/auth/reset-password", { token, newPassword });
+}

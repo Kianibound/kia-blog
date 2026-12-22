@@ -1,11 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsString, Matches, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
-  @ApiProperty({ minLength: 1, maxLength: 512 })
+  // 32 random bytes, hex-encoded; rejected before token lookup.
+  @ApiProperty({ pattern: '^[0-9a-f]{64}$' })
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(512)
+  @Matches(/^[0-9a-f]{64}$/)
   token: string;
 
   @ApiProperty({

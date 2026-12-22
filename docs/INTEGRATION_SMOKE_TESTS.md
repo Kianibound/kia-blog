@@ -50,7 +50,7 @@ GITHUB_CLIENT_SECRET=
 GITHUB_REDIRECT_URI=http://localhost:3001/auth/github/callback
 ```
 
-`EMAIL_ENABLED=false` keeps mail local. The backend has **no `REDIS_URL`** and no
+Leaving `APPS_SCRIPT_URL`/`APPS_SCRIPT_SECRET` unset keeps auth mail local (use `ALLOW_DEV_AUTH_LINKS=true` outside production to get verification/reset links in API responses). The backend has **no `REDIS_URL`** and no
 Redis dependency; do not add one.
 
 ### Frontend (`frontend/.env.local`)

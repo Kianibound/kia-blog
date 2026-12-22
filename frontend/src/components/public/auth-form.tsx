@@ -32,7 +32,7 @@ function AuthToasts() {
     if (shown.current) return;
     if (params.get("registered") === "1") {
       shown.current = true;
-      toast("حسابت ساخته شد. نقش پیش‌فرضت کاربر عادیه؛ خوش اومدی!");
+      toast("حسابت ساخته شد. لینک تأیید ایمیل برات فرستاده شد؛ خوش اومدی!");
     } else if (params.get("loggedOut") === "1") {
       shown.current = true;
       toast("از حسابت خارج شدی.");
@@ -267,6 +267,17 @@ export function AuthForm({
               {passwordError}
             </p>
           </Field>
+
+          {!registration && (
+            <p className="text-sm text-muted-foreground">
+              <Link
+                href="/forgot-password"
+                className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                رمز عبور رو فراموش کردی؟
+              </Link>
+            </p>
+          )}
 
           {registration && (
             <Field

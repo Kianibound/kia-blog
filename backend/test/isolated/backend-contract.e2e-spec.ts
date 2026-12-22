@@ -133,8 +133,8 @@ describe('Backend contracts with isolated I/O', () => {
     },
   };
   const mail = {
-    sendEmailVerification: jest.fn(),
-    sendPasswordReset: jest.fn(),
+    sendEmailVerification: jest.fn(async () => undefined),
+    sendPasswordReset: jest.fn(async () => undefined),
   };
   const cloudinary = { uploadImage: jest.fn(), deleteImage: jest.fn() };
   // Google SDK boundary only; no real provider requests or credentials.
@@ -155,7 +155,6 @@ describe('Backend contracts with isolated I/O', () => {
     JWT_ACCESS_SECRET: 'backend-contract-access-secret',
     JWT_ACCESS_EXPIRES_IN: '900',
     JWT_REFRESH_SECRET: 'backend-contract-refresh-secret',
-    EMAIL_ENABLED: 'false',
     APP_URL: 'https://example.invalid',
   };
   // In-memory persistence test double for atomic state consumption only.
@@ -6360,7 +6359,16 @@ describe('Backend contracts with isolated I/O', () => {
         expect(persistence.user.create).toHaveBeenCalledWith(
           expect.objectContaining({ select: userPublicSelect }),
         );
-        expect(mail.sendEmailVerification).not.toHaveBeenCalled();
+        // Verification mail is sent through the Apps Script relay,
+        // but the link itself never appears in the response.
+        const mailCalls = mail.sendEmailVerification.mock.calls as unknown as [
+          string,
+          string,
+        ][];
+        expect(mailCalls[mailCalls.length - 1][0]).toBe('reader@example.com');
+        expect(mailCalls[mailCalls.length - 1][1]).toMatch(
+          /^https:\/\/example\.invalid\/verify-email\?token=[0-9a-f]{64}$/,
+        );
       } finally {
         if (previousMode === undefined) delete process.env.NODE_ENV;
         else process.env.NODE_ENV = previousMode;

@@ -61,6 +61,13 @@ const noStoreHeaders = [
   { key: "Cache-Control", value: "private, no-store" },
 ];
 
+// One-time token pages: never cached, and the token in the query
+// string must not leak through a Referer header.
+const tokenPageHeaders = [
+  ...noStoreHeaders,
+  { key: "Referrer-Policy", value: "no-referrer" },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
@@ -80,6 +87,9 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/:path*", headers: noStoreHeaders },
       { source: "/login", headers: noStoreHeaders },
       { source: "/register", headers: noStoreHeaders },
+      { source: "/forgot-password", headers: tokenPageHeaders },
+      { source: "/reset-password", headers: tokenPageHeaders },
+      { source: "/verify-email", headers: tokenPageHeaders },
       { source: "/api/:path*", headers: noStoreHeaders },
       { source: "/auth/:path*", headers: noStoreHeaders },
       { source: "/session/:path*", headers: noStoreHeaders },

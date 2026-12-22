@@ -102,13 +102,16 @@ describe('EmailVerificationService createAndSend', () => {
       ),
     };
     const config = {
-      getOrThrow: jest.fn(() => 'https://example.test'),
-      get: jest.fn(() => 'false'),
+      getOrThrow: jest.fn(() => 'https://example.test/'),
+      get: jest.fn(() => undefined),
+    };
+    const mail = {
+      sendEmailVerification: jest.fn(async () => undefined),
     };
     const service = new EmailVerificationService(
       config as unknown as ConfigService,
       prisma as unknown as PrismaService,
-      {} as MailService,
+      mail as unknown as MailService,
     );
     const url = await service.createAndSend('user-id', 'owner@example.com');
     expect(prisma.emailVerificationToken.updateMany).toHaveBeenCalledWith({
@@ -120,5 +123,74 @@ describe('EmailVerificationService createAndSend', () => {
     };
     expect(created.data.tokenHash).toMatch(/^[a-f0-9]{64}$/);
     expect(url).not.toContain(created.data.tokenHash);
+    // Link opens the frontend page; mail goes through the relay.
+    expect(url).toMatch(
+      /^https:\/\/example\.test\/verify-email\?token=[0-9a-f]{64}$/,
+    );
+    expect(mail.sendEmailVerification).toHaveBeenCalledWith(
+      'owner@example.com',
+      url,
+    );
+  });
+
+  it('resend answers generically and only mails unverified accounts', async () => {
+    const build = (user: unknown) => {
+      const prisma = {
+        user: { findUnique: jest.fn(async () => user) },
+        emailVerificationToken: {
+          updateMany: jest.fn(async () => ({ count: 0 })),
+          create: jest.fn(async () => ({ id: 'verify-1' })),
+        },
+        $transaction: jest.fn(async (operations: Promise<unknown>[]) =>
+          Promise.all(operations),
+        ),
+      };
+      const config = {
+        getOrThrow: jest.fn(() => 'https://example.test'),
+        get: jest.fn(() => undefined),
+      };
+      const mail = {
+        sendEmailVerification: jest.fn(async () => undefined),
+      };
+      const service = new EmailVerificationService(
+        config as unknown as ConfigService,
+        prisma as unknown as PrismaService,
+        mail as unknown as MailService,
+      );
+      return { mail, service };
+    };
+
+    const generic = {
+      message:
+        'If an unverified account with that email exists, a verification link has been sent.',
+    };
+
+    const unknown = build(null);
+    await expect(
+      unknown.service.resendVerification({ email: 'ghost@example.com' }),
+    ).resolves.toEqual(generic);
+    expect(unknown.mail.sendEmailVerification).not.toHaveBeenCalled();
+
+    const verified = build({
+      id: 'user-id',
+      email: 'owner@example.com',
+      emailVerified: true,
+      disabledAt: null,
+    });
+    await expect(
+      verified.service.resendVerification({ email: 'owner@example.com' }),
+    ).resolves.toEqual(generic);
+    expect(verified.mail.sendEmailVerification).not.toHaveBeenCalled();
+
+    const unverified = build({
+      id: 'user-id',
+      email: 'owner@example.com',
+      emailVerified: false,
+      disabledAt: null,
+    });
+    await expect(
+      unverified.service.resendVerification({ email: 'owner@example.com' }),
+    ).resolves.toEqual(generic);
+    expect(unverified.mail.sendEmailVerification).toHaveBeenCalledTimes(1);
   });
 });
