@@ -4,10 +4,26 @@ import { AuthForm } from "@/components/public/auth-form";
 import { getAuthFormToken } from "@/lib/auth/form-token";
 import { adminLoginAction } from "../auth-actions";
 
-export const metadata = {
-  title: "ورود ادمین",
-  robots: { index: false, follow: false },
-};
+function portalMatches(portal: string): boolean {
+  const expected = process.env.ADMIN_LOGIN_PATH?.trim().replace(/^\//, "");
+  return (
+    !!expected &&
+    portal.length === expected.length &&
+    timingSafeEqual(Buffer.from(portal), Buffer.from(expected))
+  );
+}
+
+// Metadata must not reveal that an admin page exists on wrong paths.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ portal: string }>;
+}) {
+  const { portal } = await params;
+  return portalMatches(portal)
+    ? { title: "ورود ادمین", robots: { index: false, follow: false } }
+    : { title: "پیدا نشد", robots: { index: false, follow: false } };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -23,13 +39,7 @@ export default async function AdminPortalPage({
   params: Promise<{ portal: string }>;
 }) {
   const { portal } = await params;
-  const expected = process.env.ADMIN_LOGIN_PATH?.trim().replace(/^\//, "");
-  const given = portal;
-  const matches =
-    !!expected &&
-    given.length === expected.length &&
-    timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!matches) notFound();
+  if (!portalMatches(portal)) notFound();
 
   const token = getAuthFormToken();
   return (
