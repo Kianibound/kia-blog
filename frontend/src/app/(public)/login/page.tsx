@@ -39,7 +39,7 @@ export default async function LoginPage({
   const notice =
     oauthNotice ??
     (single(params.registered) === "1"
-      ? "ثبت‌نام انجام شد و لینک تأیید ایمیل فرستاده شد. اکنون با ایمیل و گذرواژهٔ خود وارد شوید."
+      ? "ثبت‌نام انجام شد و لینک تأیید ایمیل فرستاده شد. اگه ایمیل نیامد، پوشه‌ی spam رو هم چک کن. اکنون با ایمیل و گذرواژهٔ خود وارد شوید."
       : single(params.loggedOut) === "1"
         ? "از حساب خود خارج شدید."
         : single(params.logout) === "error"

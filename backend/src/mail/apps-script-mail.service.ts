@@ -5,6 +5,12 @@ export interface AppsScriptMailOptions {
   to: string;
   subject: string;
   text: string;
+  /**
+   * Optional HTML alternative. Sent as htmlBody; an older relay
+   * script that does not read it simply delivers the plain text,
+   * so backend and script can be updated in any order.
+   */
+  html?: string;
   replyTo?: string;
 }
 
@@ -53,7 +59,8 @@ export class AppsScriptMailService {
           to: options.to,
           subject: options.subject,
           text: options.text,
-          fromName: 'kiablog',
+          ...(options.html ? { htmlBody: options.html } : {}),
+          fromName: 'کیا بلاگ',
           ...(options.replyTo ? { replyTo: options.replyTo } : {}),
         }),
         signal: AbortSignal.timeout(15000),

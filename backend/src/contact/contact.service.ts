@@ -4,6 +4,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { AppsScriptMailService } from '../mail/apps-script-mail.service';
+import { MailService } from '../mail/mail.service';
 import type { CreateContactDto } from './dto/create-contact.dto';
 import { BadRequestException } from '@nestjs/common';
 
@@ -11,7 +12,10 @@ import { BadRequestException } from '@nestjs/common';
 export class ContactService {
   private readonly logger = new Logger(ContactService.name);
 
-  constructor(private readonly mailService: AppsScriptMailService) {}
+  constructor(
+    private readonly mailService: AppsScriptMailService,
+    private readonly userMail: MailService,
+  ) {}
 
   async send(dto: CreateContactDto): Promise<{ message: string }> {
     // Defense in depth behind the DTO: name/email end up in the subject
@@ -50,27 +54,10 @@ export class ContactService {
       );
     }
 
-    try {
-      await this.mailService.sendMail({
-        to: dto.email,
-        subject: 'پیامت رسید، ممنونم',
-        text: [
-          `سلام ${dto.name} عزیز،`,
-          '',
-          'پیامت به دستم رسید. ممنون که وقت گذاشتی و برام نوشتی.',
-          'در اولین فرصت می‌خونمش و اگه لازم بود، جواب می‌دم.',
-          '',
-          '— احسان',
-        ].join('\n'),
-        replyTo: adminEmail,
-      });
-    } catch (error) {
-      this.logger.error(
-        `Contact thank-you email failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
+    // Thank-you goes through the shared templated mail path
+    // (multipart text+HTML, name HTML-escaped); its failure is
+    // logged inside MailService and never fails the contact send.
+    await this.userMail.sendContactThankYou(dto.email, dto.name);
 
     // Audit without any sender-supplied content or address.
     this.logger.log({ action: 'contact.message_sent' });

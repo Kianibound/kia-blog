@@ -148,6 +148,11 @@ function EmailForm({
           {pending ? pendingLabel : submitLabel}
         </Button>
         <FormStatus state={state} pending={pending} pendingText={pendingText} />
+        {state.status === "success" && (
+          <p className="text-sm text-muted-foreground">
+            اگه ایمیل نیامد، پوشه‌ی spam رو هم چک کن.
+          </p>
+        )}
       </form>
       {footer}
     </Shell>

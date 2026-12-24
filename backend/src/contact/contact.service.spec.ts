@@ -4,6 +4,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
 import type { AppsScriptMailService } from '../mail/apps-script-mail.service';
+import type { MailService } from '../mail/mail.service';
 import { ContactService } from './contact.service';
 import { CreateContactDto } from './dto/create-contact.dto';
 
@@ -50,6 +51,9 @@ describe('contact CRLF and length guards', () => {
     };
     const service = new ContactService(
       mailService as unknown as AppsScriptMailService,
+      {
+        sendContactThankYou: jest.fn(async () => undefined),
+      } as unknown as MailService,
     );
     await expect(
       service.send({ ...valid, name: 'Ehsan\r\nBcc: victim@example.com' }),

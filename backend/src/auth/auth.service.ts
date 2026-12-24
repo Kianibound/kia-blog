@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
@@ -25,6 +26,7 @@ import { RolesService } from '../roles/roles.service';
 import { isRoleName } from '../roles/constants/role.constants';
 import { randomBytes } from 'node:crypto';
 import { normalizeEmail } from './utils/normalize-email.util';
+import { MailService } from '../mail/mail.service';
 import { allowDevAuthLinks } from './utils/dev-auth-links.util';
 
 @Injectable()
@@ -54,6 +56,7 @@ export class AuthService {
     private readonly passwordResetService: PasswordResetService,
     private readonly sessionService: SessionService,
     private readonly rolesService: RolesService,
+    @Optional() private readonly mailService?: MailService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -306,6 +309,11 @@ export class AuthService {
       target: userId,
       session: sessionId,
     });
+    // Security notice without an action link; fire-and-forget so
+    // mail latency/failure never changes the change-password result.
+    void this.mailService
+      ?.sendPasswordChanged(user.email)
+      .catch(() => undefined);
     return {
       message:
         'Password changed. Other sessions were signed out; this session stays active.',

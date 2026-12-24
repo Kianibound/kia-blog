@@ -483,7 +483,7 @@ export class UsersService {
   async findByIdForAuth(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
-      select: { id: true, disabledAt: true, passwordHash: true },
+      select: { id: true, email: true, disabledAt: true, passwordHash: true },
     });
   }
 
