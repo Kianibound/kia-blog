@@ -59,8 +59,10 @@ test("registered panel is persistent, closable, resendable, no toast", () => {
   assert.match(loginPage, /redirect\(/);
   // Other landing notices are latched too (same vanish bug).
   assert.match(authForm, /const \[latchedNotice\] = useState\(notice\)/);
-  // GitHub mark is explicitly dark on the near-white button, in its disc.
-  assert.match(oauthButtons, /fill="#1f2328"/);
+  // GitHub mark reuses the footer/contact official asset, inverted
+  // to fully dark on the near-white button, in its disc.
+  assert.match(oauthButtons, /\/social\/github\.svg/);
+  assert.match(oauthButtons, /\[filter:invert\(1\)\]/);
   assert.match(oauthButtons, /bg-\[#eaeef2\]/);
 });
 
