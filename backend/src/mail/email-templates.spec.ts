@@ -1,4 +1,5 @@
 import {
+  contactAdminEmail,
   contactThankYouEmail,
   escapeHtml,
   passwordChangedEmail,
@@ -39,6 +40,10 @@ describe('email templates', () => {
     expect(mail.html).not.toContain('<script>alert(1)</script>');
     expect(mail.html).toContain('&lt;script&gt;');
     expect(mail.text).toContain('پیامت از فرم تماس کیا بلاگ');
+    // Owner wording: no «اگر لازم بود» hedge, in either part.
+    expect(mail.text).not.toContain('اگر لازم بود');
+    expect(mail.html).not.toContain('اگر لازم بود');
+    expect(mail.text).toContain('جواب می‌دهم');
     expect(mail.html).toContain(SITE);
   });
 
@@ -89,5 +94,25 @@ describe('email templates', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
     );
+  });
+
+  it('contact admin: designed RTL template, sender input escaped, text complete', () => {
+    const mail = contactAdminEmail(
+      '<b>مهمان</b>',
+      'guest@example.com',
+      'سلام\n<script>alert(1)</script>',
+      SITE,
+    );
+    expect(mail.subject).toContain('پیام جدید از فرم تماس');
+    expect(mail.html).toContain('dir="rtl"');
+    expect(mail.html).toContain('Vazirmatn');
+    expect(mail.html).not.toContain('<b>مهمان</b>');
+    expect(mail.html).toContain('&lt;b&gt;');
+    expect(mail.html).not.toContain('<script>alert(1)</script>');
+    expect(mail.html).toContain('guest@example.com');
+    // Replyable: footer must not say do-not-reply.
+    expect(mail.html).not.toContain('به آن پاسخ نده');
+    expect(mail.text).toContain('guest@example.com');
+    expect(mail.text).toContain('سلام');
   });
 });

@@ -58,7 +58,7 @@ export function AuthScreen({ registration = false, simulate }: { registration?: 
         <fieldset disabled={!hydrated || pending || !simulate} className="min-w-0 space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" className={googleButtonClass} onClick={() => void submit("google")}><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f1f3f4]"><GoogleMark /></span><span className="min-w-0 text-center">{title} با Google</span></button>
-            <button type="button" className={githubButtonClass} onClick={() => void submit("github")}><span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15"><GitHubMark /></span><span className="min-w-0 text-center text-white">{title} با GitHub</span></button>
+            <button type="button" className={githubButtonClass} onClick={() => void submit("github")}><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eaeef2]"><GitHubMark /></span><span className="min-w-0 text-center">{title} با GitHub</span></button>
           </div>
           <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
             <span className="h-px flex-1 bg-border" />

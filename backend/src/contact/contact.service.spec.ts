@@ -3,7 +3,6 @@ import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
-import type { AppsScriptMailService } from '../mail/apps-script-mail.service';
 import type { MailService } from '../mail/mail.service';
 import { ContactService } from './contact.service';
 import { CreateContactDto } from './dto/create-contact.dto';
@@ -45,15 +44,12 @@ describe('contact CRLF and length guards', () => {
   });
 
   it('service refuses header injection even if the DTO is bypassed', async () => {
-    const mailService = {
-      adminEmail: 'admin@example.com',
-      sendMail: jest.fn(async () => undefined),
+    const userMail = {
+      sendContactAdminNotification: jest.fn(async () => undefined),
+      sendContactThankYou: jest.fn(async () => undefined),
     };
     const service = new ContactService(
-      mailService as unknown as AppsScriptMailService,
-      {
-        sendContactThankYou: jest.fn(async () => undefined),
-      } as unknown as MailService,
+      userMail as unknown as MailService,
     );
     await expect(
       service.send({ ...valid, name: 'Ehsan\r\nBcc: victim@example.com' }),
@@ -61,6 +57,6 @@ describe('contact CRLF and length guards', () => {
     await expect(
       service.send({ ...valid, message: 'y'.repeat(5001) }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(mailService.sendMail).not.toHaveBeenCalled();
+    expect(userMail.sendContactAdminNotification).not.toHaveBeenCalled();
   });
 });

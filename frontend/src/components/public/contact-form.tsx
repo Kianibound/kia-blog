@@ -49,7 +49,7 @@ export function ContactForm() {
       "aria-describedby": `contact-${field}-error`,
       onBlur: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => validate(field, event.currentTarget),
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        if (status === "success" || status === "error") setStatus("idle");
+        if (status === "error") setStatus("idle");
         if (errors[field]) validate(field, event.currentTarget);
       },
     };
@@ -89,6 +89,39 @@ export function ContactForm() {
     }
   }
 
+  // Success replaces the form with a panel that cannot be missed:
+  // big mark, big heading, stays until the reader chooses to write
+  // another message. No alert, no page-level toast.
+  if (status === "success") {
+    return (
+      <div
+        role="status"
+        className="space-y-5 rounded-surface border-2 border-brand/40 bg-brand/10 px-6 py-10 text-center"
+      >
+        <span
+          aria-hidden="true"
+          className="mx-auto grid size-20 place-items-center rounded-full bg-brand text-4xl font-black text-brand-foreground shadow-control"
+        >
+          ✓
+        </span>
+        <p className="text-2xl leading-snug font-black">
+          {messages.contact.success}
+        </p>
+        <p className="text-base leading-8 opacity-80">
+          یه ایمیل تشکر هم برات فرستادم؛ اگه ندیدیش پوشه‌ی spam رو هم چک کن.
+        </p>
+        <Button
+          type="button"
+          size="lg"
+          variant="secondary"
+          onClick={() => setStatus("idle")}
+        >
+          فرستادن یه پیام دیگه
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <form aria-label={messages.contact.title} noValidate onSubmit={onSubmit} className="space-y-6">
       <div className="space-y-1">
@@ -109,11 +142,6 @@ export function ContactForm() {
         <Textarea {...fieldProps("message")} rows={6} placeholder={messages.contact.messagePlaceholder} className="nb-ruled motion-reduce:transition-none" />
         <p id="contact-message-error" aria-live="polite" className="text-sm text-destructive">{errors.message}</p>
       </Field>
-      {status === "success" ? (
-        <p role="status" className="text-sm leading-8 text-muted-foreground">
-          {messages.contact.success}
-        </p>
-      ) : null}
       {status === "error" ? (
         <p role="alert" className="text-sm leading-8 text-destructive">
           {messages.contact.error}

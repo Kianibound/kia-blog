@@ -3,7 +3,6 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { AppsScriptMailService } from '../mail/apps-script-mail.service';
 import { MailService } from '../mail/mail.service';
 import type { CreateContactDto } from './dto/create-contact.dto';
 import { BadRequestException } from '@nestjs/common';
@@ -12,10 +11,7 @@ import { BadRequestException } from '@nestjs/common';
 export class ContactService {
   private readonly logger = new Logger(ContactService.name);
 
-  constructor(
-    private readonly mailService: AppsScriptMailService,
-    private readonly userMail: MailService,
-  ) {}
+  constructor(private readonly userMail: MailService) {}
 
   async send(dto: CreateContactDto): Promise<{ message: string }> {
     // Defense in depth behind the DTO: name/email end up in the subject
@@ -31,17 +27,14 @@ export class ContactService {
     ) {
       throw new BadRequestException('Invalid contact message.');
     }
-    const adminEmail = this.mailService.adminEmail;
-
     try {
-      await this.mailService.sendMail({
-        to: adminEmail,
-        subject: `پیام جدید از فرم تماس وبلاگ: ${dto.name}`,
-        text: [`نام: ${dto.name}`, `ایمیل: ${dto.email}`, '', dto.message].join(
-          '\n',
-        ),
-        replyTo: dto.email,
-      });
+      // Designed template (text + HTML), replyTo = sender. Throws
+      // on failure so a lost message is never reported as sent.
+      await this.userMail.sendContactAdminNotification(
+        dto.name,
+        dto.email,
+        dto.message,
+      );
     } catch (error) {
       this.logger.error(
         `Contact admin email failed: ${

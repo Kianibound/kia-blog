@@ -15,6 +15,8 @@ const registeredNotice = read(
 const changePasswordForm = read(
   "../src/components/dashboard/change-password-form.tsx",
 );
+const recoveryForms = read("../src/components/public/recovery-forms.tsx");
+const contactForm = read("../src/components/public/contact-form.tsx");
 
 test("OAuth buttons come before the email form with brand surfaces", () => {
   assert.ok(
@@ -23,7 +25,7 @@ test("OAuth buttons come before the email form with brand surfaces", () => {
   );
   assert.match(authForm, /max-w-xl/);
   assert.match(oauthButtons, /#4285F4/); // Google blue in the G mark
-  assert.match(oauthButtons, /bg-\[#24292f\]/); // GitHub near-black
+  assert.match(oauthButtons, /bg-\[#f6f8fa\]/); // GitHub white/near-white (owner: dark bg hid the mark)
   assert.match(oauthButtons, /grid-cols-2/);
   // Admin portal never renders OAuth.
   assert.match(authForm, /\{!admin && \(\s*<>\s*<OAuthButtons/);
@@ -57,9 +59,9 @@ test("registered panel is persistent, closable, resendable, no toast", () => {
   assert.match(loginPage, /redirect\(/);
   // Other landing notices are latched too (same vanish bug).
   assert.match(authForm, /const \[latchedNotice\] = useState\(notice\)/);
-  // GitHub mark is explicitly white inside its own disc.
-  assert.match(oauthButtons, /fill="#ffffff"/);
-  assert.match(oauthButtons, /bg-white\/15/);
+  // GitHub mark is explicitly dark on the near-white button, in its disc.
+  assert.match(oauthButtons, /fill="#1f2328"/);
+  assert.match(oauthButtons, /bg-\[#eaeef2\]/);
 });
 
 test("logout is latched guest with an instant notification", () => {
@@ -108,4 +110,28 @@ test("parseProfile carries hasPassword only when boolean", () => {
     parseProfile({ ...base, hasPassword: "yes" }).hasPassword,
     undefined,
   );
+});
+
+test("recovery: success panels replace forms, forgot cannot spray emails", () => {
+  // «یادت اومد؟» removed everywhere; clear back-to-login link instead.
+  assert.doesNotMatch(recoveryForms, /یادت اومد/);
+  assert.match(recoveryForms, /برگشت به صفحه‌ی ورود/);
+  // Reset success: form gone, «رمز جدید ساخته شد» + login button.
+  assert.match(recoveryForms, /رمز جدید ساخته شد/);
+  assert.match(recoveryForms, /رفتن به صفحه‌ی ورود/);
+  assert.match(recoveryForms, /if \(done\) \{[\s\S]*?SuccessPanel/);
+  // Forgot/resend success leaves input state: message panel, resend
+  // only to the same hidden email behind a cooldown, generic wording.
+  assert.match(recoveryForms, /phase === "sent"/);
+  assert.match(recoveryForms, /RESEND_COOLDOWN_SECONDS = 60/);
+  assert.match(recoveryForms, /<input type="hidden" name="email" value=\{email\} \/>/);
+  assert.match(recoveryForms, /ایمیل اشتباه بود؟ برگشت به فرم/);
+  assert.doesNotMatch(recoveryForms, /alert\(|toast\(/);
+});
+
+test("contact success is a prominent panel, not a quiet line", () => {
+  assert.match(contactForm, /status === "success"/);
+  assert.match(contactForm, /text-2xl leading-snug font-black/);
+  assert.match(contactForm, /فرستادن یه پیام دیگه/);
+  assert.doesNotMatch(contactForm, /alert\(|toast\(/);
 });

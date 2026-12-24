@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppsScriptMailService } from './apps-script-mail.service';
 import {
+  contactAdminEmail,
   contactThankYouEmail,
   passwordChangedEmail,
   passwordResetEmail,
@@ -61,6 +62,28 @@ export class MailService {
 
   async sendContactThankYou(email: string, name: string): Promise<void> {
     await this.send(email, contactThankYouEmail(name, this.siteUrl()));
+  }
+
+  /**
+   * Admin notification for a contact submission: same designed
+   * template family as user mail, replyTo = the sender so Reply
+   * answers them directly. Unlike user mail this THROWS on
+   * failure — the contact request must not report success when
+   * the message never reached the admin mailbox.
+   */
+  async sendContactAdminNotification(
+    name: string,
+    email: string,
+    message: string,
+  ): Promise<void> {
+    const content = contactAdminEmail(name, email, message, this.siteUrl());
+    await this.appsScriptMail.sendMail({
+      to: this.appsScriptMail.adminEmail,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+      replyTo: email,
+    });
   }
 
   async sendPasswordChanged(email: string): Promise<void> {

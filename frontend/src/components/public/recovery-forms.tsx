@@ -24,6 +24,14 @@ type RecoveryAction = (
  * render under the same form (aria-live status region with reserved
  * height, so nothing jumps) — never a browser alert and never a
  * page-level notification.
+ *
+ * After a successful forgot/resend submit the form leaves input
+ * state entirely and becomes a message panel: the email can no
+ * longer be edited or sprayed at other addresses, resend goes only
+ * to the same address behind a cooldown, and the wording stays
+ * generic so account existence is never revealed. The deliberate
+ * «ایمیل اشتباه بود؟» button returns to the form — safe because the
+ * backend rate-limits and answers generically either way.
  */
 function FormStatus({
   state,
@@ -62,18 +70,66 @@ function Shell({
   children,
 }: {
   title: string;
-  intro: string;
+  intro?: string;
   children: React.ReactNode;
 }) {
   return (
     <Card className="mx-auto w-full max-w-md">
       <div className="space-y-6 p-7">
         <h1 className="text-center text-2xl font-black">{title}</h1>
-        <p className="text-center text-sm text-muted-foreground">{intro}</p>
+        {intro ? (
+          <p className="text-center text-sm text-muted-foreground">{intro}</p>
+        ) : null}
         {children}
       </div>
     </Card>
   );
+}
+
+/** Terminal success state: form is gone, one clear message and the
+ *  way back to login. Used after reset-password and verify-email. */
+function SuccessPanel({
+  heading,
+  text,
+}: {
+  heading: string;
+  text: string;
+}) {
+  return (
+    <div role="status" className="space-y-5 text-center">
+      <span
+        aria-hidden="true"
+        className="mx-auto grid size-16 place-items-center rounded-full bg-brand/15 text-3xl font-black text-brand"
+      >
+        ✓
+      </span>
+      <p className="text-xl font-black">{heading}</p>
+      <p className="text-sm leading-8 text-muted-foreground">{text}</p>
+      <Link
+        href="/login"
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-[12px] bg-brand px-6 text-base font-bold text-brand-foreground shadow-control transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      >
+        رفتن به صفحه‌ی ورود
+      </Link>
+    </div>
+  );
+}
+
+const backToLoginLink = (
+  <p className="text-center text-sm text-muted-foreground">
+    <Link
+      href="/login"
+      className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      برگشت به صفحه‌ی ورود
+    </Link>
+  </p>
+);
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+function faDigits(value: number): string {
+  return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
 function EmailForm({
@@ -84,7 +140,8 @@ function EmailForm({
   submitLabel,
   pendingLabel,
   pendingText,
-  footer,
+  sentHeading,
+  resendLabel,
 }: {
   title: string;
   intro: string;
@@ -93,27 +150,127 @@ function EmailForm({
   submitLabel: string;
   pendingLabel: string;
   pendingText: string;
-  footer: React.ReactNode;
+  sentHeading: string;
+  resendLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(
     action,
     initialRecoveryFormState,
   );
+  const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
+  // Sent panel is derived from the action result (no effect): first
+  // success leaves input state; only the deliberate wrong-email
+  // button dismisses it back to the form.
+  const [dismissed, setDismissed] = useState(false);
+  const phase = state.status === "success" && !dismissed ? "sent" : "form";
+  const [cooldown, setCooldown] = useState(0);
+  const [resent, setResent] = useState(false);
   const shownEmailError =
     emailError ||
     (state.status === "error" && state.field === "email" ? state.message : "");
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(
+      () => setCooldown((current) => Math.max(0, current - 1)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [cooldown > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
-    const email = String(new FormData(event.currentTarget).get("email") ?? "");
-    const error = validateEmailValue(email);
+    const value = String(new FormData(event.currentTarget).get("email") ?? "");
+    const error = validateEmailValue(value);
     setEmailError(error);
+    if (!error) {
+      setDismissed(false);
+      setResent(false);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+    }
     if (error) {
       event.preventDefault();
       event.currentTarget
         .querySelector<HTMLInputElement>("#recovery-email")
         ?.focus();
     }
+  }
+
+  if (phase === "sent") {
+    return (
+      <Shell title={title}>
+        <div className="space-y-5 text-center">
+          <span
+            aria-hidden="true"
+            className="mx-auto grid size-16 place-items-center rounded-full bg-brand/15 text-3xl font-black text-brand"
+          >
+            ✉
+          </span>
+          <p role="status" className="text-xl font-black">
+            {sentHeading}
+          </p>
+          <p className="text-sm leading-8 text-muted-foreground">
+            {state.status === "success" && !resent
+              ? state.message
+              : "اگه حسابی با این ایمیل باشه، لینک براش فرستاده شده."}
+          </p>
+          <p className="text-sm leading-8 text-muted-foreground">
+            ایمیلت رو چک کن؛ اگه نیامد، پوشه‌ی spam رو هم ببین.
+          </p>
+          <form
+            action={formAction}
+            onSubmit={() => {
+              setResent(true);
+              setCooldown(RESEND_COOLDOWN_SECONDS);
+            }}
+            className="space-y-3"
+          >
+            <input type="hidden" name="csrfToken" value={csrfToken} />
+            <input type="hidden" name="email" value={email} />
+            <Button
+              type="submit"
+              size="lg"
+              variant="secondary"
+              className="w-full"
+              disabled={pending || cooldown > 0 || !csrfToken}
+            >
+              {pending
+                ? pendingLabel
+                : cooldown > 0
+                  ? `${resendLabel} تا ${faDigits(cooldown)} ثانیه‌ی دیگه`
+                  : resendLabel}
+            </Button>
+            <div aria-live="polite" aria-atomic="true">
+              {pending ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  {pendingText}
+                </p>
+              ) : resent && state.status === "success" ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  دوباره فرستاده شد.
+                </p>
+              ) : resent && state.status === "error" ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {state.message}
+                </p>
+              ) : null}
+            </div>
+          </form>
+          <button
+            type="button"
+            onClick={() => {
+              setDismissed(true);
+              setResent(false);
+              setCooldown(0);
+            }}
+            className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            ایمیل اشتباه بود؟ برگشت به فرم
+          </button>
+          {backToLoginLink}
+        </div>
+      </Shell>
+    );
   }
 
   return (
@@ -129,9 +286,11 @@ function EmailForm({
             autoComplete="email"
             placeholder="you@example.com"
             className="min-h-12"
+            value={email}
             aria-invalid={!!shownEmailError}
             aria-describedby={shownEmailError ? "recovery-email-error" : undefined}
             onChange={(event) => {
+              setEmail(event.target.value);
               if (shownEmailError)
                 setEmailError(validateEmailValue(event.target.value));
             }}
@@ -149,28 +308,11 @@ function EmailForm({
           {pending ? pendingLabel : submitLabel}
         </Button>
         <FormStatus state={state} pending={pending} pendingText={pendingText} />
-        {state.status === "success" && (
-          <p className="text-sm text-muted-foreground">
-            اگه ایمیل نیامد، پوشه‌ی spam رو هم چک کن.
-          </p>
-        )}
       </form>
-      {footer}
+      {backToLoginLink}
     </Shell>
   );
 }
-
-const loginLink = (
-  <p className="text-center text-sm text-muted-foreground">
-    یادت اومد؟{" "}
-    <Link
-      href="/login"
-      className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      وارد شو
-    </Link>
-  </p>
-);
 
 export function ForgotPasswordForm({
   action,
@@ -188,7 +330,8 @@ export function ForgotPasswordForm({
       submitLabel="فرستادن لینک بازیابی"
       pendingLabel="در حال فرستادن…"
       pendingText="در حال فرستادن لینک بازیابی…"
-      footer={loginLink}
+      sentHeading="لینک بازیابی فرستاده شد"
+      resendLabel="ارسال دوباره‌ی لینک بازیابی"
     />
   );
 }
@@ -209,7 +352,8 @@ export function ResendVerificationForm({
       submitLabel="فرستادن لینک تأیید"
       pendingLabel="در حال فرستادن…"
       pendingText="در حال فرستادن لینک تأیید…"
-      footer={loginLink}
+      sentHeading="لینک تأیید فرستاده شد"
+      resendLabel="ارسال دوباره‌ی لینک تأیید"
     />
   );
 }
@@ -235,6 +379,17 @@ export function VerifyEmailForm({
     clearPendingVerification();
   }, [done]);
 
+  if (done) {
+    return (
+      <Shell title="تأیید ایمیل">
+        <SuccessPanel
+          heading="ایمیلت تأیید شد"
+          text="حالا می‌تونی با ایمیل و رمزت وارد حسابت بشی."
+        />
+      </Shell>
+    );
+  }
+
   return (
     <Shell
       title="تأیید ایمیل"
@@ -247,9 +402,9 @@ export function VerifyEmailForm({
           type="submit"
           size="lg"
           className="w-full"
-          disabled={pending || done || !csrfToken}
+          disabled={pending || !csrfToken}
         >
-          {pending ? "در حال تأیید…" : done ? "تأیید شد" : "تأیید ایمیل"}
+          {pending ? "در حال تأیید…" : "تأیید ایمیل"}
         </Button>
         <FormStatus
           state={state}
@@ -257,19 +412,15 @@ export function VerifyEmailForm({
           pendingText="در حال تأیید ایمیل…"
         />
       </form>
-      {done ? (
-        loginLink
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          لینک کار نکرد؟{" "}
-          <Link
-            href="/verify-email"
-            className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            لینک تازه بخواه
-          </Link>
-        </p>
-      )}
+      <p className="text-center text-sm text-muted-foreground">
+        لینک کار نکرد؟{" "}
+        <Link
+          href="/verify-email"
+          className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          لینک تازه بخواه
+        </Link>
+      </p>
     </Shell>
   );
 }
@@ -325,6 +476,17 @@ export function ResetPasswordForm({
     }
   }
 
+  if (done) {
+    return (
+      <Shell title="رمز تازه">
+        <SuccessPanel
+          heading="رمز جدید ساخته شد"
+          text="رمز تازه‌ات ذخیره شد و بقیه‌ی نشست‌های حسابت بسته شدن. حالا با رمز تازه وارد شو."
+        />
+      </Shell>
+    );
+  }
+
   return (
     <Shell title="رمز تازه" intro="یه رمز تازه برای حسابت انتخاب کن.">
       <form noValidate action={formAction} onSubmit={onSubmit} className="space-y-4">
@@ -374,9 +536,9 @@ export function ResetPasswordForm({
           type="submit"
           size="lg"
           className="w-full"
-          disabled={pending || done || !csrfToken}
+          disabled={pending || !csrfToken}
         >
-          {pending ? "در حال ذخیره…" : done ? "ذخیره شد" : "ذخیره‌ی رمز تازه"}
+          {pending ? "در حال ذخیره…" : "ذخیره‌ی رمز تازه"}
         </Button>
         <FormStatus
           state={state}
@@ -384,19 +546,15 @@ export function ResetPasswordForm({
           pendingText="در حال ذخیره‌ی رمز تازه…"
         />
       </form>
-      {done ? (
-        loginLink
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          لینک کار نکرد؟{" "}
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            دوباره درخواست بده
-          </Link>
-        </p>
-      )}
+      <p className="text-center text-sm text-muted-foreground">
+        لینک کار نکرد؟{" "}
+        <Link
+          href="/forgot-password"
+          className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          دوباره درخواست بده
+        </Link>
+      </p>
     </Shell>
   );
 }

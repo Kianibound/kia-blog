@@ -72,6 +72,9 @@ interface SkeletonOptions {
   /** Small print in the notes box (expiry, ignore-if-not-you). */
   notes: string[];
   siteUrl: string;
+  /** Override for the small print under the card (admin mail is
+   *  replyable, unlike user mail). */
+  footerNote?: string;
 }
 
 function skeleton(options: SkeletonOptions): string {
@@ -86,6 +89,7 @@ function skeleton(options: SkeletonOptions): string {
     button,
     notes,
     siteUrl,
+    footerNote,
   } = options;
   const siteHost = siteUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const paragraphHtml = paragraphs
@@ -175,7 +179,7 @@ body,table,td,p,h1,a{font-family:'Vazirmatn',Tahoma,Arial,sans-serif;}
         </p>
       </td></tr>
     </table>
-    <p dir="rtl" lang="fa" style="margin:14px 0 0;font-size:11px;line-height:1.8;color:${MUTED};text-align:center;direction:rtl;${FONT}">این ایمیل از کیا بلاگ برای تو فرستاده شده؛ به آن پاسخ نده، کسی آن را نمی‌خواند.</p>
+    <p dir="rtl" lang="fa" style="margin:14px 0 0;font-size:11px;line-height:1.8;color:${MUTED};text-align:center;direction:rtl;${FONT}">${footerNote ?? 'این ایمیل از کیا بلاگ برای تو فرستاده شده؛ به آن پاسخ نده، کسی آن را نمی‌خواند.'}</p>
   </td></tr>
 </table>
 </body>
@@ -276,7 +280,7 @@ export function contactThankYouEmail(
       `سلام ${name} عزیز،`,
       '',
       'پیامت از فرم تماس کیا بلاگ به دستم رسید. ممنون که وقت گذاشتی و برام نوشتی.',
-      'در اولین فرصت می‌خوانمش و اگر لازم بود، جواب می‌دهم.',
+      'در اولین فرصت می‌خوانمش و جواب می‌دهم.',
       '',
       '— احسان',
       'کیا بلاگ',
@@ -292,7 +296,7 @@ export function contactThankYouEmail(
       paragraphs: [
         `سلام ${safeName} عزیز،`,
         'پیامت از فرم تماس کیا بلاگ به دستم رسید. ممنون که وقت گذاشتی و برام نوشتی.',
-        'در اولین فرصت می‌خوانمش و اگر لازم بود، جواب می‌دهم.',
+        'در اولین فرصت می‌خوانمش و جواب می‌دهم.',
         '— احسان',
       ],
       button: { label: 'سر زدن به کیا بلاگ', url: siteUrl },
@@ -336,6 +340,48 @@ export function passwordChangedEmail(siteUrl: string): EmailContent {
       notes: [
         `اگر تو نبودی، سریع رمز تازه بساز: <a href="${escapeHtml(siteUrl)}/forgot-password" target="_blank" style="color:#7c3aed;">صفحه‌ی فراموشی رمز کیا بلاگ</a>`,
       ],
+      siteUrl,
+    }),
+  };
+}
+
+/**
+ * Admin notification for a contact-form submission. Same notebook
+ * skeleton as the user templates (it used to go out as raw plain
+ * text). Sender name/email/message are user input: HTML-escaped
+ * here, and the message keeps its line breaks. replyTo is set by
+ * the caller to the sender, so Reply in the mailbox answers them
+ * directly — hence the replyable footer note.
+ */
+export function contactAdminEmail(
+  name: string,
+  email: string,
+  message: string,
+  siteUrl: string,
+): EmailContent {
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeMessage = escapeHtml(message).replace(/\n/g, '<br>');
+  return {
+    subject: `پیام جدید از فرم تماس وبلاگ: ${name}`,
+    text: [`نام: ${name}`, `ایمیل: ${email}`, '', message].join('\n'),
+    html: skeleton({
+      accent: '#0f766e',
+      accentSoft: '#e0f2f1',
+      badge: 'فرم تماس — برای ادمین',
+      mark: '✉',
+      title: 'پیام تازه از فرم تماس',
+      preheader: `پیام تازه‌ای از ${name} در فرم تماس کیا بلاگ رسید.`,
+      paragraphs: [
+        `<strong>نام:</strong> ${safeName}`,
+        `<strong>ایمیل:</strong> <span dir="ltr" style="unicode-bidi:embed;">${safeEmail}</span>`,
+        `<strong>پیام:</strong><br>${safeMessage}`,
+      ],
+      notes: [
+        'برای جواب دادن روی Reply بزن؛ جواب مستقیم به ایمیل فرستنده می‌رود.',
+      ],
+      footerNote:
+        'این پیام از فرم تماس کیا بلاگ آمده و Reply آن به ایمیل فرستنده می‌رود.',
       siteUrl,
     }),
   };
