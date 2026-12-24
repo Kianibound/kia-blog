@@ -8,6 +8,11 @@ import { Field, Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { OAuthButtons } from "./oauth-buttons";
 import {
+  PENDING_VERIFICATION_EMAIL_KEY,
+  RegisteredNotice,
+} from "./registered-notice";
+import type { RecoveryFormState } from "@/lib/auth/form-state";
+import {
   initialAuthFormState,
   validateEmailValue,
   type AuthFormState,
@@ -28,6 +33,13 @@ type Props = {
   csrfToken: string;
   next?: string;
   notice?: string;
+  /** Landed from a successful registration: persistent verify panel. */
+  registeredNotice?: boolean;
+  loggedOutLanding?: boolean;
+  resendVerificationAction?: (
+    state: RecoveryFormState,
+    formData: FormData,
+  ) => Promise<RecoveryFormState>;
   available?: boolean;
   /** Dedicated admin login page: no OAuth, no register/forgot links. */
   admin?: boolean;
@@ -39,6 +51,9 @@ export function AuthForm({
   csrfToken,
   next = "/",
   notice,
+  registeredNotice = false,
+  loggedOutLanding = false,
+  resendVerificationAction,
   available = true,
   admin = false,
 }: Props) {
@@ -81,20 +96,22 @@ export function AuthForm({
     (serverField === "confirmPassword" ? state.message : "") ||
     (liveMismatch ? "رمزها با هم یکی نیستن." : "");
 
-  // The landing notice (registered / loggedOut / logout error /
-  // oauth error) arrives in the query string. It is shown exactly
-  // once, here with the form: the params are stripped from the URL
-  // in place (no reload, no remount, notice stays on screen), so a
-  // refresh or a later visit to the copied URL never repeats it.
-  // There is deliberately no duplicate toast for the same event.
+  // The landing notice (loggedOut / logout error / oauth error)
+  // arrives in the query string and is latched in state: stripping
+  // the params below makes the Next router re-render this page
+  // from the server without them, and a prop-driven notice would
+  // vanish in under a second (the registered-notice bug). The
+  // registered case itself is the persistent RegisteredNotice
+  // panel, which owns its own visibility and param stripping.
+  const [latchedNotice] = useState(notice);
   useEffect(() => {
-    if (!notice) return;
+    if (!latchedNotice) return;
     const url = new URL(window.location.href);
     const landingParams = ["registered", "loggedOut", "logout", "error", "reason"];
     if (!landingParams.some((name) => url.searchParams.has(name))) return;
     landingParams.forEach((name) => url.searchParams.delete(name));
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [notice]);
+  }, [latchedNotice]);
 
   useEffect(() => {
     const field = state.status === "error" ? state.field : undefined;
@@ -160,6 +177,30 @@ export function AuthForm({
     };
     setErrors(nextErrors);
     if (
+      !nextErrors.email &&
+      !nextErrors.password &&
+      !nextErrors.confirmPassword
+    ) {
+      try {
+        if (registration) {
+          // So the post-registration panel can show where the
+          // verification link went and resend without re-typing.
+          // Only the email, only this tab, cleared on close/login.
+          window.sessionStorage.setItem(
+            PENDING_VERIFICATION_EMAIL_KEY,
+            email,
+          );
+        }
+        // Login submit deliberately does NOT clear the reminder:
+        // a wrong password must not make the panel vanish. It is
+        // cleared on logout, on successful verification, and by
+        // its own close button; a signed-in reader never reaches
+        // this page (server redirect), so it cannot nag them.
+      } catch {
+        // Panel still works; it just asks for the email again.
+      }
+    }
+    if (
       nextErrors.email ||
       nextErrors.password ||
       nextErrors.confirmPassword
@@ -186,10 +227,19 @@ export function AuthForm({
           <p className="text-center text-sm text-muted-foreground">خوش برگشتی! برای ادامه وارد حسابت شو.</p>
         )}
 
-        {notice && (
+        {latchedNotice && (
           <p role="status" className="rounded-surface bg-secondary px-4 py-3 text-sm">
-            {notice}
+            {latchedNotice}
           </p>
+        )}
+
+        {!admin && mode === "login" && resendVerificationAction && (
+          <RegisteredNotice
+            justRegistered={registeredNotice}
+            loggedOutLanding={loggedOutLanding}
+            csrfToken={csrfToken}
+            resendAction={resendVerificationAction}
+          />
         )}
 
         {!available && (

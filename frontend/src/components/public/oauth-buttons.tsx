@@ -36,8 +36,8 @@ export function GitHubMark() {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="size-5 shrink-0"
-      fill="currentColor"
+      className="size-5 shrink-0 text-white"
+      fill="#ffffff"
     >
       <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.53-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.28 1.06.41.78.41 1.58v4.68c0 .3.2.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" />
     </svg>
@@ -45,12 +45,18 @@ export function GitHubMark() {
 }
 
 const baseClass =
-  "inline-flex min-h-11 items-center justify-center gap-2.5 rounded-control px-4 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60";
+  "inline-flex min-h-12 min-w-0 items-center justify-center gap-3 rounded-control px-3 text-sm font-bold leading-tight transition-[background-color,box-shadow,transform] duration-200 hover:shadow-control active:scale-[0.99] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60";
+
+/** Fixed-size disc behind each mark: the icon can never sit on top
+ *  of the label or blend into the button surface (the GitHub mark
+ *  was dark-on-dark and overlapped the text on narrow screens). */
+const markDiscClass =
+  "grid size-8 shrink-0 place-items-center rounded-full";
 
 /** Google's brand surface: white with the multicolor G. */
 export const googleButtonClass = `${baseClass} border border-[#dadce0] bg-white text-[#1f1f1f] hover:bg-[#f8f9fa]`;
 /** GitHub's brand surface: near-black with the white Octocat. */
-export const githubButtonClass = `${baseClass} bg-[#24292f] text-white hover:bg-[#32383f]`;
+export const githubButtonClass = `${baseClass} border border-[#24292f] bg-[#24292f] text-white hover:bg-[#32383f]`;
 
 export function OAuthButtons({
   mode,
@@ -65,12 +71,16 @@ export function OAuthButtons({
   return (
     <div className="grid grid-cols-2 gap-2.5">
       <Link href={`/auth/google${suffix}`} className={googleButtonClass}>
-        <GoogleMark />
-        {verb} Google
+        <span className={`${markDiscClass} bg-[#f1f3f4]`}>
+          <GoogleMark />
+        </span>
+        <span className="min-w-0 text-center">{verb} Google</span>
       </Link>
       <Link href={`/auth/github${suffix}`} className={githubButtonClass}>
-        <GitHubMark />
-        {verb} GitHub
+        <span className={`${markDiscClass} bg-white/15`}>
+          <GitHubMark />
+        </span>
+        <span className="min-w-0 text-center text-white">{verb} GitHub</span>
       </Link>
     </div>
   );

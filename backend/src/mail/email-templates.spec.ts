@@ -48,7 +48,7 @@ describe('email templates', () => {
     expect(mail.text).toContain('بقیه‌ی نشست‌های حسابت بسته شدند');
     expect(mail.text).toContain(`${SITE}/forgot-password`);
     // No big call-to-action button training clicks in security mail.
-    expect(mail.html).not.toContain('padding:13px 34px');
+    expect(mail.html).not.toMatch(/display:inline-block;padding:\d+px \d+px/);
     expect(mail.html).toContain('اگر تو نبودی');
   });
 
@@ -66,6 +66,23 @@ describe('email templates', () => {
       expect(mail.html).toContain('کیا بلاگ');
       expect(mail.html).toContain('kia-blog-chi.vercel.app');
     }
+  });
+
+  it('RTL survives Gmail stripping html/body: dir+lang+inline direction on cells', () => {
+    const mail = verificationEmail(`${SITE}/verify-email?token=${'c'.repeat(64)}`);
+    // Not only on <html>: outer div, tables and cells carry it too.
+    expect(mail.html.split('dir="rtl"').length - 1).toBeGreaterThanOrEqual(10);
+    expect(mail.html.split('lang="fa"').length - 1).toBeGreaterThanOrEqual(10);
+    expect(mail.html).toContain('direction:rtl;text-align:right');
+    expect(mail.html).toContain('unicode-bidi:embed');
+    // Vazirmatn webfont for clients that allow it + inline stack
+    // with Tahoma/Arial fallback for clients that strip it (Gmail).
+    expect(mail.html).toContain('fonts.googleapis.com/css2?family=Vazirmatn');
+    expect(mail.html).toContain("@import url('https://fonts.googleapis.com");
+    expect(mail.html.split("'Vazirmatn',Tahoma,Arial").length - 1).toBeGreaterThanOrEqual(5);
+    // Notebook identity + per-type badge.
+    expect(mail.html).toContain('تأیید ایمیل');
+    expect(mail.html).toContain('دفتر یادداشت‌های احسان');
   });
 
   it('escapeHtml covers the five HTML metacharacters', () => {

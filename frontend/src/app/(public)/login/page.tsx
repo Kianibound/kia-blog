@@ -1,7 +1,7 @@
 import { AuthForm } from "@/components/public/auth-form";
 import { oauthErrorMessage } from "@/i18n/messages/oauth.fa";
 import { getAuthFormToken } from "@/lib/auth/form-token";
-import { loginAction } from "../auth-actions";
+import { loginAction, resendVerificationAction } from "../auth-actions";
 import { getPublicAccount } from "@/lib/auth/current-user";
 import { safeRedirectPath } from "@/lib/session/csrf";
 import { redirect } from "next/navigation";
@@ -36,11 +36,13 @@ export default async function LoginPage({
     single(params.error) === "oauth"
       ? oauthErrorMessage(single(params.reason))
       : undefined;
+  // registered=1 is not a transient notice: it opens the
+  // persistent verify-email panel (RegisteredNotice), which stays
+  // until the reader closes it or signs in.
+  const registeredNotice = single(params.registered) === "1";
   const notice =
     oauthNotice ??
-    (single(params.registered) === "1"
-      ? "ثبت‌نام انجام شد و لینک تأیید ایمیل فرستاده شد. اگه ایمیل نیامد، پوشه‌ی spam رو هم چک کن. اکنون با ایمیل و گذرواژهٔ خود وارد شوید."
-      : single(params.loggedOut) === "1"
+    (single(params.loggedOut) === "1"
         ? "از حساب خود خارج شدید."
         : single(params.logout) === "error"
           ? "خروج کامل نشد. دوباره تلاش کنید."
@@ -53,6 +55,9 @@ export default async function LoginPage({
       csrfToken={token ?? ""}
       next={single(params.next) ?? "/"}
       notice={notice}
+      registeredNotice={registeredNotice}
+      loggedOutLanding={single(params.loggedOut) === "1"}
+      resendVerificationAction={resendVerificationAction}
       available={token !== null}
     />
   );

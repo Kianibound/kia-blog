@@ -9,6 +9,9 @@ const oauthButtons = read("../src/components/public/oauth-buttons.tsx");
 const viewerContext = read("../src/components/public/viewer-context.ts");
 const accountEntry = read("../src/components/public/account-entry.tsx");
 const loginPage = read("../src/app/(public)/login/page.tsx");
+const registeredNotice = read(
+  "../src/components/public/registered-notice.tsx",
+);
 const changePasswordForm = read(
   "../src/components/dashboard/change-password-form.tsx",
 );
@@ -26,15 +29,37 @@ test("OAuth buttons come before the email form with brand surfaces", () => {
   assert.match(authForm, /\{!admin && \(\s*<>\s*<OAuthButtons/);
 });
 
-test("registered notice shows once, strips its params, no duplicate toast", () => {
+test("registered panel is persistent, closable, resendable, no toast", () => {
   assert.doesNotMatch(authForm, /AuthToasts/);
-  assert.doesNotMatch(authForm, /toast\(/);
-  assert.match(authForm, /history\.replaceState/);
+  assert.doesNotMatch(registeredNotice, /toast\(|alert\(/);
+  // Latched visibility + sessionStorage mirror: refresh keeps it,
+  // router re-render without ?registered=1 cannot vanish it.
+  assert.match(registeredNotice, /useSyncExternalStore/);
+  assert.match(registeredNotice, /justRegistered \|\| storedFlag/);
+  assert.match(registeredNotice, /PENDING_VERIFICATION_KEY/);
+  assert.match(registeredNotice, /sessionStorage\.setItem/);
+  assert.match(registeredNotice, /sessionStorage\.removeItem/);
+  // Param still stripped so the URL never re-triggers it.
+  assert.match(registeredNotice, /history\.replaceState/);
   for (const param of ["registered", "loggedOut", "logout", "error", "reason"])
-    assert.ok(authForm.includes(`"${param}"`), param);
-  // Signed-in readers are redirected away from the login form.
+    assert.ok(registeredNotice.includes(`"${param}"`), param);
+  // Exact guidance: inbox + spam, click link, come back, 24h.
+  assert.match(registeredNotice, /inbox/);
+  assert.match(registeredNotice, /spam/);
+  assert.match(registeredNotice, /۲۴ ساعت/);
+  assert.match(registeredNotice, /ارسال دوباره‌ی لینک تأیید/);
+  assert.match(registeredNotice, /aria-label="بستن پیام تأیید ایمیل"/);
+  // Login page wires the panel + resend action; signed-in readers
+  // are redirected away and never see it.
+  assert.match(loginPage, /registeredNotice=\{registeredNotice\}/);
+  assert.match(loginPage, /resendVerificationAction=\{resendVerificationAction\}/);
   assert.match(loginPage, /getPublicAccount\(\)/);
   assert.match(loginPage, /redirect\(/);
+  // Other landing notices are latched too (same vanish bug).
+  assert.match(authForm, /const \[latchedNotice\] = useState\(notice\)/);
+  // GitHub mark is explicitly white inside its own disc.
+  assert.match(oauthButtons, /fill="#ffffff"/);
+  assert.match(oauthButtons, /bg-white\/15/);
 });
 
 test("logout is latched guest with an instant notification", () => {

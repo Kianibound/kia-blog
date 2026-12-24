@@ -17,6 +17,7 @@ import {
   refreshViewerContextInPlace,
 } from "./viewer-context";
 import type { PublicAccount } from "@/lib/auth/current-user";
+import { clearPendingVerification } from "./registered-notice";
 
 export function AccountEntry({
   account,
@@ -86,6 +87,8 @@ export function AccountEntry({
     setOpen(false);
     logoutDialogRef.current?.close();
     clearViewerHint();
+    // Logout ends any pending-verification reminder in this tab.
+    clearPendingVerification();
     optimisticLogoutViewerContext();
     // The notification belongs to the click, not to the backend
     // round-trip: on a cold backend the old code toasted seconds

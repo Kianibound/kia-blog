@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import {
   type RecoveryFormState,
 } from "@/lib/auth/form-state";
 import { validateRegistrationPasswords } from "@/lib/registration-validation";
+import { clearPendingVerification } from "./registered-notice";
 
 type RecoveryAction = (
   state: RecoveryFormState,
@@ -227,6 +228,12 @@ export function VerifyEmailForm({
     initialRecoveryFormState,
   );
   const done = state.status === "success";
+
+  useEffect(() => {
+    if (!done) return;
+    // Verified: the login-page reminder has done its job.
+    clearPendingVerification();
+  }, [done]);
 
   return (
     <Shell
