@@ -19,6 +19,7 @@ import { removeAvatar, uploadAvatar } from "@/lib/profile-avatar";
 import { updateDisplayNameAction } from "@/app/dashboard/profile-actions";
 import { toast } from "@/components/ui/toast";
 import { invalidateViewerContext } from "@/components/public/viewer-context";
+import { ChangePasswordForm } from "./change-password-form";
 
 type State =
   | "idle"
@@ -63,10 +64,12 @@ function AvatarImage({
 export function ProductionAvatarEditor({
   initialAvatarUrl,
   csrfToken,
+  hasPassword,
   profile,
 }: {
   initialAvatarUrl: string | null;
   csrfToken: string;
+  hasPassword: boolean;
   profile: {
     name: string;
     rawName: string;
@@ -346,6 +349,8 @@ export function ProductionAvatarEditor({
           aria-readonly="true"
         />
       </Field>
+
+      <ChangePasswordForm csrfToken={csrfToken} hasPassword={hasPassword} />
 
       {!changeOpen && !removeOpen && statusBlock}
 

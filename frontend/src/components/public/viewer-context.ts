@@ -39,6 +39,19 @@ let contextAttemptAt = 0;
 /** Bumped on invalidation so an in-flight pre-login/logout response can
  *  never overwrite the fresh state. */
 let contextEpoch = 0;
+/**
+ * Explicit-logout latch: once the reader signs out in this tab, the
+ * guest state is terminal until a login flow invalidates the context
+ * (modal login, ?loggedIn landing). Without it, a viewer load that
+ * started before logout — or the reconcile refetch after it, or a
+ * focus refetch — could resolve against the still-valid old session
+ * and resurrect the avatar seconds after the buttons appeared, then
+ * flip back on the next resolve: the reported flicker. The hint
+ * cookie has the same race (a stale load's Set-Cookie can land after
+ * the client-side clear), so the header also ignores the hint while
+ * latched, via the guest state winning in AccountHeader.
+ */
+let loggedOutLatch = false;
 /** Self-retry after a transient failure (cold backend on site entry):
  *  the header must heal without the reader refreshing. Backoff is
  *  bounded so a genuinely down backend is not hammered. */
@@ -72,6 +85,7 @@ function scheduleUnavailableRetry(
 }
 
 function ensureViewerContext(pathname: string, force = false) {
+  if (loggedOutLatch) return;
   if (contextRequested) return;
   if (!force && contextState.status === "unavailable") {
     // A previous attempt failed: retry on the next route change, or on
@@ -149,6 +163,7 @@ export function clearViewerHint() {
 }
 
 export function invalidateViewerContext(refetch = false) {
+  loggedOutLatch = false;
   contextEpoch += 1;
   unavailableRetries = 0;
   if (unavailableRetryTimer !== null) {
@@ -176,6 +191,7 @@ export function invalidateViewerContext(refetch = false) {
  * logout simply brings the verified account back.
  */
 export function optimisticLogoutViewerContext() {
+  loggedOutLatch = true;
   contextEpoch += 1;
   unavailableRetries = 0;
   if (unavailableRetryTimer !== null) {
@@ -196,6 +212,9 @@ export function optimisticLogoutViewerContext() {
  */
 export function refreshViewerContextInPlace() {
   if (typeof window === "undefined") return;
+  // Restoring after a failed logout is the one path allowed past
+  // the latch; a successful logout never calls this.
+  loggedOutLatch = false;
   contextEpoch += 1;
   contextRequested = false;
   ensureViewerContext(window.location.pathname, true);

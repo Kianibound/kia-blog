@@ -87,6 +87,11 @@ export function AccountEntry({
     logoutDialogRef.current?.close();
     clearViewerHint();
     optimisticLogoutViewerContext();
+    // The notification belongs to the click, not to the backend
+    // round-trip: on a cold backend the old code toasted seconds
+    // after the header had already switched. A failed logout below
+    // corrects it with an error toast and restores the account.
+    toast("از حسابت خارج شدی.");
     if (authOnlyPage) router.push("/");
     // Let the navigation commit first; the backend logout then runs
     // in the background and never blocks or jumps the landing page.
@@ -98,12 +103,16 @@ export function AccountEntry({
         } catch {
           ok = false;
         }
-        toast(
-          ok
-            ? "از حسابت خارج شدی."
-            : "خروج از حساب انجام نشد؛ دوباره تلاش کن.",
-        );
-        refreshViewerContextInPlace();
+        if (ok) {
+          // Guest state is already final (latched in the viewer
+          // context); no reconcile refetch, so nothing can flip the
+          // header back. Clear the hint once more in case a stale
+          // pre-logout viewer load rewrote it after the first clear.
+          clearViewerHint();
+        } else {
+          toast("خروج از حساب انجام نشد؛ دوباره تلاش کن.");
+          refreshViewerContextInPlace();
+        }
       })();
     }, authOnlyPage ? 150 : 0);
   };

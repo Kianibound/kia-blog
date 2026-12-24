@@ -48,6 +48,25 @@ export const profileMessages = {
     unavailable: "سامانه در دسترس نیست؛ دوباره تلاش کنید.",
     protocol: "پاسخ سامانه قابل خواندن نبود؛ صفحه را دوباره بارگذاری کنید.",
   } satisfies Record<ProfileFailure, string>,
+  changePasswordTitle: "تغییر رمز عبور",
+  currentPasswordLabel: "رمز فعلی",
+  newPasswordLabel: "رمز تازه",
+  confirmPasswordLabel: "تکرار رمز تازه",
+  newPasswordHint:
+    "دست‌کم ۸ نویسه، شامل حرف انگلیسی، رقم انگلیسی و نماد؛ بدون فاصله یا نویسهٔ فارسی و غیرانگلیسی.",
+  changePasswordSave: "تغییر رمز عبور",
+  changePasswordSaving: "در حال تغییر رمز…",
+  changePasswordSaved:
+    "رمز عبور عوض شد. بقیه‌ی نشست‌ها بسته شدن و همین نشست فعال می‌مونه.",
+  changePasswordWrongCurrent: "رمز فعلی درست نیست؛ دوباره چک کن.",
+  changePasswordSame: "رمز تازه باید با رمز فعلی فرق داشته باشه.",
+  changePasswordMismatch: "رمز تازه و تکرارش یکی نیستن.",
+  changePasswordRateLimited: "تلاش‌ها زیاد شد؛ کمی صبر کن و دوباره تلاش کن.",
+  changePasswordFailed: "تغییر رمز انجام نشد؛ دوباره تلاش کن.",
+  forgotPassword: "رمز رو فراموش کرده‌ام",
+  oauthOnlyPassword:
+    "حسابت با Google یا GitHub ساخته شده و هنوز رمز عبور نداره. از لینک زیر با ایمیل برای حسابت رمز بساز تا با ایمیل هم بتونی وارد بشی.",
+  setPasswordByEmail: "ساخت رمز عبور با لینک ایمیل",
   csrf: "درخواست امنیتی معتبر نبود. صفحه را دوباره بارگذاری کنید.",
   uncertain:
     "نتیجهٔ تغییر عکس مشخص نیست. پیش از تلاش دوباره، صفحه را دوباره بارگذاری کنید.",

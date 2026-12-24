@@ -40,6 +40,7 @@ import type { AccessTokenPayload } from '../access-control/types/access-token-pa
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { Throttle } from '@nestjs/throttler';
@@ -302,6 +303,34 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: AccessTokenPayload) {
     return this.authService.getMe(user.sub);
+  }
+
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Change the signed-in account password',
+    description:
+      'Verifies the current password, applies the register/reset policy to the new one, revokes every other session and keeps only the current session active. OAuth-only accounts receive PASSWORD_NOT_SET.',
+  })
+  @ApiBody({ type: ChangePasswordDto })
+  @ApiResponse({
+    type: MessageResponseDto,
+    status: 200,
+    description: 'Password changed; other sessions revoked.',
+  })
+  @ApiResponse({
+    type: ErrorResponseDto,
+    status: 401,
+    description: 'Current password incorrect or session invalid.',
+  })
+  @HttpCode(200)
+  @Post('change-password')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  changePassword(
+    @CurrentUser() user: AccessTokenPayload,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(user.sub, user.sid ?? '', dto);
   }
 
   @ApiOperation({

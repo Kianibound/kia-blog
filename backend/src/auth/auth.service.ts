@@ -15,6 +15,7 @@ import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { TokenService } from './services/token.service';
 import { EmailVerificationService } from './services/email-verification.service';
@@ -243,7 +244,72 @@ export class AuthService {
   }
 
   async getMe(userId: string) {
-    return this.usersService.findById(userId);
+    const [user, hasPassword] = await Promise.all([
+      this.usersService.findById(userId),
+      this.usersService.hasPassword(userId),
+    ]);
+    // hasPassword lets the profile tab show the change-password form
+    // or, for OAuth-only accounts, the set-a-password guidance. The
+    // hash itself never leaves the server.
+    return { ...user, hasPassword };
+  }
+
+  /**
+   * Change the signed-in account's password. The current password is
+   * verified against the stored Argon2 hash; OAuth-only accounts (no
+   * hash) get a distinct code so the profile tab can point them at
+   * the reset-link path instead of a form that can never succeed.
+   * On success every other session is revoked atomically and only
+   * the current session (sid) survives. Audit carries ids only.
+   */
+  async changePassword(
+    userId: string,
+    sessionId: string,
+    dto: ChangePasswordDto,
+  ) {
+    const user = await this.usersService.findByIdForAuth(userId);
+    if (!user || user.disabledAt) {
+      throw new UnauthorizedException('Account is unavailable.');
+    }
+    if (!user.passwordHash) {
+      throw new BadRequestException({
+        code: 'PASSWORD_NOT_SET',
+        message:
+          'This account has no password yet. Set one through the password reset link.',
+      });
+    }
+    const currentMatches = await argon2.verify(
+      user.passwordHash,
+      dto.currentPassword,
+    );
+    if (!currentMatches) {
+      this.logger.warn({
+        action: 'auth.change_password.failed',
+        target: userId,
+        reason: 'invalid_current_password',
+      });
+      throw new UnauthorizedException('Current password is incorrect.');
+    }
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException(
+        'New password must differ from the current password.',
+      );
+    }
+    const passwordHash = await argon2.hash(dto.newPassword);
+    await this.usersService.replacePasswordAndRevokeOtherSessions(
+      userId,
+      passwordHash,
+      sessionId,
+    );
+    this.logger.log({
+      action: 'auth.change_password.completed',
+      target: userId,
+      session: sessionId,
+    });
+    return {
+      message:
+        'Password changed. Other sessions were signed out; this session stays active.',
+    };
   }
 
   async refresh(dto: RefreshTokenDto) {

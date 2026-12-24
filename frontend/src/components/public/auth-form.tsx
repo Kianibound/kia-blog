@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useActionState, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { toast } from "@/components/ui/toast";
-import { oauthMessages } from "@/i18n/messages/oauth.fa";
+import { OAuthButtons } from "./oauth-buttons";
 import {
   initialAuthFormState,
   validateEmailValue,
@@ -23,23 +21,6 @@ type AuthAction = (
   state: AuthFormState,
   formData: FormData,
 ) => Promise<AuthFormState>;
-
-/** One-off toasts for redirects that land back on the login page. */
-function AuthToasts() {
-  const params = useSearchParams();
-  const shown = useRef(false);
-  useEffect(() => {
-    if (shown.current) return;
-    if (params.get("registered") === "1") {
-      shown.current = true;
-      toast("حسابت ساخته شد. لینک تأیید ایمیل برات فرستاده شد؛ خوش اومدی!");
-    } else if (params.get("loggedOut") === "1") {
-      shown.current = true;
-      toast("از حسابت خارج شدی.");
-    }
-  }, [params]);
-  return null;
-}
 
 type Props = {
   mode: "login" | "register";
@@ -99,6 +80,21 @@ export function AuthForm({
     errors.confirmPassword ||
     (serverField === "confirmPassword" ? state.message : "") ||
     (liveMismatch ? "رمزها با هم یکی نیستن." : "");
+
+  // The landing notice (registered / loggedOut / logout error /
+  // oauth error) arrives in the query string. It is shown exactly
+  // once, here with the form: the params are stripped from the URL
+  // in place (no reload, no remount, notice stays on screen), so a
+  // refresh or a later visit to the copied URL never repeats it.
+  // There is deliberately no duplicate toast for the same event.
+  useEffect(() => {
+    if (!notice) return;
+    const url = new URL(window.location.href);
+    const landingParams = ["registered", "loggedOut", "logout", "error", "reason"];
+    if (!landingParams.some((name) => url.searchParams.has(name))) return;
+    landingParams.forEach((name) => url.searchParams.delete(name));
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [notice]);
 
   useEffect(() => {
     const field = state.status === "error" ? state.field : undefined;
@@ -179,12 +175,9 @@ export function AuthForm({
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md">
-      <Suspense>
-        <AuthToasts />
-      </Suspense>
-      <div className="space-y-6 p-7">
-        <h1 className="text-center text-2xl font-black">{title}</h1>
+    <Card className="mx-auto w-full max-w-xl">
+      <div className="space-y-4 p-5 sm:p-6">
+        <h1 className="text-center text-xl font-black sm:text-2xl">{title}</h1>
         {registration ? (
           <p className="text-center text-sm text-muted-foreground">یه حساب بساز تا بتونی مقاله بنویسی و نظر بدی.</p>
         ) : admin ? (
@@ -194,7 +187,7 @@ export function AuthForm({
         )}
 
         {notice && (
-          <p role="status" className="rounded-surface bg-secondary p-4 text-sm">
+          <p role="status" className="rounded-surface bg-secondary px-4 py-3 text-sm">
             {notice}
           </p>
         )}
@@ -205,11 +198,22 @@ export function AuthForm({
           </p>
         )}
 
+        {!admin && (
+          <>
+            <OAuthButtons mode={mode} next={next} />
+            <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              {registration ? "یا با ایمیل ثبت‌نام کن" : "یا با ایمیل وارد شو"}
+              <span className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        )}
+
         <form
           noValidate
           action={formAction}
           onSubmit={onSubmit}
-          className="space-y-4"
+          className="grid gap-3 sm:grid-cols-2"
         >
           <input type="hidden" name="csrfToken" value={csrfToken} />
           <input type="hidden" name="next" value={next} />
@@ -222,7 +226,7 @@ export function AuthForm({
                 type="text"
                 autoComplete="name"
                 placeholder="مثلاً کیان"
-                className="min-h-12"
+                className="min-h-11"
               />
             </Field>
           )}
@@ -235,7 +239,7 @@ export function AuthForm({
               dir="ltr"
               autoComplete="email"
               placeholder="you@example.com"
-              className="min-h-12"
+              className="min-h-11"
               onChange={(event) => onEmailChange(event.target.value)}
               aria-invalid={!!emailError}
               aria-describedby={emailError ? "email-error" : undefined}
@@ -251,7 +255,7 @@ export function AuthForm({
               name="password"
               autoComplete={registration ? "new-password" : "current-password"}
               placeholder="••••••••"
-              className="min-h-12"
+              className="min-h-11"
               aria-invalid={!!passwordError}
               onChange={(event) => onPasswordChange(event.target.value)}
               aria-describedby={
@@ -274,7 +278,7 @@ export function AuthForm({
           </Field>
 
           {!registration && !admin && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground sm:col-span-2">
               <Link
                 href="/forgot-password"
                 className="inline-flex min-h-10.5 items-center rounded-control px-2 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-ring"
@@ -289,7 +293,7 @@ export function AuthForm({
               label={
                 <>
                   تکرار رمز عبور{" "}
-                  <span className="font-normal text-muted-foreground">— برای تأیید، رمز رو یه بار دیگه بنویس</span>
+                  <span className="font-normal text-muted-foreground">— یه بار دیگه بنویس</span>
                 </>
               }
               htmlFor="auth-confirm-password"
@@ -299,7 +303,7 @@ export function AuthForm({
                 name="confirmPassword"
                 autoComplete="new-password"
                 placeholder="••••••••"
-                className="min-h-12"
+                className="min-h-11"
                 aria-invalid={!!confirmPasswordError}
                 onChange={(event) => onConfirmChange(event.target.value)}
                 aria-describedby={
@@ -317,7 +321,7 @@ export function AuthForm({
           <Button
             type="submit"
             size="lg"
-            className="w-full"
+            className="w-full sm:col-span-2"
             disabled={!available || pending}
           >
             {pending
@@ -330,33 +334,7 @@ export function AuthForm({
           </Button>
         </form>
 
-        {!admin && (
-          <>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground" aria-hidden="true">
-          <span className="h-px flex-1 bg-border" />
-          {registration ? "یا ثبت‌نام با" : "یا ورود با"}
-          <span className="h-px flex-1 bg-border" />
-        </div>
-
-        <div className="flex flex-col gap-2.5">
-          <Link
-            href={next && next !== "/" ? `/auth/google?next=${encodeURIComponent(next)}` : "/auth/google"}
-            className="inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {oauthMessages.providers.google}
-          </Link>
-          <Link
-            href={next && next !== "/" ? `/auth/github?next=${encodeURIComponent(next)}` : "/auth/github"}
-            className="inline-flex min-h-10.5 items-center justify-center rounded-control border border-border px-4 text-sm font-bold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {oauthMessages.providers.github}
-          </Link>
-        </div>
-        <p className="text-center text-sm text-muted-foreground">{oauthMessages.help}</p>
-          </>
-        )}
-
-        <div className="min-h-12" aria-live="polite" aria-atomic="true">
+        <div className="min-h-11" aria-live="polite" aria-atomic="true">
           {state.status === "error" && !state.field && (
             <p role="alert" className="text-destructive">
               {state.message}

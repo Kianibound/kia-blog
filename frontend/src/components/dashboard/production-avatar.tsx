@@ -65,6 +65,7 @@ export async function ProductionAvatar({
         key={result.profile.avatarUrl ?? "none"}
         initialAvatarUrl={result.profile.avatarUrl}
         csrfToken={account.csrfToken}
+        hasPassword={result.profile.hasPassword ?? true}
         profile={{
           name: fa(result.profile.name?.trim() || result.profile.username),
           rawName: result.profile.name?.trim() ?? "",

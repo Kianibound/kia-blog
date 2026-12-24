@@ -259,3 +259,79 @@ describe('AuthService email normalization and dev-link gating', () => {
     }
   });
 });
+
+describe('AuthService changePassword', () => {
+  const currentPassword = 'CurrentPassword123!';
+  const newPassword = 'NewPassword456?';
+
+  async function build(passwordHash: string | null) {
+    const replace = jest.fn(
+      async (_id: string, _hash: string, _keep: string) => undefined,
+    );
+    const service = new AuthService(
+      {
+        findByIdForAuth: jest.fn(async () => ({
+          id: 'user-1',
+          disabledAt: null,
+          passwordHash,
+        })),
+        replacePasswordAndRevokeOtherSessions: replace,
+      } as unknown as UsersService,
+      {} as TokenService,
+      {} as EmailVerificationService,
+      {} as PasswordResetService,
+      {} as SessionService,
+      {} as RolesService,
+    );
+    return { service, replace };
+  }
+
+  it('rejects a wrong current password and changes nothing', async () => {
+    const { service, replace } = await build(await argon2.hash(currentPassword));
+    await expect(
+      service.changePassword('user-1', 'session-1', {
+        currentPassword: 'WrongPassword123!',
+        newPassword,
+      }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('rejects reusing the current password as the new one', async () => {
+    const { service, replace } = await build(await argon2.hash(currentPassword));
+    await expect(
+      service.changePassword('user-1', 'session-1', {
+        currentPassword,
+        newPassword: currentPassword,
+      }),
+    ).rejects.toThrow('must differ');
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('refuses OAuth-only accounts with PASSWORD_NOT_SET', async () => {
+    const { service, replace } = await build(null);
+    await expect(
+      service.changePassword('user-1', 'session-1', {
+        currentPassword,
+        newPassword,
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'PASSWORD_NOT_SET' }),
+    });
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('hashes the new password and keeps only the current session', async () => {
+    const { service, replace } = await build(await argon2.hash(currentPassword));
+    await service.changePassword('user-1', 'session-1', {
+      currentPassword,
+      newPassword,
+    });
+    expect(replace).toHaveBeenCalledTimes(1);
+    const [id, hash, keepSessionId] = replace.mock.calls[0];
+    expect(id).toBe('user-1');
+    expect(keepSessionId).toBe('session-1');
+    expect(hash).not.toContain(newPassword);
+    await expect(argon2.verify(hash, newPassword)).resolves.toBe(true);
+  });
+});

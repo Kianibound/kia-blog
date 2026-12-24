@@ -8,6 +8,8 @@ export type Profile = {
   username: string;
   name: string | null;
   avatarUrl: string | null;
+  /** False for OAuth-only accounts; absent on older backends. */
+  hasPassword?: boolean;
 };
 
 export type ProfileFailure =
@@ -55,6 +57,9 @@ export function parseProfile(value: unknown): Profile | null {
     username: value.username,
     name: value.name,
     avatarUrl: value.avatarUrl,
+    ...(typeof value.hasPassword === "boolean"
+      ? { hasPassword: value.hasPassword }
+      : {}),
   };
 }
 

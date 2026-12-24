@@ -478,6 +478,52 @@ export class UsersService {
       });
   }
 
+  // Auth-only lookup by id for change-password: carries the hash, so
+  // it must never be returned from a controller.
+  async findByIdForAuth(id: string) {
+    return this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, disabledAt: true, passwordHash: true },
+    });
+  }
+
+  async hasPassword(id: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { passwordHash: true },
+    });
+    return Boolean(user?.passwordHash);
+  }
+
+  /**
+   * Password replacement committed atomically with session revocation:
+   * every other refresh-token session dies, outstanding reset and
+   * verification links are spent, and only the session that proved
+   * the current password (keepSessionId) stays alive.
+   */
+  async replacePasswordAndRevokeOtherSessions(
+    id: string,
+    passwordHash: string,
+    keepSessionId: string,
+  ): Promise<void> {
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id }, data: { passwordHash } }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: id, revokedAt: null, id: { not: keepSessionId } },
+        data: { revokedAt: now },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: id, usedAt: null },
+        data: { usedAt: now },
+      }),
+      this.prisma.emailVerificationToken.updateMany({
+        where: { userId: id, usedAt: null },
+        data: { usedAt: now },
+      }),
+    ]);
+  }
+
   async findByEmailForAuth(email: string) {
     return this.prisma.user.findUnique({
       where: { email },
